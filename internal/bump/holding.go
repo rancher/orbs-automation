@@ -108,6 +108,34 @@ func PlacesOf(h *chain.Holding, line, branch string) ([]Place, error) {
 	return places, nil
 }
 
+// ReadValue reads what a holding holds in src for a line and a branch of its holder, in the
+// first of its locations that exists for the line, with no release to compare it with: a
+// branch or a commit a holding names has none. It returns the file it was read from and the
+// value, and never writes.
+func ReadValue(ctx context.Context, src Tree, h *chain.Holding, line, branch string) (file, value string, err error) {
+	places, err := PlacesOf(h, line, branch)
+	if err != nil {
+		return "", "", err
+	}
+	if len(places) == 0 {
+		return "", "", fmt.Errorf("Holding %q has no location for %s", h.Name(), line)
+	}
+	place := places[0]
+	f, built := formats[place.Format]
+	if !built {
+		return "", "", fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
+	}
+	data, err := src.ReadFile(ctx, place.File)
+	if err != nil {
+		return "", "", fmt.Errorf("read %s: %w", place.File, err)
+	}
+	value, err = f.get(data, place.Key)
+	if err != nil {
+		return "", "", fmt.Errorf("read %s: %w", place.File, err)
+	}
+	return place.File, value, nil
+}
+
 // FormOf renders how a holding writes the release: its form, with the release's
 // variables.
 func FormOf(h *chain.Holding, rel Release) (string, error) {

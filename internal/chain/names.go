@@ -9,6 +9,7 @@ const (
 
 	HoldsRelease = "release"
 	HoldsSeries  = "series"
+	HoldsBranch  = "branch"
 	AcceptAll    = "all"
 
 	RegistryDockerHub       = "dockerhub"
