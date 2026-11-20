@@ -16,7 +16,8 @@ The Helm chart repository Rancher's Apps & Marketplace serves, one set of charts
 
 * **Scheme:** `CHART+upUPSTREAM`, such as `111.0.0+up12.0.0-rc.4`
 * **Tells you:** the chart's major is the lowest Rancher version the chart supports, so it usually names the Rancher line (111 is 2.16, 110 is 2.15); a chart whose lower limit did not move keeps its major on the next line; the part after `+up` is the project's own version
-* **Next version:** a net-new version, exactly one more patch or minor than the last released
+* **Minor and patch:** the owning team's choice; charts has no rule for them, only for the major
+* **Next version:** a net-new version: a version is never repeated
 
 ### Stable and prerelease
 
@@ -73,7 +74,7 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 
 * **What:** the `rancher-webhook` and `remotedialer-proxy` charts, every RC and every stable
 * **How it arrives:** a PR on the line's `dev` branch, opened by automation and started by a person *(unconfirmed)*
-* **What changes here:** a new chart version of the one chart; its version is assigned here: the major from the line's lower bound, and a patch that does not always follow the project's patch (unconfirmed)
+* **What changes here:** a new chart version of the one chart; its version is assigned here: the major from the line's lower bound, and the minor and patch by the team that owns the chart
 * **Recorded in:** the list of versions on the branch; the chart's package file names the project release it packages
 * **Lines:** each project line goes to its Rancher line's `dev` branch, for v2.15 and older; the path for v2.16 and up differs and is not described here
 * **Details:** [webhook](webhook.md), [remotedialer-proxy](remotedialer-proxy.md)
@@ -119,10 +120,10 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 * Never remove a released chart: users may hold it
 * An RC may be removed or replaced: it is not released
 * A PR changes one chart and its dependencies: one release decision each
-* A chart version is a net-new one patch or minor above the last released: versions never repeat
+* A chart version is net-new: versions never repeat; how far the minor and patch move is the owning team's choice
 * A PR title states the line, the chart, the version and the action (bump, remove or un-RC)
 * Only approved, un-RC'd charts are promoted: the release team's rule
-* The chart's major is the lowest Rancher version the chart supports, assigned by charts: it names the line unless the chart's lower limit did not move, then it stays; it steps up when the lower limit moves
+* The chart's major is the lowest Rancher version the chart supports, assigned by charts: it names the line unless the chart's lower limit did not move, then it stays; it steps up when the lower limit moves. It is the only rule on a chart version: nothing is set for the minor or patch
 * A system chart ships to charts first, then its version goes in Rancher's build file: the version must be in the index first
 * An RC left on `dev` at promotion is removed: only un-RC'd charts ship
 

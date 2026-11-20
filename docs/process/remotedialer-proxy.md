@@ -67,7 +67,7 @@ None. Ordinary dependencies arrive as changes.
 * **Starts when:** a release is published; started by a person *(unconfirmed)*
 * **Done by:** automation opens the PR; who merges *(unconfirmed)*
 * **Lines:** each line goes to the `dev` branch of its Rancher line (v0.8 to `dev-v2.15`, v0.7 to `dev-v2.14`, v0.6 to `dev-v2.13`, v0.5 to `dev-v2.12`)
-* **Chart version:** assigned in charts; the patch does not always follow the project's *(unconfirmed)*; the major is the lowest Rancher version the chart supports, so one major may serve more than one line, see [rancher-charts](rancher-charts.md)
+* **Chart version:** assigned in charts; the minor and patch are the owning team's choice; the major is the lowest Rancher version the chart supports, so one major may serve more than one line, see [rancher-charts](rancher-charts.md)
 * **Scope of this doc:** v2.15 and older; how the chart moves from v2.16 is a different process and is not described here
 
 ### To rancher/rancher
