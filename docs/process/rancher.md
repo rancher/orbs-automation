@@ -89,7 +89,7 @@ None. Promotion to stable is a step of its own, below.
 
 ### From rancher/charts
 
-* **What:** chart versions (webhook, fleet, turtles and others), including RC versions
+* **What:** chart versions (webhook, remotedialer-proxy, fleet, turtles and others), including RC versions; the webhook and remotedialer-proxy teams start theirs ([webhook](webhook.md), [remotedialer-proxy](remotedialer-proxy.md)) *(unconfirmed)*
 * **How it arrives:** the chart's team applies the version charts assigned, in a PR on the line's branch; charts merges first, so the version is in the index
 * **What changes here:** the chart version
 * **Recorded in:** the build file on the line's branch
@@ -155,4 +155,4 @@ None. End of the chain. Projects that use Rancher as Go code are out of scope.
 
 * The repo's release automation and build file
 * [`../projects/rancher-rancher.md`](../projects/rancher-rancher.md)
-* [`rancher-assets.md`](rancher-assets.md), [`scc-operator.md`](scc-operator.md)
+* [`rancher-assets.md`](rancher-assets.md), [`scc-operator.md`](scc-operator.md), [`webhook.md`](webhook.md), [`remotedialer-proxy.md`](remotedialer-proxy.md)

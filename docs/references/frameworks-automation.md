@@ -28,6 +28,7 @@ An inspiration for this project, **not** a project we automate and not a templat
 * Repos repeat across files (`webhook` in both `rancher-chart-webhook` and its `-unrc` twin, which differ only in `next-tag-strategy`). Release strategy (rc vs unrc) is encoded as separate config plus a separate hand-copied workflow.
 * Each repo lists its own upstreams; the whole graph is assembled by loading every file. The graph is per branch (e.g. `webhook@release/v0.11` → `chart@dev-v2.15` → `rancher@release/v2.15`).
 * A separate `renovateapprove.yaml` holds another policy.
+* Here, webhook and remotedialer-proxy are each one project with one stream; the rc and unrc variants are one stream whose stable requires a prior RC, so no twin config is needed ([webhook](../process/webhook.md), [remotedialer-proxy](../process/remotedialer-proxy.md)).
 
 ## Auth and workflows
 * `GITHUB_TOKEN` (`issues: write`) for trackers; per-repo fine-grained tokens from Vault (OIDC), mapped to `GH_TOKEN_<NAME>`; a PAT (`AUTOMATION_DISPATCH_TOKEN`) for downstream repos to send `repository_dispatch`. The README mentions a GitHub App; the workflows use Vault tokens.

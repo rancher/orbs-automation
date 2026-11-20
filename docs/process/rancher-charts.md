@@ -15,7 +15,7 @@ The Helm chart repository Rancher's Apps & Marketplace serves, one set of charts
 ### Version
 
 * **Scheme:** `CHART+upUPSTREAM`, such as `111.0.0+up12.0.0-rc.4`
-* **Tells you:** the chart's major is the Rancher line (111 is 2.16, 110 is 2.15); the part after `+up` is the project's own version
+* **Tells you:** the chart's major is the lowest Rancher version the chart supports, so it usually names the Rancher line (111 is 2.16, 110 is 2.15); a chart whose lower limit did not move keeps its major on the next line; the part after `+up` is the project's own version
 * **Next version:** a net-new version, exactly one more patch or minor than the last released
 
 ### Stable and prerelease
@@ -69,9 +69,18 @@ The Helm chart repository Rancher's Apps & Marketplace serves, one set of charts
 
 No direct hand-off. Each chart's team updates the kuberlr image in the chart files in the repo it owns, so its release already carries the right version when it reaches charts.
 
+### From webhook and remotedialer-proxy
+
+* **What:** the `rancher-webhook` and `remotedialer-proxy` charts, every RC and every stable
+* **How it arrives:** a PR on the line's `dev` branch, opened by automation and started by a person *(unconfirmed)*
+* **What changes here:** a new chart version of the one chart; its version is `<major>.0.<project patch>`, with the major assigned here
+* **Recorded in:** the list of versions on the branch; the chart's package file names the project release it packages
+* **Lines:** each project line goes to its Rancher line's `dev` branch, for v2.15 and older; the path for v2.16 and up differs and is not described here
+* **Details:** [webhook](webhook.md), [remotedialer-proxy](remotedialer-proxy.md)
+
 ### From other projects
 
-* Not traced: webhook, remotedialer-proxy, fleet, turtles, operators, monitoring and the rest
+* Not traced: fleet, turtles, operators, monitoring and the rest
 * Other teams may use the repo's automatic bump and merge; ORBS does not
 
 ## What it hands on
@@ -113,7 +122,7 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 * A chart version is a net-new one patch or minor above the last released: versions never repeat
 * A PR title states the line, the chart, the version and the action (bump, remove or un-RC)
 * Only approved, un-RC'd charts are promoted: the release team's rule
-* The chart's major is the Rancher line, assigned by charts: the version alone says which line
+* The chart's major is the lowest Rancher version the chart supports, assigned by charts: it names the line unless the chart's lower limit did not move, then it stays; it steps up when the lower limit moves
 * A system chart ships to charts first, then its version goes in Rancher's build file: the version must be in the index first
 * An RC left on `dev` at promotion is removed: only un-RC'd charts ship
 
@@ -138,7 +147,7 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 * Many projects feed it, each into one chart; the edge carries which chart
 * A system chart goes to charts first, then its version goes to Rancher's build file; the second step depends on the first
 * From v2.16 offline clusters take chart versions from the Assets image in use; an install can override its tag
-* The chart's major is the line
+* The chart's major is a lower bound on the Rancher version, not always the line: a chart may keep its major across lines, and charts forward-ports charts from older lines into newer ones; the exact rule is to be confirmed with charts *(unconfirmed)*
 * Charts is unowned and managed by the release team, but each chart has an owning team
 * An RC is replaced by the next RC; an RC left at promotion is removed by the release team
 
@@ -146,4 +155,4 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 
 * The repo's README, pull request template and code owners
 * [`../projects/rancher-charts.md`](../projects/rancher-charts.md)
-* [`backup-restore-operator.md`](backup-restore-operator.md), [`rancher-assets.md`](rancher-assets.md), [`kuberlr-kubectl.md`](kuberlr-kubectl.md)
+* [`backup-restore-operator.md`](backup-restore-operator.md), [`webhook.md`](webhook.md), [`remotedialer-proxy.md`](remotedialer-proxy.md), [`rancher-assets.md`](rancher-assets.md), [`kuberlr-kubectl.md`](kuberlr-kubectl.md)
