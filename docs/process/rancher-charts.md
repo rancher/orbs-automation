@@ -73,7 +73,7 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 
 * **What:** the `rancher-webhook` and `remotedialer-proxy` charts, every RC and every stable
 * **How it arrives:** a PR on the line's `dev` branch, opened by automation and started by a person *(unconfirmed)*
-* **What changes here:** a new chart version of the one chart; its version is `<major>.0.<project patch>`, with the major assigned here
+* **What changes here:** a new chart version of the one chart; its version is assigned here: the major from the line's lower bound, and a patch that does not always follow the project's patch (unconfirmed)
 * **Recorded in:** the list of versions on the branch; the chart's package file names the project release it packages
 * **Lines:** each project line goes to its Rancher line's `dev` branch, for v2.15 and older; the path for v2.16 and up differs and is not described here
 * **Details:** [webhook](webhook.md), [remotedialer-proxy](remotedialer-proxy.md)

@@ -143,6 +143,7 @@ None. End of the chain. Projects that use Rancher as Go code are out of scope.
 
 * Rancher is the end of every chain; each line has its own branch
 * Many components arrive by PR; the build file is the record of what is held
+* The webhook and remotedialer-proxy versions in the build file are a charts version plus the project's version after `+up`, for every line; reading them needs the charts index, not the project's tags
 * Components may be held at an RC until un-RC. A view should show which parts of a line's chain are stable and which are not.
 * Several lines are released together
 * The line map has no tag yet for the newest line
