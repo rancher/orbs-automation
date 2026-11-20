@@ -42,3 +42,47 @@ kind: Artifact
 name: webhook-chart
 refs: {stream: webhook}
 spec: {kind: file, name: "rancher-webhook-{version}.tgz"}
+---
+# What webhook holds of wrangler, in go.mod: a Holding for each minor and the lines that hold it, as BRO does. Each wrangler release goes with the lasso its own go.mod requires (the Artifacts pin it), so lasso is held too. Observed from each release branch. Not modelled: norman and dynamiclistener, which have no project here yet, and the replace directives (the k8s.io pins, and the two Rancher modules pinned to commits).
+apiVersion: gero/v1alpha2
+kind: Holding
+name: webhook-holds-wrangler-3-8
+refs: {project: webhook, artifact: wrangler-v3-8-module}
+spec:
+  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
+  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.16}}
+---
+apiVersion: gero/v1alpha2
+kind: Holding
+name: webhook-holds-wrangler-3-7
+refs: {project: webhook, artifact: wrangler-v3-7-module}
+spec:
+  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
+  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.15, until: v2.15}}
+---
+apiVersion: gero/v1alpha2
+kind: Holding
+name: webhook-holds-wrangler-3-6
+refs: {project: webhook, artifact: wrangler-v3-6-module}
+spec:
+  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
+  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.14, until: v2.14}}
+---
+apiVersion: gero/v1alpha2
+kind: Holding
+name: webhook-holds-wrangler-3-3
+refs: {project: webhook, artifact: wrangler-v3-3-module}
+spec:
+  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
+  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.12, until: v2.13}}
+---
+# go.mod is not the whole change: go mod tidy follows it, as a commit of its own. The Edit follows the one module webhook has.
+apiVersion: gero/v1alpha2
+kind: Edit
+name: webhook-bump-go-modules
+refs: {holding: [webhook-holds-wrangler-3-8, webhook-holds-wrangler-3-7, webhook-holds-wrangler-3-6, webhook-holds-wrangler-3-3]}
+# The tidy runs with the Go toolchain the branch pins in its go.mod, whatever the engineer's own is.
+spec:
+  env:
+    GOTOOLCHAIN: "{goToolchain}"
+  strategy: goBump

@@ -43,3 +43,47 @@ kind: Artifact
 name: remotedialer-proxy-chart
 refs: {stream: remotedialer-proxy}
 spec: {kind: file, name: "remotedialer-proxy-{version}.tgz"}
+---
+# What remotedialer-proxy holds of wrangler, in go.mod: a Holding for each minor and the lines that hold it, as BRO does. Each wrangler release goes with the lasso its own go.mod requires (the Artifacts pin it), so lasso is held too. v2.12 holds wrangler 3.2, a minor with no Stream, so that line stays unresolved until one is added. Not modelled: dynamiclistener and remotedialer, which have no project here yet.
+apiVersion: gero/v1alpha2
+kind: Holding
+name: rdp-holds-wrangler-3-8
+refs: {project: remotedialer-proxy, artifact: wrangler-v3-8-module}
+spec:
+  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
+  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.16}}
+---
+apiVersion: gero/v1alpha2
+kind: Holding
+name: rdp-holds-wrangler-3-7
+refs: {project: remotedialer-proxy, artifact: wrangler-v3-7-module}
+spec:
+  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
+  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.15, until: v2.15}}
+---
+apiVersion: gero/v1alpha2
+kind: Holding
+name: rdp-holds-wrangler-3-6
+refs: {project: remotedialer-proxy, artifact: wrangler-v3-6-module}
+spec:
+  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
+  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.14, until: v2.14}}
+---
+apiVersion: gero/v1alpha2
+kind: Holding
+name: rdp-holds-wrangler-3-3
+refs: {project: remotedialer-proxy, artifact: wrangler-v3-3-module}
+spec:
+  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
+  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.13, until: v2.13}}
+---
+# go.mod is not the whole change: go mod tidy follows it, as a commit of its own. The Edit follows the one module the project has.
+apiVersion: gero/v1alpha2
+kind: Edit
+name: rdp-bump-go-modules
+refs: {holding: [rdp-holds-wrangler-3-8, rdp-holds-wrangler-3-7, rdp-holds-wrangler-3-6, rdp-holds-wrangler-3-3]}
+# The tidy runs with the Go toolchain the branch pins in its go.mod, whatever the engineer's own is.
+spec:
+  env:
+    GOTOOLCHAIN: "{goToolchain}"
+  strategy: goBump
