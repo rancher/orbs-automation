@@ -359,6 +359,13 @@ func targets(p *chain.Project) []Target {
 // the tags it could have next from them (internal/releasetag, which is what
 // gero repo tag asks), and compares them with the clone, which may be nil.
 func fill(t *Target, p *chain.Project, refs git.Refs, clone Clone) {
+	// The head is the host's fact: it is shown whatever the project's stream says,
+	// even when its scheme cannot list releases (yet), or it has several streams.
+	for _, b := range refs.Branches {
+		if b.Name == t.Branch {
+			t.Head = b.Commit
+		}
+	}
 	stream, err := p.OnlyStream()
 	if err != nil {
 		return
@@ -369,11 +376,6 @@ func fill(t *Target, p *chain.Project, refs git.Refs, clone Clone) {
 	}
 	latest := scheme.Latest(refs.Tags, t.Line)
 	t.LatestStable, t.LatestPrerelease = tagInfo(latest.Stable), tagInfo(latest.Prerelease)
-	for _, b := range refs.Branches {
-		if b.Name == t.Branch {
-			t.Head = b.Commit
-		}
-	}
 	// What tag could be made next is for tags a person makes. A project whose tags
 	// its own CI makes has no next one.
 	if t.Head != "" && stream.Scheme() != tagscheme.CalverLineStage {
