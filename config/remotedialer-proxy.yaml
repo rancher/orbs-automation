@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# remotedialer-proxy: owned by the frameworks team, one stream for each line, an image and a chart package.
+# Its minor is the Rancher line (v0.9 is v2.16); the chart goes to rancher-charts, which holds it.
+apiVersion: gero/v1alpha2
+kind: Project
+name: remotedialer-proxy
+spec:
+  aliases: ["rdp"]
+  repo: {name: rancher/remotedialer-proxy, managedBy: frameworks}
+  branches:
+    layout: perLine
+    lines:
+      - {line: v2.17}
+      - {line: v2.16, branch: release/v0.9}
+      - {line: v2.15, branch: release/v0.8}
+      - {line: v2.14, branch: release/v0.7}
+      - {line: v2.13, branch: release/v0.6}
+      - {line: v2.12, branch: release/v0.5}
+---
+apiVersion: gero/v1alpha2
+kind: Stream
+name: remotedialer-proxy
+refs: {project: remotedialer-proxy}
+spec:
+  scheme: semver
+  requiresPrerelease: true
+  lines:
+    - {line: v2.17, series: "0.10.x"}
+    - {line: v2.16, series: "0.9.x"}
+    - {line: v2.15, series: "0.8.x"}
+    - {line: v2.14, series: "0.7.x"}
+    - {line: v2.13, series: "0.6.x"}
+    - {line: v2.12, series: "0.5.x"}
+---
+apiVersion: gero/v1alpha2
+kind: Artifact
+name: remotedialer-proxy-image
+refs: {stream: remotedialer-proxy}
+spec: {kind: image, name: rancher/remotedialer-proxy}
+---
+apiVersion: gero/v1alpha2
+kind: Artifact
+name: remotedialer-proxy-chart
+refs: {stream: remotedialer-proxy}
+spec: {kind: file, name: "remotedialer-proxy-{version}.tgz"}

@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# webhook: owned by the frameworks team, one stream for each line, an image and a chart package.
+# Its minor is the Rancher line (v0.12 is v2.16); the chart goes to rancher-charts, which holds it.
+apiVersion: gero/v1alpha2
+kind: Project
+name: webhook
+spec:
+  repo: {name: rancher/webhook, managedBy: frameworks}
+  branches:
+    layout: perLine
+    lines:
+      - {line: v2.17}
+      - {line: v2.16, branch: release/v0.12}
+      - {line: v2.15, branch: release/v0.11}
+      - {line: v2.14, branch: release/v0.10}
+      - {line: v2.13, branch: release/v0.9}
+      - {line: v2.12, branch: release/v0.8}
+---
+apiVersion: gero/v1alpha2
+kind: Stream
+name: webhook
+refs: {project: webhook}
+spec:
+  scheme: semver
+  requiresPrerelease: true
+  lines:
+    - {line: v2.17, series: "0.13.x"}
+    - {line: v2.16, series: "0.12.x"}
+    - {line: v2.15, series: "0.11.x"}
+    - {line: v2.14, series: "0.10.x"}
+    - {line: v2.13, series: "0.9.x"}
+    - {line: v2.12, series: "0.8.x"}
+---
+apiVersion: gero/v1alpha2
+kind: Artifact
+name: webhook-image
+refs: {stream: webhook}
+spec: {kind: image, name: rancher/rancher-webhook}
+---
+apiVersion: gero/v1alpha2
+kind: Artifact
+name: webhook-chart
+refs: {stream: webhook}
+spec: {kind: file, name: "rancher-webhook-{version}.tgz"}
