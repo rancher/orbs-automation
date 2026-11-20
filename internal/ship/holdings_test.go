@@ -135,6 +135,29 @@ func TestHoldingsOfAProducerWithLinesGiveEachBranchTheLatestOfItsOwnSeries(t *te
 	assert.Equal(t, "v8.1.0", v215.Newest.Tag, "no prerelease of its series is newer")
 }
 
+func TestHoldingsALineWithOnlyAPrereleaseIsHeldAgainstTheNewestAndHasNoStable(t *testing.T) {
+	ws := laned(t, "v8.1.0", "v9.0.1-rc.1")
+
+	got, err := holdings(t, ws)
+
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	hs := byBranch(t, got[0])
+	require.Len(t, hs, 2, "the line with only a prerelease is shown too")
+
+	main := hs["main"]
+	assert.Equal(t, "v2.16", main.Line)
+	assert.Equal(t, "rancher/kuberlr:v8.9.0", main.Current, "what the branch holds is still read")
+	assert.Nil(t, main.Stable, "no stable release exists to compare with")
+	require.NotNil(t, main.Newest)
+	assert.Equal(t, "v9.0.1-rc.1", main.Newest.Tag)
+	assert.Equal(t, bump.RelationNewer, main.Newest.Relation)
+
+	v215 := hs["release/v2.15"]
+	require.NotNil(t, v215.Stable)
+	assert.Equal(t, "v8.1.0", v215.Stable.Tag, "a line with a stable release is as before")
+}
+
 func TestHoldingsABranchWithNoValueIsAnErrorOfItsOwn(t *testing.T) {
 	ws := loopFixture(t)
 	delete(ws.files, "rancher/rancher@sha-214:build.yaml")
