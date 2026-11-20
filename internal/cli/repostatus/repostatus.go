@@ -256,7 +256,7 @@ func compareStatus(h ship.HeldValue) string {
 		return pinStatus(h.Pin)
 	}
 	if h.Stable == nil {
-		return "-"
+		return againstNewest(h.Newest)
 	}
 	stable := h.Stable
 	if h.Newest != nil && h.Newest.Tag != stable.Tag {
@@ -282,6 +282,22 @@ func compareStatus(h ship.HeldValue) string {
 		return "behind " + stable.Tag
 	case stable.Relation == bump.RelationOlder:
 		return "ahead of " + stable.Tag
+	}
+	return "unknown"
+}
+
+// againstNewest is the status of a line that has only a prerelease so far, so no
+// stable release exists to compare with: the branch against the newest release.
+func againstNewest(newest *ship.Verdict) string {
+	switch {
+	case newest == nil:
+		return "-"
+	case newest.UpToDate:
+		return "current"
+	case newest.Relation == bump.RelationNewer:
+		return "behind " + newest.Tag
+	case newest.Relation == bump.RelationOlder:
+		return "ahead of " + newest.Tag
 	}
 	return "unknown"
 }
