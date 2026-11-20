@@ -1,7 +1,5 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
 # rancher-charts: unowned (release team), two branches for each line, no tags.
-# Up to v2.15 the stages are dev-v2.X and release-v2.X; from v2.16 the branches that carry them are staging and
-# production, as Assets' lock file and Rancher's build file name them. Only a branch up to v2.15 has package files.
 # A chart's releases are versions in a list; one stream for each chart. rancher-backup shown.
 apiVersion: gero/v1alpha2
 kind: Project
@@ -14,7 +12,7 @@ spec:
     layout: perLine
     stages: [dev, stable]
     lines:
-      - {line: v2.16, branch: {dev: staging, stable: production}}
+      - {line: v2.16, branch: {dev: dev-v2.16, stable: release-v2.16}}
       - {line: v2.15, branch: {dev: dev-v2.15, stable: release-v2.15}}
       - {line: v2.14, branch: {dev: dev-v2.14, stable: release-v2.14}}
       - {line: v2.13, branch: {dev: dev-v2.13, stable: release-v2.13}}
@@ -34,14 +32,14 @@ spec:
     - {line: v2.13, series: "108.x"}
     - {line: v2.12, series: "107.x"}
 ---
-# What charts holds of BRO: the two chart URLs in the package file, on the dev branch, until v2.15 (staging has no package files).
+# What charts holds of BRO: the two chart URLs in the package file, on the dev branch.
 apiVersion: gero/v1alpha2
 kind: Holding
 name: charts-holds-bro-chart
 refs: {project: rancher-charts, artifact: bro-chart}
 spec:
   at: {file: packages/rancher-backup/package.yaml, key: url, format: yaml}
-  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
+  holds: {kind: release, form: "{url}", stage: dev, accept: all}
 ---
 apiVersion: gero/v1alpha2
 kind: Holding
@@ -49,7 +47,7 @@ name: charts-holds-bro-crd-chart
 refs: {project: rancher-charts, artifact: bro-crd-chart}
 spec:
   at: {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml}
-  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
+  holds: {kind: release, form: "{url}", stage: dev, accept: all}
 ---
 # What shipping a BRO release into charts also does beyond writing the two URLs.
 apiVersion: gero/v1alpha2
