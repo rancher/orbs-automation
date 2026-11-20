@@ -657,6 +657,10 @@ func TestHoldStatus(t *testing.T) {
 		{"behind, and the locations differ", ship.HeldValue{Stable: stable("v0.5.3", false, newer), Differ: true}, "behind v0.5.3; locations differ"},
 		{"nothing to compare, and the locations differ", ship.HeldValue{Differ: true}, "locations differ"},
 		{"the locations differ and the document says why", ship.HeldValue{Stable: stable("v0.5.3", false, newer), Differ: true, DifferReason: "lag by design"}, "behind v0.5.3"},
+		{"only a prerelease exists, and the branch is on it", ship.HeldValue{Newest: stable("v12.0.0-rc.7", true, same)}, "current"},
+		{"only a prerelease exists, and the branch is behind it", ship.HeldValue{Newest: stable("v12.0.0-rc.7", false, newer)}, "behind v12.0.0-rc.7"},
+		{"only a prerelease exists, and the branch is past it", ship.HeldValue{Newest: stable("v12.0.0-rc.7", false, older)}, "ahead of v12.0.0-rc.7"},
+		{"only a prerelease exists, and it cannot be compared", ship.HeldValue{Newest: stable("v12.0.0-rc.7", false, bump.RelationUnknown)}, "unknown"},
 		{"an error says nothing of the locations", ship.HeldValue{Error: "no value for the key", Differ: true}, "unreadable: no value for the key"},
 	}
 	for _, tt := range tests {
