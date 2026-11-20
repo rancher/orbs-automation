@@ -155,3 +155,12 @@ None of these is forced by the shell and SCC to Rancher baseline, which the shap
 * **`id`:** optional, to name a block in output (`charts v1`) and in an acknowledgement. Nothing depends on it.
 * **What it reaches:** the Project alone. Holdings, Artifacts, Edits and Streams are already per line. Two places read the stages of the layout and need the line: a `chartVersion` stream takes its stages from the layout, so a stream spanning blocks with different stages lists its stages itself or is split; and a Holding's `stage` is checked against the stages of the blocks its `lines` fall in.
 * **Not built, and not needed until a process that differs by line is modelled.** Reading `branches` and the pull request conventions is one accessor each (`Layout`, `Stages`, `PullRequests` of `chain.Project`), which would take a line.
+
+### O15. Where does a stream with no tags read its releases?
+
+* **Context:** a chart in `rancher/charts` has no tag: a release of it is a version in a list that charts publishes, and what Rancher holds of a system chart is one of those versions. Every other scheme reads git tags.
+* **Evidence:** the index on each branch lists a chart's versions with the project's own version (`appVersion`) beside each, and the Rancher range each serves. It is large and read through the raw file host, as the other file reads are. The release list of the repo (`release.yaml`) is only what charts keeps, and the index is what Rancher reads.
+* **Option A, a `chart` field on the Stream** (the entry name; the index of the stage's branch is implied by the scheme). **Option B, a general `source` on every Stream** (file, key, format), for any list in a file. **Option C, an Artifact of kind `chart`,** with the name there.
+* **Lean A.** It is the smallest field that says what the scheme needs, and a general source is not needed by a second case yet. The Artifact stays a `file`, as the project's own release has, so a Holding of a chart's version is a release holding of an Artifact of the chart's stream like any other. The user decides before the scheme is built.
+* **What it reaches:** the Stream, its rule (`chart` is required for `chartVersion` and refused for the others), the JSON schema, and the place that lists a stream's releases (the tags of the host today), which becomes a choice by scheme.
+

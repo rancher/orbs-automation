@@ -70,4 +70,4 @@ The steps are run by a runner the caller supplies, so the engine starts no proce
 ## Not here
 
 * Choosing the release and the targets, the pull request, the commits and the push are `internal/ship`'s and, for the pull request, the commits and the push, `internal/proposal`'s
-* Reading a commit or a branch holding is not built
+* Reading a commit or a branch holding is not built (it is a read for `repo status`, never a route `ship` follows)

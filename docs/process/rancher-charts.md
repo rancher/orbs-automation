@@ -17,6 +17,7 @@ The Helm chart repository Rancher's Apps & Marketplace serves, one set of charts
 * **Scheme:** `CHART+upUPSTREAM`, such as `111.0.0+up12.0.0-rc.4`
 * **Tells you:** the chart's major is the lowest Rancher version the chart supports, so it usually names the Rancher line (111 is 2.16, 110 is 2.15); a chart whose lower limit did not move keeps its major on the next line; the part after `+up` is the project's own version
 * **Minor and patch:** the owning team's choice; charts has no rule for them, only for the major
+* **Which Rancher versions a chart serves:** each version in the published index carries an annotation with the Rancher range, so the range is stated there, and the major is only the lower bound it was made for
 * **Next version:** a net-new version: a version is never repeated
 
 ### Stable and prerelease
@@ -75,7 +76,7 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 * **What:** the `rancher-webhook` and `remotedialer-proxy` charts, every RC and every stable
 * **How it arrives:** a PR on the line's `dev` branch, opened by automation and started by a person *(unconfirmed)*
 * **What changes here:** a new chart version of the one chart; its version is assigned here: the major from the line's lower bound, and the minor and patch by the team that owns the chart
-* **Recorded in:** the list of versions on the branch; the chart's package file names the project release it packages
+* **Recorded in:** the list of versions in the index charts publishes on the branch, each with the project's own version beside it; the chart's package file names the project release it packages
 * **Lines:** each project line goes to its Rancher line's `dev` branch, for v2.15 and older; the path for v2.16 and up differs and is not described here
 * **Details:** [webhook](webhook.md), [remotedialer-proxy](remotedialer-proxy.md)
 

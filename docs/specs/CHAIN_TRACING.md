@@ -64,6 +64,14 @@ A scheme is code, named in config and claimed from one registry, as update strat
 
 A holding's `holds.lines` is a `{since, until}` range of lines, so each holding is read only where it exists.
 
+### Charts branches by line
+
+The branches that carry the two stages of charts are not the same for every line, and the config says which they are for each. Up to v2.15 they are the line's `dev-v2.X` and `release-v2.X`. For v2.16 and up, Assets' `lock.yaml` names the charts branch it was built from for each stage (`staging` for dev, `production` for stable) and Rancher follows the dev one, so the branch map of those lines names those. A branch that carries a chart's package files (`packages/`) is the dev branch of a line up to v2.15; a holding of a package file is limited to the lines where it exists.
+
+### Charts releases
+
+A chart has no tag. Its releases are the versions listed in the index charts publishes on a branch: each entry has a `version` (`CHART+upUPSTREAM`), an `appVersion` (the project's own version, which is what a chart's PR was made from) and an annotation that states the Rancher range it serves. The `chartVersion` scheme reads a chart's releases from the index of the stage's branch, orders them by the chart's version, and tells stable from prerelease by the part after `+up`. The major of the chart version is the lowest Rancher version the chart supports, and it is the only part charts gives a rule: the minor and patch are the owning team's choice. For the lines `gero` models a major serves one line, so a series names a line.
+
 ## The charts bump
 
 `chartsPackageBump` is an abstraction of the team's existing bash tooling for Charts PRs: it replicates the team's process and takes its settings from `with:`, so others can use it. It turns BRO's tag into a charts bump and reports what it wrote through `Result.Changes`, as the other strategies do. How a line differs in the bump is what the team's tooling does by line. The tags of a chart are read by the `chartVersion` scheme: the part after `+up` is the upstream version, and the stable test reads that part.
@@ -71,12 +79,16 @@ A holding's `holds.lines` is a `{since, until}` range of lines, so each holding 
 ## Reading a hop
 
 * **No new strategy.** What a hop holds is read by the holding that already names it. `rancher-holds-assets` on Rancher's `build.yaml` is read by the engine's check (`bump.CheckHolding`, which reads a file at a commit and writes nothing). Read-only comes from the project being unowned, not from a second strategy: `gero ship` refuses an unowned producer, and `Holdings` and `Sources` read it.
+* **Rancher from charts.** What Rancher holds of a system chart (webhook, remotedialer-proxy) is a chart version in `build.yaml`, `CHART+upUPSTREAM`. It is a release of the chart's stream: the value is split at `+up` into the chart's version and the project's own, and the entry with that `appVersion` in the index of the line's dev branch is the release it holds. Charts is read first, so the version is there before Rancher holds it.
+* **A branch or a commit holding is read, never written.** The holder's file is read at a ref, as for a release, and compared with the head of the branch it names (`assets-pins-charts` names a commit, `rancher-follows-charts-branch` a branch). Neither is a route that `ship` follows: no release goes down it.
+* **The commit behind a held branch is an estimate.** Rancher says a branch, not a commit, so the commit shown is the newest of that branch at or before the time of Rancher's own commit, labelled as an estimate. A commit that `lock.yaml` pins is a fact and is not labelled.
 * **Rancher from Assets.** What Rancher holds is the `defaultAssetsImage` key of `build.yaml` on a branch, and the scheme parses its tag. The stage of the tag held is shown, and neither stage is a warning.
 * **Assets from charts.** The commit an Assets tag was built from is `chart-versions."{minor}".upstream-refs.{stage}.charts.commit` in `lock.yaml` at that tag. Comparing it with the head of the stage's branch in `rancher/charts` says whether the newest tag was built from today's branch (the cheap check). Reading `release.yaml` at that commit says whether a chart version is in it (the precise check).
 
 ## What the reports show
 
 * **`gero repo status`** of a project shows what each consumer branch holds of its releases, and what it takes from each source. For Assets and Rancher that is the Assets tag held on each listed line, whether it is behind the newest release or dev tag (by date), and the stage held in `--json`. The same read gives both directions. A project whose lines are in its tags has a row for each line it lists, with its newest release tag as latest stable and a newer dev tag as latest pre-release, and no state or next tag ([REPO_STATUS](REPO_STATUS.md)). A hop that cannot be read is reported on its own and the rest is still shown.
+* **A line with only a prerelease** is shown in Sources and Consumers: it is held against the newest release, and the latest stable column is empty, since no stable exists to compare with.
 * **`gero lines resolve`** shows Assets as a source of Rancher on the lines Assets lists and says nothing of it on the others ([LINES_RESOLVE](LINES_RESOLVE.md)). It reads the config and never the network.
 * **Planned:** `lines resolve` shows a line's chain as a tree from the hub back through every hop, with a hop that does not fit the line reported as a gap where it breaks, and `repo status` follows the chain to a depth that `--depth` caps. An observed hop is marked as observed.
 
@@ -93,7 +105,7 @@ A holding's `holds.lines` is a `{since, until}` range of lines, so each holding 
 * Confirming where Rancher holds the charts branch for each line, with a test that reads it.
 * The walk through several hops, the tree in `lines resolve` and `--depth`.
 * Checking a held tag's stage against the release team's rule.
-* The `chartVersion` scheme in `internal/tagscheme`: the `rancher-charts` stream names it and `tagscheme.ForStream` answers that it is not built.
+* The `chartVersion` scheme in `internal/tagscheme` and the read of a chart's index: the `rancher-charts` stream names it and `tagscheme.ForStream` answers that it is not built. The branch heads of a project whose scheme is not built are shown all the same.
 * Reading the team's bash tooling for Charts PRs and writing down what it does, by line.
 * `chartsPackageBump` and BRO's tag into a charts bump: the strategy is registered and stops a run before it writes.
 
