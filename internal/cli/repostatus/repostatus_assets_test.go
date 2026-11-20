@@ -6,6 +6,7 @@ import (
 
 	"github.com/rancher/orbs-automation/internal/chain/chaintest"
 	"github.com/rancher/orbs-automation/internal/platform/git"
+	"github.com/rancher/orbs-automation/internal/ship"
 	"github.com/rancher/orbs-automation/internal/workspace"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -94,4 +95,25 @@ func TestStatusShowsTheBranchHeadsOfAProjectWhoseSchemeIsNotBuilt(t *testing.T) 
 	assert.Equal(t, "sha-rel", got.Targets[1].Head)
 	assert.Nil(t, got.Targets[0].LatestStable, "its releases cannot be listed yet")
 	assert.Empty(t, got.Targets[0].State)
+}
+
+func TestRenderTextHasAFollowsSectionForTheBranchesAProjectNames(t *testing.T) {
+	st := Status{
+		Slug:    "rancher/rancher",
+		Targets: []Target{{Line: "v2.15", Branch: "release/v2.15", Head: "sha-r215"}},
+		Follows: []ship.Followed{{Producer: "rancher/charts", Name: "rancher-charts", Targets: []ship.Follow{
+			{Line: "v2.15", Branch: "release/v2.15", Head: "sha-r215", Holding: "rancher-follows-charts-branch", Held: "dev-v2.15", HeldLine: "v2.15", HeldStage: "dev", HeldHead: "sha-c215", Status: ship.FollowCurrent},
+			{Line: "v2.14", Branch: "release/v2.14", Head: "sha-r214", Holding: "rancher-follows-charts-branch", Held: "dev-v2.15", HeldLine: "v2.15", HeldStage: "dev", HeldHead: "sha-c215", Status: ship.FollowOtherLine},
+			{Line: "v2.13", Branch: "release/v2.13", Head: "sha-r213", Holding: "rancher-follows-charts-branch", Error: "read package/Dockerfile: no such key"},
+		}}},
+	}
+
+	out := renderText(st, nil)
+
+	assert.Contains(t, out, "Follows: rancher-charts (rancher/charts)")
+	assert.Contains(t, out, "dev-v2.15 (dev)")
+	assert.Contains(t, out, "sha-c21", "the head of the branch it names")
+	assert.Contains(t, out, "current")
+	assert.Contains(t, out, "other line: v2.15")
+	assert.Contains(t, out, "unreadable: read package/Dockerfile: no such key")
 }

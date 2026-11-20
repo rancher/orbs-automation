@@ -76,6 +76,9 @@ type Status struct {
 	// Series is what this project holds of the series of a stream, which names no
 	// release, against the series its stream has for each line.
 	Series []reposync.SeriesHolding `json:"series,omitempty"`
+	// Follows is the branches this project holds of the projects it follows, such as the
+	// charts branch Rancher takes for a line.
+	Follows []ship.Followed `json:"follows,omitempty"`
 	// TraceError is why the consumers or the sources could not be worked out at all,
 	// such as an update method that is not usable.
 	TraceError string `json:"traceError,omitempty"`
