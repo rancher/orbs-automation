@@ -66,7 +66,7 @@ A holding's `holds.lines` is a `{since, until}` range of lines, so each holding 
 
 ### Charts branches by line
 
-The branches that carry the two stages of charts are not the same for every line, and the config says which they are for each. Up to v2.15 they are the line's `dev-v2.X` and `release-v2.X`. For v2.16 and up, Assets' `lock.yaml` names the charts branch it was built from for each stage (`staging` for dev, `production` for stable) and Rancher follows the dev one, so the branch map of those lines names those. A branch that carries a chart's package files (`packages/`) is the dev branch of a line up to v2.15; a holding of a package file is limited to the lines where it exists.
+Up to v2.15 charts has a pair of branches for each line, `dev-v2.X` and `release-v2.X`, and a package file is on the dev one. From v2.16 the two stages are carried by branches shared by every line (`staging` for dev, `production` for stable, as Assets' `lock.yaml` names them and Rancher follows), and a chart's version prefix says which lines it serves. That is not a branch for each line, so the layout of a project with one branch for each line cannot say it; it is the case of [O14](../design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only). Until it is built, the lines from v2.16 are left as they are in the config, and no hop through the shared branches is traced.
 
 ### Charts releases
 

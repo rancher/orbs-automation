@@ -164,3 +164,9 @@ None of these is forced by the shell and SCC to Rancher baseline, which the shap
 * **Lean A.** It is the smallest field that says what the scheme needs, and a general source is not needed by a second case yet. The Artifact stays a `file`, as the project's own release has, so a Holding of a chart's version is a release holding of an Artifact of the chart's stream like any other. The user decides before the scheme is built.
 * **What it reaches:** the Stream, its rule (`chart` is required for `chartVersion` and refused for the others), the JSON schema, and the place that lists a stream's releases (the tags of the host today), which becomes a choice by scheme.
 
+### O14 addendum: stage branches shared by lines, and a major that is a floor
+
+* **Shared stage branches.** From v2.16 charts has a branch for each stage (`staging`, `production`) that every line shares; a line is told apart by the version prefix of what is in it. A block of `branches` for these lines therefore gives the branch of each stage once, with no branch for each line, and says that a line selects its charts by version and not by branch. `layout: perLine` does not say that, so the block's layout needs a form for it.
+* **A major is a floor.** A chart's major is the lowest Rancher line it serves and stays while no breaking change needs a new one: with charts on 111 and 112, v2.16 takes 111; a chart that stays on 111, v2.17 takes 111 too; a chart that moves to 112, v2.17 takes 112 (the same rule says why a chart on v2.12 has the major it had on v2.11). A Stream series that is a fixed major for a line cannot say that. The natural place is the Stream: a line gives a floor major, and the release a line takes is the newest at or below it. The block says where the charts are; the Stream says which of them a line takes. They change together, so they are specified together.
+* **Not decided:** the fields of either. The lines up to v2.15 are 1:1 and need neither.
+
