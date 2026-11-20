@@ -100,7 +100,7 @@ A chart has no tag. Its releases are the versions listed in the index charts pub
 
 ## Not built yet
 
-* Reading a commit or a branch holding at a ref, which `assets-pins-charts` and `rancher-follows-charts-branch` need ([UPDATE_ENGINE](../design/UPDATE_ENGINE.md)).
+* Reading a commit holding at a ref (`assets-pins-charts`): it needs the charts v2 branches, which no layout can say yet ([O14](../design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)). A branch holding is read (`rancher-follows-charts-branch`, for the lines it is for), and the commit behind the branch it names, as an estimate, is not built.
 * Reading the commit pinned in `lock.yaml` at a ref and comparing it with the head of the stage's branch.
 * Confirming where Rancher holds the charts branch for each line, with a test that reads it.
 * The walk through several hops, the tree in `lines resolve` and `--depth`.

@@ -22,6 +22,10 @@ Consumers: rancher (rancher/rancher), build-yaml-bump
   v2.15  release/v2.15  c0ffee1  rancher/shell:v0.8.2       v0.8.3         behind v0.8.3
 ```
 
+## Follows: the branch a project names
+
+Shown for a project that holds a branch of another (a holding of kind `branch`, such as the charts branch Rancher takes for a line up to v2.15). A row for each of its own release branches the holding is for: the value read from its file, the stage and head of the branch it names, and the status: `current` (a branch of the line's own), `other line: <line>`, `unknown branch` (no line or stage of the other project has it) or `unreadable: <why>`. It is read with the host and never written, and it is left out with `--no-sources`. The commit behind the branch, as an estimate, is not built ([CHAIN_TRACING](CHAIN_TRACING.md)).
+
 ## Releases: what each line has and could have next
 
 The host's facts, from one listing of its tags and branch heads, and the meaning made of them. Nothing here needs a clone.
