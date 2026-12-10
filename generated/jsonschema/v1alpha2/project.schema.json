@@ -21,32 +21,12 @@
       "type": "object",
       "description": "Acknowledgement says a warning of a rule on this document is expected, so it is not shown as one."
     },
-    "BranchLine": {
+    "BranchBlock": {
       "properties": {
-        "line": {
-          "type": "string"
+        "id": {
+          "type": "string",
+          "description": "names the block in output"
         },
-        "branch": {
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
-            }
-          ],
-          "description": "Branch is nil when the field is omitted, which means the default branch for\na line in development."
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "description": "BranchLine is the branch of one Rancher line."
-    },
-    "Branches": {
-      "properties": {
         "layout": {
           "type": "string",
           "enum": [
@@ -71,7 +51,31 @@
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "Branches is the repo's branch layout."
+      "description": "BranchBlock is how the releases of some lines are laid out over branches."
+    },
+    "BranchLine": {
+      "properties": {
+        "line": {
+          "type": "string"
+        },
+        "branch": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Branch is nil when the field is omitted, which means the default branch for\na line in development."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "BranchLine is the branch of one Rancher line."
     },
     "Project": {
       "properties": {
@@ -145,7 +149,7 @@
           "$ref": "#/$defs/PullRequests"
         },
         "branches": {
-          "$ref": "#/$defs/Branches"
+          "$ref": "#/$defs/BranchBlock"
         }
       },
       "additionalProperties": false,

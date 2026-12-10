@@ -45,6 +45,37 @@ func (b *Branch) UnmarshalYAML(node *yaml.Node) error {
 	return errors.New("branch must be a string or a map of stage to branch")
 }
 
+// UnmarshalYAML reads a mapping as one block of branches. A block with a field it
+// does not have is an error, as it is anywhere else.
+func (b *Branches) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind != yaml.MappingNode {
+		return errors.New("branches must be a block")
+	}
+	block, err := decodeStrict[BranchBlock](node)
+	if err != nil {
+		return err
+	}
+	*b = Branches{block}
+	return nil
+}
+
+// decodeStrict reads a mapping into T, refusing a field T does not have. A node
+// decodes without the decoder's strictness, so it is written out and read again
+// with it.
+func decodeStrict[T any](node *yaml.Node) (T, error) {
+	var out T
+	text, err := yaml.Marshal(node)
+	if err != nil {
+		return out, err
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(text))
+	dec.KnownFields(true)
+	if err := dec.Decode(&out); err != nil {
+		return out, err
+	}
+	return out, nil
+}
+
 // UnmarshalYAML reads a mapping as one location and a list as a list of them. A
 // location with a field it does not have is an error, as it is anywhere else.
 func (l *Locations) UnmarshalYAML(node *yaml.Node) error {
@@ -78,17 +109,7 @@ func decodeLocation(node *yaml.Node) (At, error) {
 	if node.Kind != yaml.MappingNode {
 		return At{}, errors.New("a location must be a mapping of file, key, format and lines")
 	}
-	text, err := yaml.Marshal(node)
-	if err != nil {
-		return At{}, err
-	}
-	dec := yaml.NewDecoder(bytes.NewReader(text))
-	dec.KnownFields(true)
-	var at At
-	if err := dec.Decode(&at); err != nil {
-		return At{}, err
-	}
-	return at, nil
+	return decodeStrict[At](node)
 }
 
 // UnmarshalYAML reads managedBy as one team id or a list of them.

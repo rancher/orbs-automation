@@ -246,8 +246,10 @@ func (s *set) knownLines() {
 		}
 		switch o := o.(type) {
 		case *Project:
-			for i, bl := range o.Spec.Branches.Lines {
-				check(fmt.Sprintf("spec.branches.lines[%d].line", i), bl.Line)
+			for bi, block := range o.Spec.Branches {
+				for i, bl := range block.Lines {
+					check(fmt.Sprintf("%s.lines[%d].line", o.blockPath(bi), i), bl.Line)
+				}
 			}
 		case *Stream:
 			for i, sl := range o.Spec.Lines {
@@ -451,13 +453,15 @@ func (s *set) omittedBranches() {
 			continue
 		}
 		r := s.at(o)
-		for i, bl := range p.Spec.Branches.Lines {
-			ln, known := byID[bl.Line]
-			if bl.Branch != nil || !known {
-				continue
-			}
-			if phase := ln.PhaseAt(s.ctx.Now); phase != lines.PhaseDevelopment {
-				r.WarnLinef(RuleDefaultBranchPastDevelopment, bl.Line, fmt.Sprintf("spec.branches.lines[%d].branch", i), "omitted, which means the default branch, for the line in development; %s is in %s: give it a branch, or \"\" for none yet", bl.Line, phase)
+		for bi, block := range p.Spec.Branches {
+			for i, bl := range block.Lines {
+				ln, known := byID[bl.Line]
+				if bl.Branch != nil || !known {
+					continue
+				}
+				if phase := ln.PhaseAt(s.ctx.Now); phase != lines.PhaseDevelopment {
+					r.WarnLinef(RuleDefaultBranchPastDevelopment, bl.Line, fmt.Sprintf("%s.lines[%d].branch", p.blockPath(bi), i), "omitted, which means the default branch, for the line in development; %s is in %s: give it a branch, or \"\" for none yet", bl.Line, phase)
+				}
 			}
 		}
 		s.add(r)
@@ -565,11 +569,11 @@ func (s *set) streams() {
 			continue
 		}
 		p, _ := s.target(st, "project").(*Project)
-		if p == nil || p.Spec.Branches.Layout == LayoutSingle {
+		if p == nil || p.Spec.Branches.Single() {
 			continue
 		}
 		r := s.at(o)
-		r.Errorf("spec.scheme", "%s needs Project %q to have layout single, where every release is on the default branch, and it has %s", SchemeCalverLineStage, p.Name, p.Spec.Branches.Layout)
+		r.Errorf("spec.scheme", "%s needs Project %q to have layout single, where every release is on the default branch, and it has %s", SchemeCalverLineStage, p.Name, strings.Join(p.Spec.Branches.Layouts(), ", "))
 		s.add(r)
 	}
 }
@@ -626,7 +630,7 @@ func (s *set) stagesOf(p *Project) map[string]bool {
 		if !ok || Ref(st, "project") == "" || Ref(st, "project") != p.Name {
 			continue
 		}
-		for _, stage := range st.EffectiveStages(p.Spec.Branches.Stages) {
+		for _, stage := range st.EffectiveStages(p.Spec.Branches.Stages()) {
 			stages[stage.Name] = true
 		}
 	}
@@ -644,11 +648,12 @@ func (s *set) holdingStages() {
 		r := s.at(o)
 		holds := h.Spec.Holds
 		if holder := s.holder(h); holder != nil && holds.Stage != "" {
+			stages := holder.Spec.Branches.Stages()
 			switch {
-			case len(holder.Spec.Branches.Stages) == 0:
+			case len(stages) == 0:
 				r.Errorf("spec.holds.stage", "%q needs Project %q to name stages in branches.stages, and it names none", holds.Stage, holder.Name)
-			case !slices.Contains(holder.Spec.Branches.Stages, holds.Stage):
-				r.Errorf("spec.holds.stage", "%q is not a stage of branches.stages of Project %q (%s)", holds.Stage, holder.Name, quoteAll(holder.Spec.Branches.Stages))
+			case !slices.Contains(stages, holds.Stage):
+				r.Errorf("spec.holds.stage", "%q is not a stage of branches.stages of Project %q (%s)", holds.Stage, holder.Name, quoteAll(stages))
 			}
 		}
 		if prod := s.producer(h); prod != nil && len(holds.Stages) > 0 {
@@ -837,11 +842,11 @@ func (s *set) streamsDifferFromDestination() {
 	}
 	for _, x := range holders {
 		holder := s.holder(x.holding)
-		if holder == nil || holder.Spec.Branches.Layout != LayoutPerLine {
+		if holder == nil || holder.Spec.Branches.Single() {
 			continue
 		}
 		r := s.at(x.o)
-		for _, ln := range holder.Spec.Branches.Lines {
+		for _, ln := range holder.Spec.Branches.Lines() {
 			if !x.holding.Spec.Holds.Lines.Contains(ln.Line) || !listsLine(dest, ln.Line) {
 				continue
 			}
@@ -870,7 +875,7 @@ func (s *set) finalDestination() *Project {
 
 // listsLine reports whether a project has a branch entry for a line.
 func listsLine(p *Project, line string) bool {
-	for _, bl := range p.Spec.Branches.Lines {
+	for _, bl := range p.Spec.Branches.Lines() {
 		if bl.Line == line {
 			return true
 		}

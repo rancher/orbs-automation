@@ -90,6 +90,8 @@ func mapper(t reflect.Type) *jsonschema.Schema {
 			text(),
 			{Type: "object", AdditionalProperties: text()},
 		}}
+	case reflect.TypeFor[v1alpha2.Branches]():
+		return &jsonschema.Schema{Ref: defsPrefix + "BranchBlock"}
 	case reflect.TypeFor[v1alpha2.Locations]():
 		at := func() *jsonschema.Schema { return &jsonschema.Schema{Ref: defsPrefix + "At"} }
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{at(), {Type: "array", Items: at()}}}
@@ -123,9 +125,12 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 			defs[name] = def
 		}
 	}
-	// Locations is described by the mapper, so its item is reflected here.
-	for name, def := range r.ReflectFromType(reflect.TypeFor[v1alpha2.At]()).Definitions {
-		defs[name] = def
+	// Locations and Branches are described by the mapper, so their items are
+	// reflected here.
+	for _, item := range []reflect.Type{reflect.TypeFor[v1alpha2.At](), reflect.TypeFor[v1alpha2.BranchBlock]()} {
+		for name, def := range r.ReflectFromType(item).Definitions {
+			defs[name] = def
+		}
 	}
 	if err := applyHints(defs, appHints); err != nil {
 		return kinds{}, err

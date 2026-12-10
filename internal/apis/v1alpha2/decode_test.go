@@ -140,10 +140,11 @@ spec:
 		Title: "[{branch}] {package} {chartVersion} {action}", BranchPrefix: "bot/{source}-",
 		Labels: []string{"status/auto-created"}, BotLabels: []string{"origin/bot"}, PushTo: "fork",
 	}, p.Spec.PullRequests)
-	assert.Equal(t, "perLine", p.Spec.Branches.Layout)
-	assert.Equal(t, []string{"dev", "stable"}, p.Spec.Branches.Stages)
+	require.Len(t, p.Spec.Branches, 1, "a mapping is one block")
+	assert.Equal(t, "perLine", p.Spec.Branches[0].Layout)
+	assert.Equal(t, []string{"dev", "stable"}, p.Spec.Branches[0].Stages)
 
-	branchLines := p.Spec.Branches.Lines
+	branchLines := p.Spec.Branches[0].Lines
 	require.Len(t, branchLines, 4)
 	assert.Nil(t, branchLines[0].Branch, "omitted: the default branch")
 	require.NotNil(t, branchLines[1].Branch, "an empty string is written, so it is not omitted")

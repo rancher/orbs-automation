@@ -53,7 +53,8 @@ func TestProjectDefaults(t *testing.T) {
 	require.NoError(t, rep.Err())
 	require.NotNil(t, p)
 	assert.Equal(t, "main", p.Spec.Repo.DefaultBranch)
-	assert.Equal(t, "single", p.Spec.Branches.Layout)
+	require.Len(t, p.Spec.Branches, 1)
+	assert.Equal(t, "single", p.Spec.Branches[0].Layout)
 }
 
 func TestProjectDefaultsDoNotOverwriteWhatWasWritten(t *testing.T) {
@@ -62,7 +63,8 @@ func TestProjectDefaultsDoNotOverwriteWhatWasWritten(t *testing.T) {
 	require.NoError(t, rep.Err())
 	require.NotNil(t, p)
 	assert.Equal(t, "dev-v2.16", p.Spec.Repo.DefaultBranch)
-	assert.Equal(t, "perLine", p.Spec.Branches.Layout)
+	require.Len(t, p.Spec.Branches, 1)
+	assert.Equal(t, "perLine", p.Spec.Branches[0].Layout)
 }
 
 func TestAValidProjectHasNoFindings(t *testing.T) {
