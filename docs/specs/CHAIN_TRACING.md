@@ -66,7 +66,7 @@ A holding's `holds.lines` is a `{since, until}` range of lines, so each holding 
 
 ### Charts branches by line
 
-Up to v2.15 charts has a pair of branches for each line, `dev-v2.X` and `release-v2.X`, and a package file is on the dev one. From v2.16 the two stages are carried by branches shared by every line (`staging` for dev, `production` for stable, as Assets' `lock.yaml` names them and Rancher follows), and a chart's version prefix says which lines it serves. That is not a branch for each line, so the layout of a project with one branch for each line cannot say it; it is the case of [O14](../design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only). Until it is built, the lines from v2.16 are left as they are in the config, and no hop through the shared branches is traced.
+Up to v2.15 charts has a pair of branches for each line, `dev-v2.X` and `release-v2.X`, and a package file is on the dev one. From v2.16 the two stages are carried by branches shared by every line (`staging` for dev, `production` for stable, as Assets' `lock.yaml` names them and Rancher follows), and a chart's version prefix says which lines it serves. The v2.16 pair of the old shape exists and mirrors the shared branches; nothing is made there. A `stageBranches` block of `branches` says the shared branches, and the Stream's series, read as a floor, says which release a line takes ([O14](../design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)). Until the blocks are built, the lines from v2.16 are left as they are in the config, and no hop through the shared branches is traced.
 
 ### Charts releases
 
@@ -74,7 +74,7 @@ A chart has no tag. Its releases are the versions listed in the index charts pub
 
 ## The charts bump
 
-`chartsPackageBump` is an abstraction of the team's existing bash tooling for Charts PRs: it replicates the team's process and takes its settings from `with:`, so others can use it. It turns BRO's tag into a charts bump and reports what it wrote through `Result.Changes`, as the other strategies do. How a line differs in the bump is what the team's tooling does by line. The tags of a chart are read by the `chartVersion` scheme: the part after `+up` is the upstream version, and the stable test reads that part.
+`chartsPackageBump` is an abstraction of the team's existing bash tooling for Charts PRs: it replicates the team's process and takes its settings from `with:`, so others can use it. It turns BRO's tag into a charts bump and reports what it wrote through `Result.Changes`, as the other strategies do. A release ships to the line its major names, or to the oldest maintained line above it when that line has ended; forward-porting it into newer lines is the chart's team's act. The same run opens a second pull request on `automation-core`, which tracks the chart version in the open patch file of each line (`chartsTrackingEntry`, [O16](../design/CONFIG_UNITS.md#o16-where-is-a-release-tracked-on-a-branch-that-no-line-has)). How a line differs in the bump is what the team's tooling does by line. The tags of a chart are read by the `chartVersion` scheme: the part after `+up` is the upstream version, and the stable test reads that part.
 
 ## Reading a hop
 
@@ -100,7 +100,7 @@ A chart has no tag. Its releases are the versions listed in the index charts pub
 
 ## Not built yet
 
-* Reading a commit holding at a ref (`assets-pins-charts`): it needs the charts v2 branches, which no layout can say yet ([O14](../design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)). A branch holding is read (`rancher-follows-charts-branch`, for the lines it is for), and the commit behind the branch it names, as an estimate, is not built.
+* Reading a commit holding at a ref (`assets-pins-charts`): it needs the charts v2 branches, which the `stageBranches` block will say ([O14](../design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)). A branch holding is read (`rancher-follows-charts-branch`, for the lines it is for), and the commit behind the branch it names, as an estimate, is not built.
 * Reading the commit pinned in `lock.yaml` at a ref and comparing it with the head of the stage's branch.
 * Confirming where Rancher holds the charts branch for each line, with a test that reads it.
 * The walk through several hops, the tree in `lines resolve` and `--depth`.
@@ -108,6 +108,8 @@ A chart has no tag. Its releases are the versions listed in the index charts pub
 * The `chartVersion` scheme in `internal/tagscheme` and the read of a chart's index: the `rancher-charts` stream names it and `tagscheme.ForStream` answers that it is not built. The branch heads of a project whose scheme is not built are shown all the same.
 * Reading the team's bash tooling for Charts PRs and writing down what it does, by line.
 * `chartsPackageBump` and BRO's tag into a charts bump: the strategy is registered and stops a run before it writes.
+* Branch blocks, the `stageBranches` layout and a `chartVersion` series read as a floor.
+* Tracking a release on `automation-core`: a Holding's fixed `branch`, a file pattern in `at.file`, and `chartsTrackingEntry`.
 
 ## Decided
 
