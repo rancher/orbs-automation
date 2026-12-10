@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
-# rancher-charts: unowned (release team), two branches for each line, no tags.
+# rancher-charts: unowned (release team), no tags. Charts v1 (up to v2.15) has two branches for each line; charts v2
+# (from v2.16) has two branches shared by every line, and a chart's major says which lines a version serves.
 # A chart's releases are versions in a list; one stream for each chart. rancher-backup shown.
 apiVersion: gero/v1alpha2
 kind: Project
@@ -9,14 +10,20 @@ spec:
   repo: {name: rancher/charts, managedBy: release}
   pullRequests: {title: "[{branch}] {package} {chartVersion} {action}"}
   branches:
-    layout: perLine
-    stages: [dev, stable]
-    lines:
-      - {line: v2.16, branch: {dev: dev-v2.16, stable: release-v2.16}}
-      - {line: v2.15, branch: {dev: dev-v2.15, stable: release-v2.15}}
-      - {line: v2.14, branch: {dev: dev-v2.14, stable: release-v2.14}}
-      - {line: v2.13, branch: {dev: dev-v2.13, stable: release-v2.13}}
-      - {line: v2.12, branch: {dev: dev-v2.12, stable: release-v2.12}}
+    # dev-v2.16 and release-v2.16 exist from the early phase of v2.16 and mirror staging and production.
+    - id: charts-v2
+      layout: stageBranches
+      stages: [dev, stable]
+      branch: {dev: staging, stable: production}
+      lines: [v2.17, v2.16]
+    - id: charts-v1
+      layout: perLine
+      stages: [dev, stable]
+      lines:
+        - {line: v2.15, branch: {dev: dev-v2.15, stable: release-v2.15}}
+        - {line: v2.14, branch: {dev: dev-v2.14, stable: release-v2.14}}
+        - {line: v2.13, branch: {dev: dev-v2.13, stable: release-v2.13}}
+        - {line: v2.12, branch: {dev: dev-v2.12, stable: release-v2.12}}
 ---
 apiVersion: gero/v1alpha2
 kind: Stream
@@ -32,14 +39,15 @@ spec:
     - {line: v2.13, series: "108.x"}
     - {line: v2.12, series: "107.x"}
 ---
-# What charts holds of BRO: the two chart URLs in the package file, on the dev branch.
+# What charts holds of BRO: the two chart URLs in the package file, on the dev branch, until v2.15. Charts v2 keeps no
+# package file of the chart, and its path is not modelled yet.
 apiVersion: gero/v1alpha2
 kind: Holding
 name: charts-holds-bro-chart
 refs: {project: rancher-charts, artifact: bro-chart}
 spec:
   at: {file: packages/rancher-backup/package.yaml, key: url, format: yaml}
-  holds: {kind: release, form: "{url}", stage: dev, accept: all}
+  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
 ---
 apiVersion: gero/v1alpha2
 kind: Holding
@@ -47,7 +55,7 @@ name: charts-holds-bro-crd-chart
 refs: {project: rancher-charts, artifact: bro-crd-chart}
 spec:
   at: {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml}
-  holds: {kind: release, form: "{url}", stage: dev, accept: all}
+  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
 ---
 # What shipping a BRO release into charts also does beyond writing the two URLs.
 apiVersion: gero/v1alpha2
