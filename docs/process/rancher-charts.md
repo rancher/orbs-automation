@@ -2,7 +2,7 @@
 
 The Helm chart repository Rancher's Apps & Marketplace serves, one set of charts for each line. Takes charts in from many projects, hands its branches to rancher-assets and chart versions to `rancher/rancher`. Release team maintains it; each chart is owned by the team that makes it.
 
-**Status:** draft. **Written:** 2026-11-07, by Claude, from a read of the repo and the existing project note; corrected by the ORBS team lead the same day.
+**Status:** draft. **Written:** 2026-11-07, by Claude, from a read of the repo and the existing project note; corrected by the ORBS team lead the same day. **Updated:** 2026-12-10, with the branches from v2.16, release tracking on `automation-core` and forward ports, from the ORBS team lead and a read of the repo.
 
 ## What a release is
 
@@ -29,14 +29,15 @@ The Helm chart repository Rancher's Apps & Marketplace serves, one set of charts
 
 ### Stages
 
-* **dev:** the line's `dev` branch; every chart version lands here, RC or stable
-* **stable:** the line's release branch; approved, un-RC'd charts only
+* **dev:** up to v2.15 the line's `dev` branch, from v2.16 `staging`; every chart version lands here, RC or stable
+* **stable:** up to v2.15 the line's release branch, from v2.16 `production`; approved, un-RC'd charts only
 
 ## Lines
 
-* **Shape:** one stream for each line, two branches for each (`dev` and release)
-* **Branch:** `dev-v2.X` and `release-v2.X`
-* **Newest line:** has both branches (v2.16), the release branch holding only what was promoted
+* **Shape, up to v2.15:** two branches for each line, `dev-v2.X` and `release-v2.X`
+* **Shape, from v2.16:** two branches shared by every line, `staging` (dev) and `production` (stable); a chart's major says which lines a version serves
+* **The v2.16 pair of the old shape:** `dev-v2.16` and `release-v2.16` exist from the early phase of v2.16 and mirror `staging` and `production`; no work is made on them
+* **Release branch:** holds only what was promoted
 * **Active lines:** the lines Rancher supports
 * **New line:** the release team creates both branches; only the release team creates branches here
 * **Ended line:** no more changes; branches stay
@@ -52,6 +53,18 @@ The Helm chart repository Rancher's Apps & Marketplace serves, one set of charts
 | 5 | Un-RC | Sign-off | The component's engineering team | The RC | The stable version on `dev` |
 | 6 | Promote | The release team's own process | Release team | Approved, un-RC'd charts on `dev` | The charts on the release branch; any RC still on `dev` is removed first |
 
+**Release tracking.** Beside the steps, the `automation-core` branch has one file for each line's Rancher patch being prepared, `release/<patch>.yaml`; ended patches move to `release/history/`. A file lists every chart, each with the version to ship in that patch and four flags: `ToRelease`, `QA`, `UnRC`, `Released`.
+
+| # | Step | Starts when | Done by | Needs | Produces |
+|---|---|---|---|---|---|
+| T1 | Open the patch files | A monthly release cycle starts | Release team, by a workflow | The patches to prepare | A file for each line's patch, every chart with a placeholder |
+| T2 | Track a chart | Step 2, the chart version is added | The chart's team | The chart version, with the prerelease of its upstream removed (the version it will have after un-RC) | A PR on `automation-core`: the chart's entry in the file of each line it ships to, set to that version, `ToRelease` true |
+| T3 | Sign off | QA, un-RC and promotion happen | Their owners, people and workflows | The entry | `QA`, `UnRC` and `Released` set |
+
+* **Which file:** the one open file whose name starts with the line's minor (`2.15.` for v2.15)
+* **An entry:** a new version replaces the chart's earlier entry and starts with its flags false and `ToRelease` true; a version already there keeps its flags and gets `ToRelease` true
+* **A chart and its CRD chart:** each has its own entry, and they move together
+
 * **Gates:** a PR must pass its build check; the release team promotes only approved, un-RC'd charts
 * **Choices:** which charts to promote, and when
 * **Missed promotion:** a chart still an RC is removed before promotion; its team prepares an out-of-band release with the release team, or resubmits for the next release
@@ -62,10 +75,10 @@ The Helm chart repository Rancher's Apps & Marketplace serves, one set of charts
 ### From backup-restore-operator
 
 * **What:** `rancher-backup` and `rancher-backup-crd`, every RC and every stable
-* **How it arrives:** a PR on the line's `dev` branch; ORBS engineers review and merge
+* **How it arrives:** a PR on the line's dev branch (`staging` from v2.16), and a PR on `automation-core` that tracks it (T2); ORBS engineers review and merge
 * **What changes here:** a new chart version; a new RC replaces the previous RC
-* **Recorded in:** the list of versions on the branch
-* **Lines:** each BRO major goes to its line's `dev` branch
+* **Recorded in:** the list of versions on the branch, and the patch file of each line
+* **Lines:** each BRO major goes to its line's dev branch
 
 ### From kuberlr-kubectl
 
@@ -77,7 +90,7 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 * **How it arrives:** a PR on the line's `dev` branch, opened by automation and started by a person *(unconfirmed)*
 * **What changes here:** a new chart version of the one chart; its version is assigned here: the major from the line's lower bound, and the minor and patch by the team that owns the chart
 * **Recorded in:** the list of versions in the index charts publishes on the branch, each with the project's own version beside it; the chart's package file names the project release it packages
-* **Lines:** each project line goes to its Rancher line's `dev` branch, for v2.15 and older; the path for v2.16 and up differs and is not described here
+* **Lines:** each project line goes to its Rancher line's `dev` branch, for v2.15 and older; from v2.16 to `staging`, as BRO's does
 * **Details:** [webhook](webhook.md), [remotedialer-proxy](remotedialer-proxy.md)
 
 ### From other projects
@@ -89,11 +102,11 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 
 ### To rancher-assets
 
-* **What:** the head of the line's `dev` branch and of its release branch
+* **What:** the head of `staging` and of `production`
 * **Starts when:** Assets pulls them on its own cycle
 * **Done by:** automation, Assets' side
 * **Lines:** v2.16 and up
-* **Stages:** `dev` feeds Assets' dev stage, the release branch feeds its stable stage
+* **Stages:** `staging` feeds Assets' dev stage, `production` its stable stage
 
 ### To rancher/rancher
 
@@ -107,6 +120,8 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 
 * from v2.16: the charts are packaged as the Assets image, a separate image an init container copies to the place Rancher pods expect, so it can be swapped; an offline cluster has only the chart versions in the Assets image it uses; an online cluster refreshes from the internet; the Assets image tag can be overridden when installing Rancher, so offline charts update apart from the main Rancher image
 * until v2.15: every chart was cloned into Rancher's own image
+* branches: up to v2.15 a pair for each line; from v2.16 `staging` and `production` for every line
+* `automation-core` tracks every line the same way
 
 ## Who is responsible
 
@@ -134,7 +149,8 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 * **Promoted:** a version on the release branch; on `dev` only means not yet promoted
 * **RC or stable:** the suffix after `+up`
 * **What a downstream holds:** see the projects' own docs
-* **Not visible from outside:** QA sign-off; the release team's promotion decision
+* **QA sign-off, un-RC and release:** the flags of the chart's entry in the line's patch file on `automation-core`
+* **Not visible from outside:** the release team's promotion decision
 
 ## Pain and unknowns
 
@@ -149,12 +165,16 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 * Many projects feed it, each into one chart; the edge carries which chart
 * A system chart goes to charts first, then its version goes to Rancher's build file; the second step depends on the first
 * From v2.16 offline clusters take chart versions from the Assets image in use; an install can override its tag
-* The chart's major is a lower bound on the Rancher version, not always the line: a chart may keep its major across lines, and charts forward-ports charts from older lines into newer ones; the exact rule is to be confirmed with charts *(unconfirmed)*
+* The chart's major is a lower bound on the Rancher version, not always the line: a chart may keep its major across lines
+* **Forward ports:** a release goes to the line its major names. A chart whose Rancher range has no upper limit is forward-ported by its team into newer lines' branches. When the line of its major has ended, a team may still release with that major into a newer line's branch
+* A release is two PRs: the chart version on the dev branch, and its entry on `automation-core`
 * Charts is unowned and managed by the release team, but each chart has an owning team
 * An RC is replaced by the next RC; an RC left at promotion is removed by the release team
 
 ## Evidence
 
 * The repo's README, pull request template and code owners
+* The `automation-core` branch: its `release/` files and its docs of the release tracking workflows
+* `charts:prepareRelease` in `rancher/ob-charts-tool` (an open PR), which fills the ORBS entries of the patch files in a batch
 * [`../projects/rancher-charts.md`](../projects/rancher-charts.md)
 * [`backup-restore-operator.md`](backup-restore-operator.md), [`webhook.md`](webhook.md), [`remotedialer-proxy.md`](remotedialer-proxy.md), [`rancher-assets.md`](rancher-assets.md), [`kuberlr-kubectl.md`](kuberlr-kubectl.md)
