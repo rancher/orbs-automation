@@ -51,13 +51,18 @@ type Branches []BranchBlock
 
 // BranchBlock is how the releases of some lines are laid out over branches.
 type BranchBlock struct {
-	ID     string       `yaml:"id"`     // names the block in output
-	Layout string       `yaml:"layout"` // single or perLine
-	Stages []string     `yaml:"stages"` // for a layout whose stages are branches
-	Lines  []BranchLine `yaml:"lines"`
+	ID     string   `yaml:"id"`     // names the block in output
+	Layout string   `yaml:"layout"` // single, perLine or stageBranches
+	Stages []string `yaml:"stages"` // for a layout whose stages are branches
+	// Branch is the branch of each stage, shared by every line of the block, for
+	// the stageBranches layout.
+	Branch map[string]string `yaml:"branch"`
+	// Lines are the lines of the block: for stageBranches, line ids only.
+	Lines []BranchLine `yaml:"lines"`
 }
 
-// Lines is every line the blocks list, in the order written.
+// Lines is every line the blocks list, in the order written. A line of a
+// stageBranches block has the block's branch for each stage.
 func (b Branches) Lines() []BranchLine {
 	var out []BranchLine
 	for _, block := range b {

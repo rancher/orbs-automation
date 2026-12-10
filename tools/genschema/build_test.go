@@ -81,13 +81,16 @@ func TestFieldsAreNamedByTheirYAMLKeyAndAreNotRequired(t *testing.T) {
 func TestAFieldWithAFixedSetOfValuesListsThem(t *testing.T) {
 	docs := built(t)
 	assert.Equal(t, []any{"release", "commit", "branch", "series"}, dig(t, docs["v1alpha2/holding.schema.json"], "$defs", "Holds", "properties", "kind", "enum"))
-	assert.Equal(t, []any{"single", "perLine"}, dig(t, docs["v1alpha2/project.schema.json"], "$defs", "BranchBlock", "properties", "layout", "enum"))
+	assert.Equal(t, []any{"single", "perLine", "stageBranches"}, dig(t, docs["v1alpha2/project.schema.json"], "$defs", "BranchBlock", "properties", "layout", "enum"))
 	assert.Equal(t, []any{"dockerhub", "prime-staging", "prime-production"}, dig(t, docs["v1alpha2/artifact.schema.json"], "$defs", "ArtifactSpec", "properties", "registries", "items", "enum"), "for a list, the values of an item")
 }
 
 func TestATypeThatDecodesItselfIsDescribedByTheFormsItReads(t *testing.T) {
 	doc := built(t)["v1alpha2/project.schema.json"]
-	branch := dig(t, doc, "$defs", "BranchLine", "properties", "branch")
+	line := dig(t, doc, "$defs", "BranchBlock", "properties", "lines", "items", "oneOf").([]any)
+	require.Len(t, line, 2, "a line id, or a line and its branch")
+	assert.Equal(t, "string", dig(t, line[0], "type"))
+	branch := dig(t, line[1], "properties", "branch")
 	forms := dig(t, branch, "oneOf").([]any)
 	require.Len(t, forms, 2)
 	assert.Equal(t, "string", dig(t, forms[0], "type"))

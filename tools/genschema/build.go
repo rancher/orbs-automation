@@ -91,7 +91,16 @@ func mapper(t reflect.Type) *jsonschema.Schema {
 			{Type: "object", AdditionalProperties: text()},
 		}}
 	case reflect.TypeFor[v1alpha2.Branches]():
-		return &jsonschema.Schema{Ref: defsPrefix + "BranchBlock"}
+		block := func() *jsonschema.Schema { return &jsonschema.Schema{Ref: defsPrefix + "BranchBlock"} }
+		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{block(), {Type: "array", Items: block()}}}
+	case reflect.TypeFor[v1alpha2.BranchLine]():
+		props := jsonschema.NewProperties()
+		props.Set("line", text())
+		props.Set("branch", mapper(reflect.TypeFor[v1alpha2.Branch]()))
+		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{
+			text(),
+			{Type: "object", Properties: props, AdditionalProperties: jsonschema.FalseSchema},
+		}}
 	case reflect.TypeFor[v1alpha2.Locations]():
 		at := func() *jsonschema.Schema { return &jsonschema.Schema{Ref: defsPrefix + "At"} }
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{at(), {Type: "array", Items: at()}}}

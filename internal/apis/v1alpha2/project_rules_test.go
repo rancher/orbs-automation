@@ -104,7 +104,7 @@ func TestProjectRules(t *testing.T) {
 		{"a title with an unknown placeholder", "  repo: {name: a/b}\n  pullRequests: {title: \"{nope}\"}\n", "spec.pullRequests.title", "unknown placeholder {nope}"},
 		{"a branch prefix that uses the key, which is appended to it", "  repo: {name: a/b}\n  pullRequests: {branchPrefix: \"{key}\"}\n", "spec.pullRequests.branchPrefix", "unknown placeholder {key}"},
 		{"a branch prefix with a malformed placeholder", "  repo: {name: a/b}\n  pullRequests: {branchPrefix: \"{a\"}\n", "spec.pullRequests.branchPrefix", "unclosed"},
-		{"a layout that is neither", "  repo: {name: a/b}\n  branches: {layout: weekly}\n", "spec.branches.layout", "single or perLine"},
+		{"a layout that is neither", "  repo: {name: a/b}\n  branches: {layout: weekly}\n", "spec.branches.layout", "single, perLine or stageBranches"},
 		{"lines with the single layout", "  repo: {name: a/b}\n  branches:\n    layout: single\n    lines: [{line: v2.16}]\n", "spec.branches.lines", "single"},
 		{"a stage that is empty", "  repo: {name: a/b}\n  branches: {layout: perLine, stages: [dev, \"\"]}\n", "spec.branches.stages[1]", "empty"},
 		{"a stage listed twice", "  repo: {name: a/b}\n  branches: {layout: perLine, stages: [dev, dev]}\n", "spec.branches.stages[1]", "twice"},

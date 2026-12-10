@@ -31,9 +31,10 @@
           "type": "string",
           "enum": [
             "single",
-            "perLine"
+            "perLine",
+            "stageBranches"
           ],
-          "description": "single or perLine"
+          "description": "single, perLine or stageBranches"
         },
         "stages": {
           "items": {
@@ -42,40 +43,50 @@
           "type": "array",
           "description": "for a layout whose stages are branches"
         },
+        "branch": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object",
+          "description": "Branch is the branch of each stage, shared by every line of the block, for\nthe stageBranches layout."
+        },
         "lines": {
           "items": {
-            "$ref": "#/$defs/BranchLine"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "properties": {
+                  "line": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object"
+              }
+            ]
           },
-          "type": "array"
+          "type": "array",
+          "description": "Lines are the lines of the block: for stageBranches, line ids only."
         }
       },
       "additionalProperties": false,
       "type": "object",
       "description": "BranchBlock is how the releases of some lines are laid out over branches."
-    },
-    "BranchLine": {
-      "properties": {
-        "line": {
-          "type": "string"
-        },
-        "branch": {
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
-            }
-          ],
-          "description": "Branch is nil when the field is omitted, which means the default branch for\na line in development."
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "description": "BranchLine is the branch of one Rancher line."
     },
     "Project": {
       "properties": {
@@ -149,7 +160,17 @@
           "$ref": "#/$defs/PullRequests"
         },
         "branches": {
-          "$ref": "#/$defs/BranchBlock"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/BranchBlock"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/BranchBlock"
+              },
+              "type": "array"
+            }
+          ]
         }
       },
       "additionalProperties": false,

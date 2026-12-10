@@ -13,8 +13,9 @@ import (
 const (
 	DefaultBranch = "main"
 
-	LayoutSingle  = "single"
-	LayoutPerLine = "perLine"
+	LayoutSingle        = "single"
+	LayoutPerLine       = "perLine"
+	LayoutStageBranches = "stageBranches"
 
 	PushToFork     = "fork"
 	PushToUpstream = "upstream"
@@ -137,7 +138,7 @@ func (p *Project) blockPath(i int) string {
 // validateBlock checks one block of branches, with seen the lines listed by the
 // blocks before it. It returns the lines of the block on the default branch.
 func (p *Project) validateBlock(r *config.Report, path string, b BranchBlock, seen map[string]bool) (onDefault []string) {
-	if !oneOf(r, path+".layout", b.Layout, LayoutSingle, LayoutPerLine) {
+	if !oneOf(r, path+".layout", b.Layout, LayoutSingle, LayoutPerLine, LayoutStageBranches) {
 		return nil
 	}
 	if b.Layout == LayoutSingle && len(b.Lines) > 0 {

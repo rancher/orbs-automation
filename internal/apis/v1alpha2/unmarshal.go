@@ -45,19 +45,45 @@ func (b *Branch) UnmarshalYAML(node *yaml.Node) error {
 	return errors.New("branch must be a string or a map of stage to branch")
 }
 
-// UnmarshalYAML reads a mapping as one block of branches. A block with a field it
-// does not have is an error, as it is anywhere else.
+// UnmarshalYAML reads a mapping as one block of branches, and a list as a list of
+// them. A block with a field it does not have is an error, as it is anywhere else.
 func (b *Branches) UnmarshalYAML(node *yaml.Node) error {
-	if node.Kind != yaml.MappingNode {
-		return errors.New("branches must be a block")
+	switch node.Kind {
+	case yaml.MappingNode:
+		block, err := decodeStrict[BranchBlock](node)
+		if err != nil {
+			return err
+		}
+		*b = Branches{block}
+		return nil
+	case yaml.SequenceNode:
+		*b = Branches{}
+		return nil
 	}
-	block, err := decodeStrict[BranchBlock](node)
-	if err != nil {
-		return err
-	}
-	*b = Branches{block}
-	return nil
+	return errors.New("branches must be a block or a list of blocks")
 }
+
+// UnmarshalYAML reads a line id alone as a line with no branch written, and a
+// mapping as a line and its branch.
+func (l *BranchLine) UnmarshalYAML(node *yaml.Node) error {
+	switch node.Kind {
+	case yaml.ScalarNode:
+		*l = BranchLine{}
+		return nil
+	case yaml.MappingNode:
+		line, err := decodeStrict[branchLineFields](node)
+		if err != nil {
+			return err
+		}
+		*l = BranchLine(line)
+		return nil
+	}
+	return errors.New("a line must be a line id or a mapping of line and branch")
+}
+
+// branchLineFields is a BranchLine without its own decoding, so decoding one does
+// not call itself.
+type branchLineFields BranchLine
 
 // decodeStrict reads a mapping into T, refusing a field T does not have. A node
 // decodes without the decoder's strictness, so it is written out and read again
