@@ -172,6 +172,7 @@ Read-only, on the walk. [TOOLING_GOALS](design/TOOLING_GOALS.md)
 
 **Wishlist**
 
+* **M: Forward-port a chart release into newer lines.** A chart whose Rancher range has no upper limit is forward-ported by its team into newer lines' branches; `gero` ships only to the line its major names. Done when shipping such a release can also open the forward-port pull requests, and a release with an upper limit opens none. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
 * **S: Offer an Action that calls `gero ci:ship` from a shipping repo.** It joins the other composite actions in [ACTIONS](specs/ACTIONS.md); where it needs a token and a user file is decided with the first repo that uses it.
 * **S: Publish the JSON Schemas at a stable URL,** then wire them into the team's editors (no code). [APP_CONFIG](specs/APP_CONFIG.md#json-schemas)
 * **S: Add a paste-safe mode to `gero doctor`** that leaves out local paths. [DOCTOR](specs/DOCTOR.md)
