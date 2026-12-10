@@ -57,7 +57,18 @@ func (b *Branches) UnmarshalYAML(node *yaml.Node) error {
 		*b = Branches{block}
 		return nil
 	case yaml.SequenceNode:
-		*b = Branches{}
+		blocks := make(Branches, 0, len(node.Content))
+		for _, n := range node.Content {
+			if n.Kind != yaml.MappingNode {
+				return errors.New("a block of branches must be a mapping of layout, stages, branch and lines")
+			}
+			block, err := decodeStrict[BranchBlock](n)
+			if err != nil {
+				return err
+			}
+			blocks = append(blocks, block)
+		}
+		*b = blocks
 		return nil
 	}
 	return errors.New("branches must be a block or a list of blocks")
@@ -68,7 +79,7 @@ func (b *Branches) UnmarshalYAML(node *yaml.Node) error {
 func (l *BranchLine) UnmarshalYAML(node *yaml.Node) error {
 	switch node.Kind {
 	case yaml.ScalarNode:
-		*l = BranchLine{}
+		*l = BranchLine{Line: node.Value}
 		return nil
 	case yaml.MappingNode:
 		line, err := decodeStrict[branchLineFields](node)

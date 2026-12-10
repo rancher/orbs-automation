@@ -94,6 +94,7 @@ func ValidateSetFrom(objs []Object, origin func(Object) string, ctx config.Conte
 	s.pins()
 	s.pinOverlaps()
 	s.streams()
+	s.streamStages()
 	s.holdingRefs()
 	s.holdingStages()
 	s.editSteps()
@@ -454,6 +455,9 @@ func (s *set) omittedBranches() {
 		}
 		r := s.at(o)
 		for bi, block := range p.Spec.Branches {
+			if block.Layout == LayoutStageBranches {
+				continue // its lines are on the block's branches
+			}
 			for i, bl := range block.Lines {
 				ln, known := byID[bl.Line]
 				if bl.Branch != nil || !known {
@@ -654,6 +658,10 @@ func (s *set) holdingStages() {
 				r.Errorf("spec.holds.stage", "%q needs Project %q to name stages in branches.stages, and it names none", holds.Stage, holder.Name)
 			case !slices.Contains(stages, holds.Stage):
 				r.Errorf("spec.holds.stage", "%q is not a stage of branches.stages of Project %q (%s)", holds.Stage, holder.Name, quoteAll(stages))
+			default:
+				if without := linesWithoutStage(holder, holds.Lines, holds.Stage); len(without) > 0 {
+					r.Errorf("spec.holds.stage", "%q is not a stage of the branches of Project %q for %s", holds.Stage, holder.Name, strings.Join(without, ", "))
+				}
 			}
 		}
 		if prod := s.producer(h); prod != nil && len(holds.Stages) > 0 {
@@ -860,6 +868,56 @@ func (s *set) streamsDifferFromDestination() {
 			}
 		}
 		s.add(r)
+	}
+}
+
+// linesWithoutStage is the lines of the holder within the range whose block does
+// not have the stage.
+func linesWithoutStage(holder *Project, within lines.Range, stage string) []string {
+	var out []string
+	for _, block := range holder.Spec.Branches {
+		if slices.Contains(block.Stages, stage) {
+			continue
+		}
+		for _, bl := range block.Lines {
+			if within.Contains(bl.Line) {
+				out = append(out, bl.Line)
+			}
+		}
+	}
+	return out
+}
+
+// streamStages reports a chartVersion stream that takes its stages from the
+// blocks of its lines when those blocks have different stages: it lists its own.
+func (s *set) streamStages() {
+	for _, o := range s.objs {
+		st, ok := o.(*Stream)
+		if !ok || st.Spec.Scheme != SchemeChartVersion || len(st.Spec.Stages) > 0 || Ref(st, "project") == "" {
+			continue
+		}
+		p, _ := s.target(st, "project").(*Project)
+		if p == nil {
+			continue
+		}
+		var first []string
+		seen := false
+		for _, sl := range st.Spec.Lines {
+			block := p.Spec.Branches.BlockOf(sl.Line)
+			if block == nil {
+				continue
+			}
+			if !seen {
+				first, seen = block.Stages, true
+				continue
+			}
+			if !slices.Equal(first, block.Stages) {
+				r := s.at(o)
+				r.Errorf("spec.stages", "is required: the lines fall in blocks of Project %q with different stages (%s and %s)", p.Name, quoteAll(first), quoteAll(block.Stages))
+				s.add(r)
+				break
+			}
+		}
 	}
 }
 

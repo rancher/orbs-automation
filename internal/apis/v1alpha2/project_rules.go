@@ -113,9 +113,20 @@ func (p *Project) validateAliases(r *config.Report) {
 
 func (p *Project) validateBranches(r *config.Report) {
 	seen := map[string]bool{}
+	ids := map[string]bool{}
 	var onDefault []string
 	for i, b := range p.Spec.Branches {
-		onDefault = append(onDefault, p.validateBlock(r, p.blockPath(i), b, seen)...)
+		path := p.blockPath(i)
+		switch {
+		case b.ID == "":
+		case ids[b.ID]:
+			r.Errorf(path+".id", "%q is listed twice", b.ID)
+		}
+		ids[b.ID] = true
+		if b.Layout == LayoutSingle && len(p.Spec.Branches) > 1 {
+			r.Errorf(path+".layout", "single keeps every release on the default branch, so it is the only block")
+		}
+		onDefault = append(onDefault, p.validateBlock(r, path, b, seen)...)
 	}
 	if len(onDefault) > 1 {
 		at := "spec.branches"
@@ -144,6 +155,10 @@ func (p *Project) validateBlock(r *config.Report, path string, b BranchBlock, se
 	if b.Layout == LayoutSingle && len(b.Lines) > 0 {
 		r.Errorf(path+".lines", "are not given with the single layout, which keeps every release on the default branch")
 	}
+	shared := b.Layout == LayoutStageBranches
+	if !shared && b.Branch != nil {
+		r.Errorf(path+".branch", "is given only with the stageBranches layout, whose lines share it; a perLine block gives each line its branch")
+	}
 
 	declared := map[string]bool{}
 	for i, st := range b.Stages {
@@ -169,6 +184,12 @@ func (p *Project) validateBlock(r *config.Report, path string, b BranchBlock, se
 		}
 		seen[l.Line] = true
 
+		if shared {
+			if l.Branch != nil {
+				r.Errorf(at+".branch", "is not given: a line of the stageBranches layout shares the block's branch")
+			}
+			continue
+		}
 		if l.Branch == nil {
 			onDefault = append(onDefault, l.Line)
 			continue
@@ -186,7 +207,32 @@ func (p *Project) validateBlock(r *config.Report, path string, b BranchBlock, se
 			}
 		}
 	}
+	if shared {
+		validateSharedBranch(r, path, b, declared)
+	}
 	return onDefault
+}
+
+// validateSharedBranch checks the branch a stageBranches block gives its lines:
+// one for each of the block's stages, and none for a stage it does not have.
+func validateSharedBranch(r *config.Report, path string, b BranchBlock, declared map[string]bool) {
+	if len(b.Stages) == 0 {
+		r.Errorf(path+".stages", "is required with the stageBranches layout: each stage is a branch")
+	}
+	if len(b.Branch) == 0 {
+		r.Errorf(path+".branch", "is required with the stageBranches layout: the branch of each stage, shared by its lines")
+		return
+	}
+	for _, st := range b.Stages {
+		if b.Branch[st] == "" {
+			r.Errorf(path+".branch", "has no branch for the stage %s", st)
+		}
+	}
+	for stage := range b.Branch {
+		if !declared[stage] {
+			r.Errorf(path+".branch."+stage, "%q is not a stage of the block (%s)", stage, quoteAll(b.Stages))
+		}
+	}
 }
 
 // validateManagedBy checks each team id of managedBy: a lowercase slug, listed

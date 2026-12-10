@@ -66,7 +66,12 @@ type BranchBlock struct {
 func (b Branches) Lines() []BranchLine {
 	var out []BranchLine
 	for _, block := range b {
-		out = append(out, block.Lines...)
+		for _, bl := range block.Lines {
+			if block.Layout == LayoutStageBranches {
+				bl.Branch = &Branch{Stages: block.Branch}
+			}
+			out = append(out, bl)
+		}
 	}
 	return out
 }
