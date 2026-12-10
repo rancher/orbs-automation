@@ -2,7 +2,7 @@ module github.com/rancher/orbs-automation
 
 go 1.27.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	charm.land/lipgloss/v2 v2.1.1
