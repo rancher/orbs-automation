@@ -58,10 +58,13 @@ What a project releases: the versions and the lines. `refs`: `project` (required
 | `lines[].line` | a line id | | must be in `RancherLines` |
 | `lines[].series` | text | | `9.x`, `0.9.x`, `111.x`; the grammar belongs to the scheme; series must not overlap within a stream; none for `calverLineStage`, whose tag carries the line |
 | `universal` | bool | `false` | any release serves every line; then `lines` is not given; a stream gives its `lines` or is universal |
+| `chart` | text | none | for `scheme: chartVersion` only, and required there: the name of the chart's entries in the index charts publishes (`rancher-webhook`), the list the stream's releases are read from, on the branch of the stage **(provisional)** |
 | `requiresPrerelease` | bool | `false` | a stable follows an RC of its version; a release may override it, explicitly and recorded |
 | `allowRetag` | bool | `false` | the stream may have a new tag on a commit that already has the line's newest tag, for a project whose image takes in new packages (RPMs) at build time, so the same code is rebuilt to carry a fix. A tag is still never moved: the new tag has a new, higher version. It is permission only; each such tag is asked for with `gero repo tag --retag`, so it is explicit and recorded |
 
 Scheme defaults for stages: `calverLineStage` gives `dev` (prerelease) and `stable`; `semver` gives none; `chartVersion` takes the stages of the project's branch layout.
+
+A `chartVersion` stream has no tags to list: its releases are the versions of its `chart` in the index of a stage's branch, and its series is the chart's major (`111.x`) for each line, as a lower bound of the Rancher version it supports, one line for each series for the lines we model. One Stream for each chart: the same project holds several. Its Artifact is the chart's package file (kind `file`, as the project's own release has) so that no kind is added **(provisional)**.
 
 ## Artifact
 

@@ -284,6 +284,32 @@ func (p *Project) LineOfBranch(branch string) string {
 	return ""
 }
 
+// LineAndStageOfBranch returns the line a branch is of and, for a line that has a branch
+// for each stage, the stage it is: what a branch name found in another project's file means
+// here. ok is false for a branch no listed line has, and always for a single layout.
+func (p *Project) LineAndStageOfBranch(branch string) (line, stage string, ok bool) {
+	if branch == "" || p.single() {
+		return "", "", false
+	}
+	for _, bl := range p.Doc.Spec.Branches.Lines {
+		switch {
+		case bl.Branch == nil:
+			if branch == p.DefaultBranch() {
+				return bl.Line, "", true
+			}
+		case bl.Branch.Stages != nil:
+			for _, st := range p.Doc.Spec.Branches.Stages {
+				if bl.Branch.Stages[st] == branch {
+					return bl.Line, st, true
+				}
+			}
+		case bl.Branch.Name == branch:
+			return bl.Line, "", true
+		}
+	}
+	return "", "", false
+}
+
 // ReleaseBranches returns the branches a release is made on: the default branch
 // for a single layout, else the distinct branches of the lines, in order.
 func (p *Project) ReleaseBranches() []string {

@@ -89,10 +89,10 @@ None. Promotion to stable is a step of its own, below.
 
 ### From rancher/charts
 
-* **What:** chart versions (webhook, fleet, turtles and others), including RC versions
+* **What:** chart versions (webhook, remotedialer-proxy, fleet, turtles and others), including RC versions; the webhook and remotedialer-proxy teams start theirs ([webhook](webhook.md), [remotedialer-proxy](remotedialer-proxy.md)) *(unconfirmed)*
 * **How it arrives:** the chart's team applies the version charts assigned, in a PR on the line's branch; charts merges first, so the version is in the index
 * **What changes here:** the chart version
-* **Recorded in:** the build file on the line's branch
+* **Recorded in:** the build file on the line's branch; a system chart's value is its full chart version (`CHART+upUPSTREAM`), found in the index charts publishes on the line's dev branch
 * **Lines:** each line from its own charts branch
 * **Also:** the charts branch the line follows is recorded in the same file
 
@@ -143,6 +143,7 @@ None. End of the chain. Projects that use Rancher as Go code are out of scope.
 
 * Rancher is the end of every chain; each line has its own branch
 * Many components arrive by PR; the build file is the record of what is held
+* The webhook and remotedialer-proxy versions in the build file are a charts version plus the project's version after `+up`, for every line; reading them needs the charts index, not the project's tags
 * Components may be held at an RC until un-RC. A view should show which parts of a line's chain are stable and which are not.
 * Several lines are released together
 * The line map has no tag yet for the newest line
@@ -155,4 +156,4 @@ None. End of the chain. Projects that use Rancher as Go code are out of scope.
 
 * The repo's release automation and build file
 * [`../projects/rancher-rancher.md`](../projects/rancher-rancher.md)
-* [`rancher-assets.md`](rancher-assets.md), [`scc-operator.md`](scc-operator.md)
+* [`rancher-assets.md`](rancher-assets.md), [`scc-operator.md`](scc-operator.md), [`webhook.md`](webhook.md), [`remotedialer-proxy.md`](remotedialer-proxy.md)

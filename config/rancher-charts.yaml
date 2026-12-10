@@ -55,3 +55,23 @@ kind: Edit
 name: charts-bump-rancher-backup
 refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart]}
 spec: {strategy: chartsPackageBump, with: {package: rancher-backup}}
+---
+# What charts holds of webhook and remotedialer-proxy: the chart URL in each package file, on the dev branch, until v2.15.
+# The charts path from v2.16 is a different process and is not modelled. No Edit follows these Holdings yet, so gero
+# reads them and writes nothing into charts. The chart version charts assigns (the package file's version) and the
+# version Rancher holds (chart version plus the project's, from the charts index) are not held here.
+apiVersion: gero/v1alpha2
+kind: Holding
+name: charts-holds-webhook-chart
+refs: {project: rancher-charts, artifact: webhook-chart}
+spec:
+  at: {file: packages/rancher-webhook/package.yaml, key: url, format: yaml}
+  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
+---
+apiVersion: gero/v1alpha2
+kind: Holding
+name: charts-holds-remotedialer-proxy-chart
+refs: {project: rancher-charts, artifact: remotedialer-proxy-chart}
+spec:
+  at: {file: packages/remotedialer-proxy/package.yaml, key: url, format: yaml}
+  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}

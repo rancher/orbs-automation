@@ -160,19 +160,34 @@ func holdRoute(ctx context.Context, ws Reader, route bump.Route) ConsumerHolding
 		return out
 	}
 	newestBy := map[string]Release{}
+	var order []spec // the branches shown: the newest release of any kind reaches every one a stable does
 	if newest, err := res.specs(Input{Prerelease: true}); err == nil {
 		for _, sp := range newest.specs {
 			newestBy[sp.branch()] = sp.release
 		}
+		order = newest.specs
 	}
+	stableBy := map[string]spec{}
 	for _, sp := range stable.specs {
-		out.Targets = append(out.Targets, res.holding(ctx, ws, sp, newestBy[sp.branch()]))
+		stableBy[sp.branch()] = sp
+	}
+	for _, sp := range order {
+		if _, ok := stableBy[sp.branch()]; !ok {
+			stableBy[sp.branch()] = spec{target: sp.target} // a line with only a prerelease: nothing stable to compare with
+		}
+	}
+	if len(order) == 0 {
+		order = stable.specs
+	}
+	for _, sp := range order {
+		out.Targets = append(out.Targets, res.holding(ctx, ws, stableBy[sp.branch()], newestBy[sp.branch()]))
 	}
 	return out
 }
 
 // holding reads one consumer branch once and says how what it holds stands against
-// the release that goes to it and the newest one (zero when there is none).
+// the release that goes to it and the newest one (zero when there is none). The spec's
+// release is zero for a line that has only a prerelease: it has no stable one.
 func (r resolution) holding(ctx context.Context, ws Reader, sp spec, newest Release) Holding {
 	h := Holding{Branch: sp.branch(), Line: sp.target.Line}
 	target, tree, err := r.head(ws, sp.branch())
@@ -193,7 +208,11 @@ func (r resolution) holding(ctx context.Context, ws Reader, sp spec, newest Rele
 func (r resolution) heldValue(ctx context.Context, tree bump.Tree, sp spec, held *chain.Holding, newest Release) HeldValue {
 	v := HeldValue{Name: held.Name()}
 	one := bump.Target{Branch: sp.branch(), Line: sp.target.Line, Holdings: []*chain.Holding{held}}
-	chk, err := r.route.Check(ctx, tree, one, sp.release.Tag, sp.release.Commit)
+	read := sp.release // what the branch is read against: the newest when no stable release exists
+	if read.Tag == "" {
+		read = newest
+	}
+	chk, err := r.route.Check(ctx, tree, one, read.Tag, read.Commit)
 	if err != nil {
 		v.Error = fmt.Sprintf("read %s of %s: %v", sp.branch(), r.route.Consumer.Slug(), err)
 		return v
@@ -219,9 +238,13 @@ func (r resolution) heldValue(ctx context.Context, tree bump.Tree, sp spec, held
 		return v
 	}
 	v.Stage = r.scheme.Stage(heldTag(c.Current))
-	v.Stable = verdict(r.scheme, sp.release, c.Check)
+	if sp.release.Tag != "" {
+		v.Stable = verdict(r.scheme, sp.release, c.Check)
+	}
 	switch {
 	case newest.Tag == "":
+	case sp.release.Tag == "":
+		v.Newest = verdict(r.scheme, newest, c.Check)
 	case newest.Tag == sp.release.Tag:
 		same := *v.Stable
 		v.Newest = &same

@@ -37,5 +37,7 @@ An existing project note in [`../projects/`](../projects/README.md) records how 
 * [rancher-assets](rancher-assets.md)
 * [scc-operator](scc-operator.md)
 * [shell](shell.md)
+* [webhook](webhook.md)
+* [remotedialer-proxy](remotedialer-proxy.md)
 * [rancher-charts](rancher-charts.md)
 * [rancher](rancher.md): the destination

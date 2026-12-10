@@ -76,6 +76,9 @@ type Status struct {
 	// Series is what this project holds of the series of a stream, which names no
 	// release, against the series its stream has for each line.
 	Series []reposync.SeriesHolding `json:"series,omitempty"`
+	// Follows is the branches this project holds of the projects it follows, such as the
+	// charts branch Rancher takes for a line.
+	Follows []ship.Followed `json:"follows,omitempty"`
 	// TraceError is why the consumers or the sources could not be worked out at all,
 	// such as an update method that is not usable.
 	TraceError string `json:"traceError,omitempty"`
@@ -222,6 +225,8 @@ func trace(ctx context.Context, ws ship.Reader, p *chain.Project, opts Options, 
 		var err error
 		st.Sources, err = ship.Sources(ctx, ws, p)
 		note(err)
+		st.Follows, err = ship.Follows(ctx, ws, p)
+		note(err)
 	}
 	var err error
 	st.Series, err = reposync.SeriesHoldings(ctx, ws, p)
@@ -256,7 +261,7 @@ func compareStatus(h ship.HeldValue) string {
 		return pinStatus(h.Pin)
 	}
 	if h.Stable == nil {
-		return "-"
+		return againstNewest(h.Newest)
 	}
 	stable := h.Stable
 	if h.Newest != nil && h.Newest.Tag != stable.Tag {
@@ -282,6 +287,22 @@ func compareStatus(h ship.HeldValue) string {
 		return "behind " + stable.Tag
 	case stable.Relation == bump.RelationOlder:
 		return "ahead of " + stable.Tag
+	}
+	return "unknown"
+}
+
+// againstNewest is the status of a line that has only a prerelease so far, so no
+// stable release exists to compare with: the branch against the newest release.
+func againstNewest(newest *ship.Verdict) string {
+	switch {
+	case newest == nil:
+		return "-"
+	case newest.UpToDate:
+		return "current"
+	case newest.Relation == bump.RelationNewer:
+		return "behind " + newest.Tag
+	case newest.Relation == bump.RelationOlder:
+		return "ahead of " + newest.Tag
 	}
 	return "unknown"
 }
@@ -343,6 +364,13 @@ func targets(p *chain.Project) []Target {
 // the tags it could have next from them (internal/releasetag, which is what
 // gero repo tag asks), and compares them with the clone, which may be nil.
 func fill(t *Target, p *chain.Project, refs git.Refs, clone Clone) {
+	// The head is the host's fact: it is shown whatever the project's stream says,
+	// even when its scheme cannot list releases (yet), or it has several streams.
+	for _, b := range refs.Branches {
+		if b.Name == t.Branch {
+			t.Head = b.Commit
+		}
+	}
 	stream, err := p.OnlyStream()
 	if err != nil {
 		return
@@ -353,11 +381,6 @@ func fill(t *Target, p *chain.Project, refs git.Refs, clone Clone) {
 	}
 	latest := scheme.Latest(refs.Tags, t.Line)
 	t.LatestStable, t.LatestPrerelease = tagInfo(latest.Stable), tagInfo(latest.Prerelease)
-	for _, b := range refs.Branches {
-		if b.Name == t.Branch {
-			t.Head = b.Commit
-		}
-	}
 	// What tag could be made next is for tags a person makes. A project whose tags
 	// its own CI makes has no next one.
 	if t.Head != "" && stream.Scheme() != tagscheme.CalverLineStage {
@@ -523,6 +546,9 @@ func renderText(st Status, view *style.Renderer) string {
 	for _, src := range st.Sources {
 		renderHoldings(&b, view, heading("Sources", src.Name, src.Producer, src.Stream, several(st.Sources, src.Producer, func(h ship.SourceHoldings) string { return h.Producer })), src.Error, src.Targets)
 	}
+	for _, f := range st.Follows {
+		renderFollows(&b, view, f)
+	}
 	for _, c := range st.Consumers {
 		renderHoldings(&b, view, heading("Consumers", c.Name, c.Consumer, c.Stream, several(st.Consumers, c.Consumer, func(h ship.ConsumerHoldings) string { return h.Consumer })), c.Error, c.Targets)
 	}
@@ -596,6 +622,47 @@ func heading(kind, name, slug, stream string, withStream bool) string {
 		h += ", stream " + stream
 	}
 	return h
+}
+
+// renderFollows is the section of one project this one follows by branch: the branch each
+// of this project's branches names, the stage and head of it, and whether it is of the same
+// line.
+func renderFollows(b *strings.Builder, view *style.Renderer, f ship.Followed) {
+	b.WriteString("\n" + view.Style(style.Heading, fmt.Sprintf("Follows: %s (%s)", f.Name, f.Producer)) + "\n")
+	if f.Error != "" {
+		b.WriteString("  " + view.Style(style.Error, "unavailable: "+f.Error) + "\n")
+		return
+	}
+	table := [][]string{heads(view, true, "BRANCH", "HEAD", "HOLDING", "FOLLOWS", "ITS HEAD", "STATUS")}
+	for _, t := range f.Targets {
+		follows, status := "-", followStatus(t)
+		if t.Held != "" {
+			follows = t.Held
+			if t.HeldStage != "" {
+				follows += " (" + t.HeldStage + ")"
+			}
+		}
+		table = append(table, row(true, t.Line, []string{
+			t.Branch, headCell(view, t.Head), t.Holding, dashed(view, follows), headCell(view, t.HeldHead), styledBy(view, holdRole, status),
+		}))
+	}
+	b.WriteString(ui.Align(table, view.Width))
+}
+
+// followStatus says how a branch a project names stands: of its own line, of another, or
+// one the config does not know.
+func followStatus(t ship.Follow) string {
+	switch {
+	case t.Error != "":
+		return "unreadable: " + t.Error
+	case t.Status == ship.FollowOtherLine:
+		return "other line: " + t.HeldLine
+	case t.Status == ship.FollowUnknownBranch:
+		return "unknown branch"
+	case t.Status == "":
+		return "-"
+	}
+	return t.Status
 }
 
 // renderHoldings is one consumer's or one source's section: what each branch holds
@@ -743,10 +810,10 @@ func holdRole(text string) (style.Role, bool) {
 	switch {
 	case text == "current":
 		return style.OK, true
-	case strings.HasPrefix(text, "unreadable"), text == "unknown":
+	case strings.HasPrefix(text, "unreadable"), text == "unknown", text == "unknown branch":
 		return style.Error, true
 	case strings.HasPrefix(text, "behind"), strings.HasPrefix(text, "ahead"),
-		strings.HasPrefix(text, "on stable"), strings.HasPrefix(text, "on a prerelease"):
+		strings.HasPrefix(text, "on stable"), strings.HasPrefix(text, "on a prerelease"), strings.HasPrefix(text, "other line"):
 		return style.Warn, true
 	case text == "-":
 		return style.Dim, true

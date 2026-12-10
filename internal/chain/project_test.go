@@ -137,6 +137,31 @@ func TestTheLinesAProjectLists(t *testing.T) {
 	assert.Empty(t, g.Project("s").Lines())
 }
 
+func TestTheLineAndStageOfABranch(t *testing.T) {
+	g := chaintest.Load(t, chaintest.Lines("v2.16", "v2.15", "v2.14", "v2.13"), project("a", perLine), project("s", "  repo: {name: acme/s}\n"))
+	a := g.Project("a")
+
+	line, stage, ok := a.LineAndStageOfBranch("dev-v2.13")
+	assert.True(t, ok)
+	assert.Equal(t, "v2.13", line)
+	assert.Equal(t, "dev", stage, "a stage's branch says its stage")
+
+	line, stage, ok = a.LineAndStageOfBranch("release-v2.13")
+	assert.True(t, ok)
+	assert.Equal(t, "v2.13", line)
+	assert.Equal(t, "stable", stage)
+
+	line, stage, ok = a.LineAndStageOfBranch("release/v2.15")
+	assert.True(t, ok)
+	assert.Equal(t, "v2.15", line)
+	assert.Empty(t, stage, "a line with one branch has no stage")
+
+	_, _, ok = a.LineAndStageOfBranch("feature/x")
+	assert.False(t, ok)
+	_, _, ok = g.Project("s").LineAndStageOfBranch("main")
+	assert.False(t, ok, "a single layout's branch holds every line")
+}
+
 func TestTheLineOfABranch(t *testing.T) {
 	g := chaintest.Load(t, chaintest.Lines("v2.16", "v2.15", "v2.14", "v2.13"), project("a", perLine), project("s", "  repo: {name: acme/s}\n"))
 	a := g.Project("a")

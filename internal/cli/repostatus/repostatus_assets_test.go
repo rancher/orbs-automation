@@ -6,6 +6,7 @@ import (
 
 	"github.com/rancher/orbs-automation/internal/chain/chaintest"
 	"github.com/rancher/orbs-automation/internal/platform/git"
+	"github.com/rancher/orbs-automation/internal/ship"
 	"github.com/rancher/orbs-automation/internal/workspace"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -65,4 +66,54 @@ func TestStatusOfAProjectWithItsLinesInTagsHasNoStateAndNoNextTag(t *testing.T) 
 		assert.Empty(t, target.State, "a tag a person makes has a next one; these are made by CI")
 		assert.Empty(t, target.Next)
 	}
+}
+
+// chartsWorkspace is rancher-charts: a branch for each stage of each line, and a stream
+// whose scheme is not built, so its releases cannot be listed.
+func chartsWorkspace(t *testing.T) *fakeWorkspace {
+	t.Helper()
+	return &fakeWorkspace{
+		t: t,
+		docs: []string{
+			chaintest.Lines("v2.15"),
+			chaintest.Doc("Project", "rancher-charts", "", "  repo: {name: rancher/charts, managedBy: release-team}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines:\n      - {line: v2.15, branch: {dev: dev-v2.15, stable: release-v2.15}}\n"),
+			chaintest.Doc("Stream", "rancher-charts", "{project: rancher-charts}", "  scheme: chartVersion\n  lines: [{line: v2.15, series: \"110.x\"}]\n"),
+		},
+		current:  "rancher/charts",
+		paths:    map[string]workspace.RepoPath{"rancher/charts": {Path: "/src/charts", Source: workspace.PathCwd}},
+		branches: []git.Branch{{Name: "dev-v2.15", Commit: "sha-dev"}, {Name: "release-v2.15", Commit: "sha-rel"}},
+	}
+}
+
+func TestStatusShowsTheBranchHeadsOfAProjectWhoseSchemeIsNotBuilt(t *testing.T) {
+	got, err := gather(context.Background(), chartsWorkspace(t), opener(nil, assert.AnError), nil)
+
+	require.NoError(t, err)
+	require.Len(t, got.Targets, 2)
+	assert.Equal(t, "dev-v2.15", got.Targets[0].Branch)
+	assert.Equal(t, "sha-dev", got.Targets[0].Head, "the head is the host's fact, whatever the scheme")
+	assert.Equal(t, "sha-rel", got.Targets[1].Head)
+	assert.Nil(t, got.Targets[0].LatestStable, "its releases cannot be listed yet")
+	assert.Empty(t, got.Targets[0].State)
+}
+
+func TestRenderTextHasAFollowsSectionForTheBranchesAProjectNames(t *testing.T) {
+	st := Status{
+		Slug:    "rancher/rancher",
+		Targets: []Target{{Line: "v2.15", Branch: "release/v2.15", Head: "sha-r215"}},
+		Follows: []ship.Followed{{Producer: "rancher/charts", Name: "rancher-charts", Targets: []ship.Follow{
+			{Line: "v2.15", Branch: "release/v2.15", Head: "sha-r215", Holding: "rancher-follows-charts-branch", Held: "dev-v2.15", HeldLine: "v2.15", HeldStage: "dev", HeldHead: "sha-c215", Status: ship.FollowCurrent},
+			{Line: "v2.14", Branch: "release/v2.14", Head: "sha-r214", Holding: "rancher-follows-charts-branch", Held: "dev-v2.15", HeldLine: "v2.15", HeldStage: "dev", HeldHead: "sha-c215", Status: ship.FollowOtherLine},
+			{Line: "v2.13", Branch: "release/v2.13", Head: "sha-r213", Holding: "rancher-follows-charts-branch", Error: "read package/Dockerfile: no such key"},
+		}}},
+	}
+
+	out := renderText(st, nil)
+
+	assert.Contains(t, out, "Follows: rancher-charts (rancher/charts)")
+	assert.Contains(t, out, "dev-v2.15 (dev)")
+	assert.Contains(t, out, "sha-c21", "the head of the branch it names")
+	assert.Contains(t, out, "current")
+	assert.Contains(t, out, "other line: v2.15")
+	assert.Contains(t, out, "unreadable: read package/Dockerfile: no such key")
 }
