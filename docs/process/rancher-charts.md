@@ -4,6 +4,19 @@ The Helm chart repository Rancher's Apps & Marketplace serves, one set of charts
 
 **Status:** draft. **Written:** 2026-11-07, by Claude, from a read of the repo and the existing project note; corrected by the ORBS team lead the same day. **Updated:** 2026-12-10, with the branches from v2.16, release tracking on `automation-core` and forward ports, from the ORBS team lead and a read of the repo.
 
+## Charts v1 and charts v2
+
+The repo works one of two ways, by line. The rest of this note says where a step differs.
+
+| | Charts v1 | Charts v2 |
+|---|---|---|
+| **Lines** | up to v2.15 | from v2.16 |
+| **Branches** | a pair for each line: `dev-v2.X` (dev) and `release-v2.X` (stable) | one pair for every line: `staging` (dev) and `production` (stable); `dev-v2.16` and `release-v2.16` only mirror them |
+| **Which charts a line has** | what is on its own branches | the versions on the shared branches whose major serves the line |
+| **A chart reaches Rancher** | cloned into Rancher's image | in the Assets image, built from the shared branches |
+| **Rancher follows** | the line's charts branch | the Assets image tag |
+| **The same in both** | chart versions, the major as a floor, RC and un-RC, promotion by the release team, release tracking on `automation-core` | |
+
 ## What a release is
 
 ### Artifact
