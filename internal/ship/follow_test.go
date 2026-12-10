@@ -2,6 +2,7 @@ package ship
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -27,7 +28,7 @@ func (w followWorkspace) Project(key string) (*chain.Project, error) {
 	}
 	return nil, fmt.Errorf("no project %s", key)
 }
-func (w followWorkspace) Bump() (*bump.Engine, error) { return nil, fmt.Errorf("not needed") }
+func (w followWorkspace) Bump() (*bump.Engine, error) { return nil, errors.New("not needed") }
 func (w followWorkspace) UpstreamRefs(_ context.Context, slug string) (git.Refs, error) {
 	return w.refs[slug], nil
 }
