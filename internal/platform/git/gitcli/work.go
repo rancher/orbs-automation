@@ -435,7 +435,31 @@ var deepenSteps = []int{50, 200, 1000, 5000}
 // and asks again, until they meet. Past the last step the error says the clone
 // needs more history. A clone that is not shallow is asked once.
 func MergeBaseDeepening(ctx context.Context, dir, remote, branch, a, b string) (string, error) {
-	return MergeBase(ctx, dir, a, b)
+	fetched := 0
+	for i := 0; ; i++ {
+		base, err := MergeBase(ctx, dir, a, b)
+		if !errors.Is(err, ErrNoCommonAncestor) {
+			return base, err
+		}
+		shallow, serr := isShallow(ctx, dir)
+		if serr != nil || !shallow {
+			return "", err
+		}
+		if i == len(deepenSteps) {
+			return "", fmt.Errorf("%w within %d more commits of %s in this shallow clone: it needs more history (a deeper checkout)", err, fetched, branch)
+		}
+		if _, ferr := inDir(ctx, dir, "fetch", "--deepen="+strconv.Itoa(deepenSteps[i]), remote, branch); ferr != nil {
+			return "", fmt.Errorf("deepen %s from %s: %w", branch, remote, ferr)
+		}
+		fetched += deepenSteps[i]
+	}
+}
+
+// isShallow reports whether the clone in dir is shallow: some of its history
+// was left out when it was cloned.
+func isShallow(ctx context.Context, dir string) (bool, error) {
+	out, err := inDir(ctx, dir, "rev-parse", "--is-shallow-repository")
+	return strings.TrimSpace(out) == "true", err
 }
 
 // MergeConflicts reports whether merging tip into base would conflict, by a
