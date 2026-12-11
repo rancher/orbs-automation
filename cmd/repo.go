@@ -394,7 +394,12 @@ It works as gero ship does: in your own clone, on a new branch (or a worktree wh
 clone is dirty); it asks once before it pushes the branches and opens the PRs, and --yes
 goes on without asking. A later sync that finds other corrections closes your own
 earlier pull request for the branch. --no-push stops after the commits and --dry-run
-does everything but write.`,
+does everything but write.
+
+When your sync's pull request for a branch is already open, --refresh says whether it
+is rebuilt on the branch as it is now, as gero ship does: off, conflict (when it no
+longer merges), stale (when the branch has moved) or always; --refresh alone is always.
+The default is the refresh setting, else off here and conflict in CI.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := os.Getwd()

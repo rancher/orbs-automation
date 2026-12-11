@@ -38,7 +38,6 @@ cli/ship, cli/reposync  one command each: flags, report and exit rules
 
 ## Not built yet
 
-* `repo sync` does not pick PRs for a refresh yet: it has no refresh mode, so the conveyor never rebuilds a PR of its own.
 * Closing the PRs a proposal replaces, and the decision itself, as tasks: both callers are in the conveyor, so a task is made when a caller outside it needs one.
 
 ## Open questions

@@ -66,12 +66,13 @@ func Run(ctx context.Context, w io.Writer, log *slog.Logger, s clicfg.Settings, 
 
 // inputFrom is what the user asked to sync, from the flags and the settings.
 func inputFrom(s clicfg.Settings, opts Options) (domain.Input, error) {
-	if _, err := proposer.RefreshMode(s, opts.Refresh); err != nil {
+	refresh, err := proposer.RefreshMode(s, opts.Refresh)
+	if err != nil {
 		return domain.Input{}, err
 	}
 	return domain.Input{
 		Project: opts.Project, Holdings: opts.Holdings, Lines: opts.Lines, BranchPrefix: s.BranchPrefix, DefaultBranchPrefix: s.DefaultBranchPrefix(),
-		DryRun: s.DryRun, NoPush: opts.NoPush, PushTo: opts.PushTo, CI: s.CI,
+		DryRun: s.DryRun, NoPush: opts.NoPush, PushTo: opts.PushTo, CI: s.CI, Refresh: refresh,
 	}, nil
 }
 
@@ -154,7 +155,17 @@ func renderSyncText(p domain.Plan, full bool, view *style.Renderer) string {
 			if r.PR != nil {
 				b.WriteString(fmt.Sprintf(" #%d %s", r.PR.Number, r.PR.URL))
 			}
+			if r.BehindBy > 0 {
+				conflicts := ""
+				if r.Conflicts {
+					conflicts = ", conflicts"
+				}
+				b.WriteString(fmt.Sprintf(" (behind %s by %d%s)", br.Branch, r.BehindBy, conflicts))
+			}
 			b.WriteString("\n")
+			if r.Note != "" {
+				b.WriteString("  " + view.Style(style.Dim, r.Note) + "\n")
+			}
 			if r.Error != "" {
 				b.WriteString("  " + view.Style(style.Error, r.Error) + "\n")
 			}
