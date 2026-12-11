@@ -44,6 +44,11 @@ type Input struct {
 	// engineer's own untracked files are left out. A run that owns its checkout,
 	// such as one in CI, sets it.
 	StageUntracked bool
+	// ActorEmail is the author email of the commits that are ours, to tell
+	// them from anyone else's: the bot's in CI, which makes its commits with an
+	// identity that is in no git configuration. Empty reads user.email in the
+	// clone, which is what a workstation's commits carry.
+	ActorEmail string
 }
 
 // Output is the branch that was made. Work is a handle on it, to commit to and to

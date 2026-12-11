@@ -45,6 +45,11 @@ type Input struct {
 	// Replace lets a branch of ours that is already on the remote, with commits
 	// that are not the ones being pushed, be replaced.
 	Replace bool
+	// ActorEmail is the author email of the commits that are ours, to tell
+	// them from anyone else's: the bot's in CI, which makes its commits with an
+	// identity that is in no git configuration. Empty reads user.email in the
+	// clone, which is what a workstation's commits carry.
+	ActorEmail string
 }
 
 // Output is what was done.

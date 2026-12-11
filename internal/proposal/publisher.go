@@ -52,6 +52,9 @@ type Publisher struct {
 	// Refresh lets a branch of ours that is already on the remote, with commits
 	// that are not the ones just built, be replaced.
 	Refresh bool
+	// ActorEmail is whose the commits are, when git's configuration does not say:
+	// the bot's in CI (pushbranch.Input.ActorEmail).
+	ActorEmail string
 }
 
 // Publish pushes the branch of a target that was committed, opens its PR with
@@ -92,6 +95,7 @@ func (p Publisher) Publish(ctx context.Context, consumer string, s Subject, m Ma
 func (p Publisher) pushBranch(ctx context.Context, s Subject) error {
 	_, err := pushbranch.Run(ctx, p.Git, pushbranch.Input{
 		Dir: p.Clone, Remote: p.Push.Remote, Branch: s.Preview.Branch, Base: s.Commit, Replace: p.Refresh,
+		ActorEmail: p.ActorEmail,
 	})
 	if errors.Is(err, pushbranch.ErrNeedsReplace) {
 		return fmt.Errorf("%w: run with --refresh to replace them", err)

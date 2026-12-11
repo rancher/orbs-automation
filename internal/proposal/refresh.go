@@ -183,7 +183,7 @@ func refreshOpen(ctx context.Context, ex *Executor, in EnactInput, result *Targe
 	preview := *s.Preview
 	preview.Branch = scratchName
 	scratch.Preview = &preview
-	built := Commit(ctx, ex, CommitInput{Clone: clone, Remote: remote, Subject: scratch, DryRun: in.DryRun, CI: in.CI, Apply: in.Apply}, sink)
+	built := Commit(ctx, ex, CommitInput{Clone: clone, Remote: remote, Subject: scratch, DryRun: in.DryRun, CI: in.CI, Apply: in.Apply, ActorEmail: in.Session.Committer.Email}, sink)
 	switch built.Status {
 	case ResultCommitted, ResultWouldCommit:
 	case ResultUpToDate:
