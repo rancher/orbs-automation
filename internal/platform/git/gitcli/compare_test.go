@@ -1,6 +1,8 @@
 package gitcli
 
 import (
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -232,4 +234,74 @@ func TestMergeConflictsOfACommitThatIsNotThereIsAnError(t *testing.T) {
 	_, err := MergeConflicts(ctx, dir, "main", "0123456789abcdef0123456789abcdef01234567")
 
 	require.Error(t, err)
+}
+
+// shallowScene is a clone of an upstream whose main is eight commits long, made
+// with depth 1 as a workflow's checkout is, and a branch bot/x that left main
+// back commits before its head with a commit of its own. It returns the
+// clone, main's head and bot/x's tip as fetched into it, and where bot/x left.
+func shallowScene(t *testing.T, back int) (dir, base, tip, fork string) {
+	t.Helper()
+	requireGit(t)
+	up := t.TempDir()
+	run(t, up, "init", "--quiet", "--initial-branch=main")
+	for i := range 8 {
+		write(t, up, "n.txt", strings.Repeat("x", i+1)+"\n")
+		run(t, up, "add", ".")
+		run(t, up, "commit", "--quiet", "-m", "main "+strings.Repeat("i", i+1))
+	}
+	fork = run(t, up, "rev-parse", "main~"+strconv.Itoa(back))
+	run(t, up, "checkout", "--quiet", "-b", "bot/x", fork)
+	write(t, up, "build.yaml", "image: new\n")
+	run(t, up, "add", ".")
+	run(t, up, "commit", "--quiet", "-m", "bump\n\nAutomation: gero ship")
+	run(t, up, "checkout", "--quiet", "main")
+	dir = filepath.Join(t.TempDir(), "work")
+	run(t, t.TempDir(), "clone", "--quiet", "--depth", "1", "--branch", "main", "--origin", "upstream", "file://"+up, dir)
+	require.Equal(t, "true", run(t, dir, "rev-parse", "--is-shallow-repository"))
+	base = run(t, dir, "rev-parse", "HEAD")
+	tip, err := Fetch(ctx, dir, "upstream", "bot/x")
+	require.NoError(t, err)
+	return dir, base, tip, fork
+}
+
+func TestMergeBaseInAShallowCloneFindsNoCommonAncestor(t *testing.T) {
+	dir, base, tip, _ := shallowScene(t, 4)
+
+	_, err := MergeBase(ctx, dir, base, tip)
+
+	require.ErrorIs(t, err, ErrNoCommonAncestor)
+}
+
+func TestMergeBaseDeepeningFetchesTheTargetUntilTheBranchesMeet(t *testing.T) {
+	dir, base, tip, fork := shallowScene(t, 4)
+
+	got, err := MergeBaseDeepening(ctx, dir, "upstream", "main", base, tip)
+
+	require.NoError(t, err)
+	assert.Equal(t, fork, got)
+}
+
+func TestMergeBaseDeepeningPastItsLimitSaysTheCloneNeedsMoreHistory(t *testing.T) {
+	dir, base, tip, _ := shallowScene(t, 6)
+	old := deepenSteps
+	deepenSteps = []int{1, 2}
+	t.Cleanup(func() { deepenSteps = old })
+
+	_, err := MergeBaseDeepening(ctx, dir, "upstream", "main", base, tip)
+
+	require.ErrorIs(t, err, ErrNoCommonAncestor)
+	assert.ErrorContains(t, err, "shallow clone")
+	assert.ErrorContains(t, err, "3 more commits of main")
+}
+
+func TestMergeBaseDeepeningOfUnrelatedCommitsInAFullCloneAsksOnce(t *testing.T) {
+	dir := clone(t, upstream(t))
+	run(t, dir, "checkout", "--quiet", "--orphan", "island")
+	run(t, dir, "commit", "--quiet", "--allow-empty", "-m", "unrelated")
+
+	_, err := MergeBaseDeepening(ctx, dir, "upstream", "main", "main", "island")
+
+	require.ErrorIs(t, err, ErrNoCommonAncestor)
+	assert.NotContains(t, err.Error(), "shallow")
 }

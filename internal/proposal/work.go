@@ -13,6 +13,9 @@ type CommitInput struct {
 	DryRun        bool
 	// CI says the run owns its checkout, so what an earlier step left in it is the work.
 	CI bool
+	// ActorEmail is whose the commits are, when git's configuration does not say:
+	// the bot's in CI (createbranch.Input.ActorEmail).
+	ActorEmail string
 	// Apply writes the change in the prepared work directory and makes its commits, calling
 	// onCommit for each as it is made. A run in which nothing changed is ErrNothingChanged.
 	Apply func(w *Work, onCommit func(CommitInfo)) (ApplyResult, error)
@@ -30,7 +33,7 @@ func Commit(ctx context.Context, ex *Executor, in CommitInput, sink Sink) *Targe
 	w, err := Prepare(ctx, ex.Git, PrepareRequest{
 		CloneDir: in.Clone, Remote: in.Remote, Target: s.Branch, Base: s.Commit,
 		Branch: s.Preview.Branch, DryRun: in.DryRun, TempDir: ex.TempDir,
-		StageUntracked: in.CI,
+		StageUntracked: in.CI, ActorEmail: in.ActorEmail,
 	})
 	if errors.Is(err, ErrBaseMoved) {
 		return fail(fmt.Errorf("%w; run it again", err))
@@ -121,6 +124,7 @@ func Enact(ctx context.Context, ex *Executor, in EnactInput, sink Sink) *TargetR
 	}
 	result := Commit(ctx, ex, CommitInput{
 		Clone: in.Session.Clone, Remote: in.Session.Remote, Subject: s, DryRun: in.DryRun, CI: in.CI, Apply: in.Apply,
+		ActorEmail: in.Session.Committer.Email,
 	}, sink)
 	result.Warnings = append(result.Warnings, st.Warnings...)
 	switch {

@@ -44,6 +44,11 @@ type Input struct {
 	// engineer's own untracked files are left out. A run that owns its checkout,
 	// such as one in CI, sets it.
 	StageUntracked bool
+	// ActorEmail is the author email of the commits that are ours, to tell
+	// them from anyone else's: the bot's in CI, which makes its commits with an
+	// identity that is in no git configuration. Empty reads user.email in the
+	// clone, which is what a workstation's commits carry.
+	ActorEmail string
 }
 
 // Output is the branch that was made. Work is a handle on it, to commit to and to
@@ -64,7 +69,8 @@ type Git interface {
 	AddWorktree(ctx context.Context, dir, path, branch, commit string) error
 	MergeBase(ctx context.Context, dir, a, b string) (string, error)
 	CommitsSince(ctx context.Context, dir, base, tip string) ([]authorship.Commit, error)
-	// Config is what git uses for key in the clone: user.email is the actor's.
+	// Config is what git uses for key in the clone: user.email is the actor's
+	// on a workstation, when no ActorEmail is given.
 	Config(ctx context.Context, dir, key string) (string, error)
 }
 
@@ -142,9 +148,11 @@ func settleExisting(ctx context.Context, g Git, in Input, commit string) (*workd
 		if err != nil {
 			return nil, err
 		}
-		email, err := g.Config(ctx, in.CloneDir, "user.email")
-		if err != nil {
-			return nil, err
+		email := in.ActorEmail
+		if email == "" {
+			if email, err = g.Config(ctx, in.CloneDir, "user.email"); err != nil {
+				return nil, err
+			}
 		}
 		if ours, why := authorship.AreOurs(facts, email); !ours {
 			return nil, fmt.Errorf("%w: %s is at %s, and %s: delete it or keep it, it is not ours to change", ErrBranchExists, in.Branch, shortHash(commit), why)

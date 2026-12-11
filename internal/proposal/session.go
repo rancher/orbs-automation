@@ -60,6 +60,9 @@ func Begin(ctx context.Context, site Site, ex *Executor, in SessionInput) (*Sess
 			// The bot has no git config in a fresh clone to read. A workstation's
 			// commits take theirs from git, which is what was just read.
 			s.Committer = s.Actor.Identity
+			if s.Pub != nil {
+				s.Pub.ActorEmail = s.Committer.Email
+			}
 		}
 	}
 	return s, nil

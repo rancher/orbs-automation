@@ -58,8 +58,12 @@ type Git interface {
 	Discard(ctx context.Context, dir string, created []string) error
 	Push(ctx context.Context, dir, remote, branch string) error
 	MergeBase(ctx context.Context, dir, a, b string) (string, error)
+	// MergeBaseDeepening is MergeBase that fetches more of branch from remote
+	// while a shallow clone lacks the history a and b share.
+	MergeBaseDeepening(ctx context.Context, dir, remote, branch, a, b string) (string, error)
 	CommitsSince(ctx context.Context, dir, base, tip string) ([]BranchCommit, error)
-	// Config is what git uses for key in the clone: user.email is the actor's.
+	// Config is what git uses for key in the clone: user.email is the actor's
+	// on a workstation, when no ActorEmail is given.
 	Config(ctx context.Context, dir, key string) (string, error)
 	// ChangeFingerprint identifies the change tip makes to base, apart from where
 	// it sits, so two branches can be compared by what they do.
@@ -145,6 +149,10 @@ func (GitCLI) Commit(ctx context.Context, dir string, c GitCommit) (string, erro
 
 func (GitCLI) MergeBase(ctx context.Context, dir, a, b string) (string, error) {
 	return gitcli.MergeBase(ctx, dir, a, b)
+}
+
+func (GitCLI) MergeBaseDeepening(ctx context.Context, dir, remote, branch, a, b string) (string, error) {
+	return gitcli.MergeBaseDeepening(ctx, dir, remote, branch, a, b)
 }
 
 func (GitCLI) CommitsSince(ctx context.Context, dir, base, tip string) ([]BranchCommit, error) {

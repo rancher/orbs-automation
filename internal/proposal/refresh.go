@@ -97,7 +97,7 @@ func PickRefresh(ctx context.Context, ex *Executor, sess *Session, repo string, 
 	if err != nil {
 		return cannotTell
 	}
-	mergeBase, err := g.MergeBase(ctx, sess.Clone, base, tip)
+	mergeBase, err := g.MergeBaseDeepening(ctx, sess.Clone, sess.Remote, s.Branch, base, tip)
 	if err != nil {
 		return cannotTell
 	}
@@ -153,7 +153,7 @@ func refreshOpen(ctx context.Context, ex *Executor, in EnactInput, result *Targe
 		skip("could not read %s on %s: %v", branch, pub.Push.Remote, err)
 		return
 	}
-	mergeBase, err := g.MergeBase(ctx, clone, base, tip)
+	mergeBase, err := g.MergeBaseDeepening(ctx, clone, remote, s.Branch, base, tip)
 	if err != nil {
 		skip("%v", err)
 		return
@@ -163,10 +163,14 @@ func refreshOpen(ctx context.Context, ex *Executor, in EnactInput, result *Targe
 		skip("%v", err)
 		return
 	}
-	email, err := g.Config(ctx, clone, "user.email")
-	if err != nil {
-		skip("%v", err)
-		return
+	// In CI the commits are the bot's, made with an identity no git configuration
+	// holds; on a workstation they carry what git has.
+	email := in.Session.Committer.Email
+	if email == "" {
+		if email, err = g.Config(ctx, clone, "user.email"); err != nil {
+			skip("%v", err)
+			return
+		}
 	}
 	if ours, why := authorship.AreOurs(facts, email); !ours {
 		skip("%s", why)
@@ -183,7 +187,7 @@ func refreshOpen(ctx context.Context, ex *Executor, in EnactInput, result *Targe
 	preview := *s.Preview
 	preview.Branch = scratchName
 	scratch.Preview = &preview
-	built := Commit(ctx, ex, CommitInput{Clone: clone, Remote: remote, Subject: scratch, DryRun: in.DryRun, CI: in.CI, Apply: in.Apply}, sink)
+	built := Commit(ctx, ex, CommitInput{Clone: clone, Remote: remote, Subject: scratch, DryRun: in.DryRun, CI: in.CI, Apply: in.Apply, ActorEmail: in.Session.Committer.Email}, sink)
 	switch built.Status {
 	case ResultCommitted, ResultWouldCommit:
 	case ResultUpToDate:

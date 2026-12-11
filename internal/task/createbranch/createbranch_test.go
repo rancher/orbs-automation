@@ -316,3 +316,21 @@ func TestRunAFailureToAddTheWorktreeCreatesNothing(t *testing.T) {
 	require.ErrorIs(t, err, boom)
 	assert.Nil(t, out.Work)
 }
+
+// In CI the commits are made as the bot with an identity no git configuration
+// holds: ActorEmail says whose they are, whatever user.email the clone has.
+func TestRunTheActorsEmailWhenGivenIsWhoseCommitsAreOurs(t *testing.T) {
+	g := clean()
+	g.email = ""
+	g.existing = "tip22222"
+	g.mergeBase = base
+	g.commits = []authorship.Commit{{Hash: "aaaa", AuthorEmail: "1+bot[bot]@users.noreply.github.com", Message: "Update scc-operator\n\n" + authorship.Trailer}}
+	in := input()
+	in.ActorEmail = "1+bot[bot]@users.noreply.github.com"
+
+	out, err := Run(bg, g, in)
+
+	require.NoError(t, err)
+	require.NotNil(t, out.Work)
+	assert.True(t, out.Work.Reused, "the bot's own current branch is reused")
+}

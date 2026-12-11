@@ -360,13 +360,17 @@ type CommitFact struct {
 	Message     string // the whole message, with its trailers
 }
 
+// ErrNoCommonAncestor is MergeBase's error for commits that share no history
+// in the clone.
+var ErrNoCommonAncestor = errors.New("no common ancestor")
+
 // MergeBase returns the best common ancestor of two commits: where a branch
-// left the branch it was made from. Commits with no common ancestor are an
-// error.
+// left the branch it was made from. Commits with no common ancestor are
+// ErrNoCommonAncestor.
 func MergeBase(ctx context.Context, dir, a, b string) (string, error) {
 	out, err := inDir(ctx, dir, "merge-base", a, b)
 	if exitCode(err) == 1 {
-		return "", fmt.Errorf("%s and %s have no common ancestor", a, b)
+		return "", fmt.Errorf("%s and %s have %w", a, b, ErrNoCommonAncestor)
 	}
 	if err != nil {
 		return "", err
@@ -418,6 +422,44 @@ func ChangeFingerprint(ctx context.Context, dir, base, tip string) (string, erro
 	}
 	sum := sha256.Sum256([]byte(strings.Join(kept, "\n")))
 	return hex.EncodeToString(sum[:]), nil
+}
+
+// deepenSteps is how many more commits of the branch MergeBaseDeepening fetches
+// each time it finds no common ancestor in a shallow clone; their sum is the
+// limit.
+var deepenSteps = []int{50, 200, 1000, 5000}
+
+// MergeBaseDeepening is MergeBase for a clone that may be shallow, as a
+// workflow's checkout is: when a and b share no history there and the clone is
+// shallow, it fetches more of branch from remote, in the growing deepenSteps,
+// and asks again, until they meet. Past the last step the error says the clone
+// needs more history. A clone that is not shallow is asked once.
+func MergeBaseDeepening(ctx context.Context, dir, remote, branch, a, b string) (string, error) {
+	fetched := 0
+	for i := 0; ; i++ {
+		base, err := MergeBase(ctx, dir, a, b)
+		if !errors.Is(err, ErrNoCommonAncestor) {
+			return base, err
+		}
+		shallow, serr := isShallow(ctx, dir)
+		if serr != nil || !shallow {
+			return "", err
+		}
+		if i == len(deepenSteps) {
+			return "", fmt.Errorf("%w within %d more commits of %s in this shallow clone: it needs more history (a deeper checkout)", err, fetched, branch)
+		}
+		if _, ferr := inDir(ctx, dir, "fetch", "--deepen="+strconv.Itoa(deepenSteps[i]), remote, branch); ferr != nil {
+			return "", fmt.Errorf("deepen %s from %s: %w", branch, remote, ferr)
+		}
+		fetched += deepenSteps[i]
+	}
+}
+
+// isShallow reports whether the clone in dir is shallow: some of its history
+// was left out when it was cloned.
+func isShallow(ctx context.Context, dir string) (bool, error) {
+	out, err := inDir(ctx, dir, "rev-parse", "--is-shallow-repository")
+	return strings.TrimSpace(out) == "true", err
 }
 
 // MergeConflicts reports whether merging tip into base would conflict, by a
