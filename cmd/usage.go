@@ -3,6 +3,7 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -99,7 +100,8 @@ func wrapUsageErrors(root *cobra.Command) {
 		if args := c.Args; args != nil {
 			c.Args = func(cmd *cobra.Command, a []string) error {
 				err := args(cmd, a)
-				if err != nil {
+				// A parent's error is about a subcommand, not an argument.
+				if err != nil && cmd.Annotations[groupAnnotation] == "" {
 					err = nameArguments(cmd, a, err)
 				}
 				return newUsageError(cmd, err)
@@ -117,8 +119,88 @@ func wrapUsageErrors(root *cobra.Command) {
 // the name repeats it. It names the required arguments that are missing, from
 // the end, or says how many cmd takes at most. A Use line that does not read
 // that way, or counts that do not explain err, leave err as it is.
-func nameArguments(_ *cobra.Command, _ []string, err error) error {
+func nameArguments(cmd *cobra.Command, args []string, err error) error {
+	words := strings.Fields(cmd.Use)
+	if len(words) == 0 {
+		return err
+	}
+	words = words[1:]
+	var required []string
+	maxArgs := len(words)
+	for _, w := range words {
+		name, ok := argumentName(w)
+		if !ok {
+			return err
+		}
+		if strings.Contains(name, "...") {
+			maxArgs = -1
+		}
+		if name[0] == '<' {
+			required = append(required, name)
+		}
+	}
+	minArgs, n := len(required), len(args)
+	switch {
+	case n < minArgs:
+		missing := strings.Join(required[n:], ", ")
+		return &namedArgsError{err: err, text: fmt.Sprintf("missing %s (got %s, needs %s)",
+			missing, countArguments(n), argumentRange(minArgs, maxArgs))}
+	case maxArgs >= 0 && n > maxArgs:
+		takes := "none"
+		if maxArgs > 0 {
+			takes = "at most " + strings.Join(words, " ")
+		}
+		return &namedArgsError{err: err, text: fmt.Sprintf("too many arguments (got %d): takes %s", n, takes)}
+	}
 	return err
+}
+
+// namedArgsError is cobra's argument error said with the names of the Use line.
+type namedArgsError struct {
+	err  error
+	text string
+}
+
+func (e *namedArgsError) Error() string { return e.text }
+
+func (e *namedArgsError) Unwrap() error { return e.err }
+
+// argumentName is the name a word of a Use line gives its argument: the
+// leading <...> or [...] group, so <line>[,<line>...] is <line>. It is false
+// for a word that does not start with one.
+func argumentName(word string) (string, bool) {
+	closer := map[byte]byte{'<': '>', '[': ']'}[word[0]]
+	if closer == 0 {
+		return "", false
+	}
+	end := strings.IndexByte(word, closer)
+	if end < 0 {
+		return "", false
+	}
+	return word[:end+1], true
+}
+
+// countArguments is "1 argument" or "n arguments".
+func countArguments(n int) string {
+	if n == 1 {
+		return "1 argument"
+	}
+	return fmt.Sprintf("%d arguments", n)
+}
+
+// argumentRange says how many arguments a command takes, from minArgs to
+// maxArgs, which is negative when there is no limit.
+func argumentRange(minArgs, maxArgs int) string {
+	switch {
+	case maxArgs < 0:
+		return fmt.Sprintf("at least %d", minArgs)
+	case maxArgs == minArgs:
+		return strconv.Itoa(minArgs)
+	case maxArgs == minArgs+1:
+		return fmt.Sprintf("%d or %d", minArgs, maxArgs)
+	default:
+		return fmt.Sprintf("%d to %d", minArgs, maxArgs)
+	}
 }
 
 // unknownSubcommand is the Args of a parent command: it takes no word but the
