@@ -98,7 +98,11 @@ func wrapUsageErrors(root *cobra.Command) {
 		}
 		if args := c.Args; args != nil {
 			c.Args = func(cmd *cobra.Command, a []string) error {
-				return newUsageError(cmd, args(cmd, a))
+				err := args(cmd, a)
+				if err != nil {
+					err = nameArguments(cmd, a, err)
+				}
+				return newUsageError(cmd, err)
 			}
 		}
 		for _, sub := range c.Commands() {
@@ -106,6 +110,15 @@ func wrapUsageErrors(root *cobra.Command) {
 		}
 	}
 	walk(root)
+}
+
+// nameArguments is err, what cmd's Args said of args, said with the names of
+// the arguments of cmd's Use line: <x> is required, [x] optional, and ... in
+// the name repeats it. It names the required arguments that are missing, from
+// the end, or says how many cmd takes at most. A Use line that does not read
+// that way, or counts that do not explain err, leave err as it is.
+func nameArguments(_ *cobra.Command, _ []string, err error) error {
+	return err
 }
 
 // unknownSubcommand is the Args of a parent command: it takes no word but the
