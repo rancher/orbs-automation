@@ -19,6 +19,8 @@ const (
 	EventPROpened EventKind = "pr opened"
 	// EventSuperseded: an older PR was commented on and closed. PR is it.
 	EventSuperseded EventKind = "superseded"
+	// EventRefreshed: an already open PR was rebuilt and its branch replaced. PR is it.
+	EventRefreshed EventKind = "refreshed"
 )
 
 // Event is one thing that happened in a run, with what belongs to it. Only the fields
@@ -31,7 +33,7 @@ type Event struct {
 	// NewBranch is the branch that was made, for Pushed.
 	NewBranch string
 	Remote    string // Pushed: the remote's name
-	PR        *PRRef // PROpened, Superseded
+	PR        *PRRef // PROpened, Superseded, Refreshed
 	Place     Place  // TargetStarted: where the work is done
 	Reason    string // TargetStarted: why that was a worktree
 	Commit    *CommitInfo

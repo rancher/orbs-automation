@@ -282,24 +282,44 @@ func TestEnactPushesAndOpensThePRForADecidedProposal(t *testing.T) {
 	assert.Equal(t, 1, s.lg.Count("create "))
 }
 
-func TestEnactAnAlreadyOpenPRMakesNothingAndRunsTheRefreshHook(t *testing.T) {
+// alreadyOpen is a scene whose proposal has the actor's own PR open already, decided.
+func alreadyOpen(t *testing.T) (*scene, *Session, Subject, Marker, Decided) {
+	t.Helper()
 	s := newScene(t)
 	sess, err := Begin(bg, s.site, s.ex, SessionInput{Repo: holder(t)})
 	require.NoError(t, err)
 	sub := s.subject(t)
 	m := Marker{Source: "sync", Consumer: "acme/cons", Target: "main", Version: "aaaa"}
 	s.remote.Open = pulls.Open{PRs: []pulls.PR{ownPR(77, m)}}
-	decided := Decide(bg, sess.Pub, sess.Me, DecideInput{Repo: "acme/cons", Subject: sub, Marker: m}, nil)
-	hooked := false
+	return s, sess, sub, m, Decide(bg, sess.Pub, sess.Me, DecideInput{Repo: "acme/cons", Subject: sub, Marker: m}, nil)
+}
+
+func TestEnactAnAlreadyOpenPRThatIsNotPickedMakesNothing(t *testing.T) {
+	s, sess, sub, m, decided := alreadyOpen(t)
 
 	res := Enact(bg, s.ex, EnactInput{
 		Repo: "acme/cons", Session: sess, Subject: sub, Marker: m, Decided: decided, Apply: writeImage("new"),
-		Refresh: func(*TargetResult) { hooked = true },
+		Refresh: RefreshPick{Looked: true, Conflicts: true},
 	}, nil)
 
 	assert.Equal(t, ResultAlreadyOpen, res.Status)
 	assert.Equal(t, 77, res.PR.Number)
-	assert.True(t, hooked)
+	assert.True(t, res.Conflicts, "what the pick found is in the result")
+	assert.Empty(t, res.Note, "it was not picked, so nothing is said of a refresh")
+	assert.False(t, s.lg.Has("create"))
+	assert.Empty(t, runGit(t, s.clone, "branch", "--list", "bot/*"), "no branch was made")
+}
+
+func TestEnactAnAlreadyOpenPRThatIsPickedIsRefreshedOnlyWhenItIsTheActorsToChange(t *testing.T) {
+	s, sess, sub, m, decided := alreadyOpen(t)
+
+	res := Enact(bg, s.ex, EnactInput{
+		Repo: "acme/cons", Session: sess, Subject: sub, Marker: m, Decided: decided, Apply: writeImage("new"),
+		Refresh: RefreshPick{Picked: true},
+	}, nil)
+
+	assert.Equal(t, ResultAlreadyOpen, res.Status)
+	assert.Contains(t, res.Note, "not refreshed: its branch is in", "the PR's head is in no repository this run pushes to")
 	assert.False(t, s.lg.Has("create"))
 	assert.Empty(t, runGit(t, s.clone, "branch", "--list", "bot/*"), "no branch was made")
 }

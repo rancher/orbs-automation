@@ -134,7 +134,7 @@ Read-only, on the walk. [TOOLING_GOALS](design/TOOLING_GOALS.md)
 
 `gero repo sync` is the pull side of `ship`: it brings what a project holds in line with config, one PR for each branch. It does series holdings and release holdings now. [REPO_SYNC](specs/REPO_SYNC.md)
 
-* **M: Move the refresh of an open PR into `internal/proposal`.** Its logic is `ship`'s today, and `repo sync` has no `--refresh` for want of it. Done when `ship` calls the conveyor for it, its refresh tests pass as they were, and `repo sync` takes the refresh mode as `ship` does (`--refresh=<mode>`, the `refresh` setting, `conflict` in CI) and rebuilds a PR of its own that the mode picks. [PROPOSAL](specs/PROPOSAL.md), [PUSH_TO_REPO](specs/PUSH_TO_REPO.md#the-refresh-mode)
+* **S: Give `repo sync` the refresh mode.** The refresh is the conveyor's (`PickRefresh`, and `Enact` rebuilds what was picked), and `repo sync` picks nothing. Done when it takes the mode as `ship` does (`--refresh=<mode>`, the `refresh` setting, `conflict` in CI) and rebuilds a PR of its own that the mode picks. [REPO_SYNC](specs/REPO_SYNC.md), [PUSH_TO_REPO](specs/PUSH_TO_REPO.md#the-refresh-mode)
 * **M: Bring a commit or branch holding in line with `repo sync`.** The wanted value is the head of the producer's branch for the stage. Needs "Read a commit or a branch that a repo holds, at a ref" under Tracing the chain first: the engine skips both kinds today. Done when a differing commit holding is written by `sync` through an Edit.
 * **M: Run `repo sync` for every project a team owns.** Done when one command opens the PRs of each owned project and reports each by project.
 

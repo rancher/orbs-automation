@@ -82,9 +82,10 @@ type EnactInput struct {
 	CI      bool
 	// Apply writes the change; see CommitInput.
 	Apply func(w *Work, onCommit func(CommitInfo)) (ApplyResult, error)
-	// Refresh, when set, is called for a proposal whose PR is already open, to rebuild it and
-	// replace its branch if it differs: the actor wanted that and the PR is the actor's own.
-	Refresh func(result *TargetResult)
+	// Refresh is what the run's refresh mode made of a proposal whose PR is already open
+	// (PickRefresh). One that is picked is rebuilt with Apply, and its branch replaced
+	// when it differs or is behind.
+	Refresh RefreshPick
 }
 
 // Enact does the work for one proposal that was decided. One that needs none is its own
@@ -110,8 +111,11 @@ func Enact(ctx context.Context, ex *Executor, in EnactInput, sink Sink) *TargetR
 		} else {
 			pub.Supersede(ctx, in.Repo, st.Decision.Open.Number, in.Marker, s, st.Decision.Supersede, result, sink)
 		}
-		if in.Refresh != nil {
-			in.Refresh(result)
+		if in.Refresh.Looked {
+			result.Conflicts = in.Refresh.Conflicts
+		}
+		if in.Refresh.Picked {
+			refreshOpen(ctx, ex, in, result, sink)
 		}
 		return result
 	}

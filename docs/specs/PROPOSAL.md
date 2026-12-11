@@ -20,7 +20,7 @@ One run proposes to one repo, over several branches, and has one session:
 1. **Begin** sets the run up: the clone and its upstream remote, the publisher (where branches are pushed, and who is running so that the actor's own PRs are known), and who the commits are made as (the bot's in CI).
 2. **Decide**, for each proposal, looks at the open PRs of its base branch, reading only: one of the actor's own that is the same is already open, an older one is stale and will be closed, a newer one blocks, and the PRs of others are reported and never touched. A failed lookup fails the proposal before any work.
 3. **Confirm** asks the one question, when the run publishes and something is to be written. A dry run, `--no-push` and a run with nothing to write are not asked.
-4. **Enact**, for each proposal, does the work: a proposal that needs none is its own result; one whose PR is already open only has its older PRs closed (and may be refreshed); otherwise **Commit** makes the branch in the clone or a worktree, runs the source's write and ends the work whatever happened, and the publisher pushes it, opens the PR and closes what it replaces.
+4. **Enact**, for each proposal, does the work: a proposal that needs none is its own result; one whose PR is already open only has its older PRs closed, and is refreshed when the run's refresh mode picked it (`PickRefresh`, before the question): rebuilt on a scratch branch with the source's own write and its branch replaced when it differs or is behind ([PUSH_TO_REPO](PUSH_TO_REPO.md#the-refresh-mode)); otherwise **Commit** makes the branch in the clone or a worktree, runs the source's write and ends the work whatever happened, and the publisher pushes it, opens the PR and closes what it replaces.
 5. The source reports. A run reports to its own events and text; the conveyor reports through a small `Event` and `Sink` that a source may pass on as its own.
 
 ## Packages
@@ -38,7 +38,7 @@ cli/ship, cli/reposync  one command each: flags, report and exit rules
 
 ## Not built yet
 
-* Refreshing an open PR (rebuild it and replace its branch when it differs) is a hook of the conveyor, and its logic is still `ship`'s, so `repo sync` has no `--refresh`.
+* `repo sync` does not pick PRs for a refresh yet: it has no refresh mode, so the conveyor never rebuilds a PR of its own.
 * Closing the PRs a proposal replaces, and the decision itself, as tasks: both callers are in the conveyor, so a task is made when a caller outside it needs one.
 
 ## Open questions

@@ -4,9 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
-	"github.com/rancher/orbs-automation/internal/gero/authorship"
 	"github.com/rancher/orbs-automation/internal/platform/github/pulls"
 	"github.com/rancher/orbs-automation/internal/proposal"
 	"github.com/rancher/orbs-automation/internal/registry"
@@ -55,7 +53,8 @@ func Ship(ctx context.Context, ws Workspace, prober registry.Prober, in Input, e
 	states := make([]targetState, len(ready))
 	for k, i := range ready {
 		states[k] = res.decideTarget(ctx, pub, me, plan, plan.Targets[i], sink)
-		states[k].pick = res.pickForRefresh(ctx, ex, sess, in.Refresh, states[k])
+		states[k].pick = proposal.PickRefresh(ctx, ex, sess, plan.Consumer, in.Refresh,
+			proposal.Decided{Decision: states[k].dec, Done: states[k].done}, plan.Targets[i].Subject())
 	}
 	c, writes := confirmation(plan, states, in.Refresh.On())
 	if err := sess.Confirm(ctx, ex, in.DryRun, c, writes); err != nil {
@@ -77,52 +76,7 @@ type targetState struct {
 	dec      proposal.Decision
 	warnings []string
 	done     *proposal.TargetResult // set when there is nothing to make: blocked, or the lookup failed
-	pick     refreshPick
-}
-
-// refreshPick is what the run's refresh mode made of an already open PR of the
-// actor's: whether it is rebuilt, and what was found out to decide that.
-type refreshPick struct {
-	picked    bool // the mode rebuilds it
-	looked    bool // its branch was read, so conflicts says something
-	conflicts bool // its branch no longer merges into the target
-}
-
-// pickForRefresh decides whether the mode rebuilds an already open PR, reading
-// only: it fetches the PR's branch and the target and tries the merge, so the one
-// question before anything is written can list what will be rebuilt. A target whose
-// PR is not already open is not picked. A PR whose branch cannot be read here, in
-// another repository, under another name or for want of a fetch, is picked, so the
-// refresh says why it leaves it alone.
-func (r resolution) pickForRefresh(ctx context.Context, ex *proposal.Executor, sess *proposal.Session, mode proposal.RefreshMode, st targetState) refreshPick {
-	if !mode.On() || st.done != nil || st.dec.Action != proposal.PublishAlreadyOpen || sess.Pub == nil || st.dec.Open == nil {
-		return refreshPick{}
-	}
-	cannotTell := refreshPick{picked: true}
-	if mode == proposal.RefreshAlways {
-		return cannotTell // it rebuilds every one, so nothing needs reading
-	}
-	open, branch, g := st.dec.Open, st.tp.Preview.Branch, ex.Git
-	if open.HeadOwner != sess.Pub.HeadOwnerOf(r.route.Consumer.Slug()) || open.HeadRef != branch {
-		return cannotTell
-	}
-	base, err := g.Fetch(ctx, sess.Clone, sess.Remote, st.tp.Branch)
-	if err != nil {
-		return cannotTell
-	}
-	tip, err := g.Fetch(ctx, sess.Clone, sess.Pub.Push.Remote, branch)
-	if err != nil {
-		return cannotTell
-	}
-	mergeBase, err := g.MergeBase(ctx, sess.Clone, base, tip)
-	if err != nil {
-		return cannotTell
-	}
-	conflicts, err := g.MergeConflicts(ctx, sess.Clone, base, tip)
-	if err != nil {
-		return cannotTell
-	}
-	return refreshPick{picked: mode.Picks(mergeBase != base, conflicts), looked: true, conflicts: conflicts}
+	pick     proposal.RefreshPick
 }
 
 // decideTarget looks at the open PRs of a target's branch, when there is a
@@ -156,7 +110,7 @@ func confirmation(plan Plan, states []targetState, refresh bool) (proposal.Confi
 		case proposal.PublishBlocked:
 			c.Blocked = append(c.Blocked, st.tp.Key())
 		case proposal.PublishAlreadyOpen:
-			if st.pick.picked {
+			if st.pick.Picked {
 				c.Refreshes = append(c.Refreshes, st.tp.Key())
 			} else {
 				c.Already = append(c.Already, st.tp.Key())
@@ -176,22 +130,12 @@ func confirmation(plan Plan, states []targetState, refresh bool) (proposal.Confi
 // then, with a publisher, the push and the PR.
 func (r resolution) workTarget(ctx context.Context, ex *proposal.Executor, sess *proposal.Session, in Input, plan Plan, st targetState, sink Sink) *proposal.TargetResult {
 	tp := st.tp
-	var refresh func(*proposal.TargetResult)
-	if st.pick.picked {
-		refresh = func(result *proposal.TargetResult) {
-			r.refresh(ctx, ex, sess.Pub, sess.Clone, sess.Remote, in, plan, st, result, sink)
-		}
-	}
-	result := proposal.Enact(ctx, ex, proposal.EnactInput{
+	return proposal.Enact(ctx, ex, proposal.EnactInput{
 		Repo: plan.Consumer, Session: sess, Subject: tp.Subject(), Marker: st.m, DryRun: in.DryRun, CI: in.CI,
 		Decided: proposal.Decided{Decision: st.dec, Warnings: st.warnings, Done: st.done},
 		Apply:   r.applier(ctx, ex, tp, plan.ReleaseOf(tp.Release)),
-		Refresh: refresh,
+		Refresh: st.pick,
 	}, asProposalSink(sink))
-	if st.pick.looked {
-		result.Conflicts = st.pick.conflicts
-	}
-	return result
 }
 
 // applier is the write of a release into a target's branch, as the conveyor runs it: the
@@ -207,148 +151,6 @@ func (r resolution) applier(ctx context.Context, ex *proposal.Executor, tp Targe
 			StepMessage: stepMessage(pv), StrategyMessage: strategyMessage(pv),
 		}.Run(ctx, w)
 	}
-}
-
-// refresh rebuilds an already open PR of the actor's and replaces its branch when
-// that would change it. It only does so for a branch that is the actor's to
-// change: the PR's head is in the repository this run pushes to, under the name
-// this run would use, and every commit on it is ours (authorship.AreOurs). Otherwise
-// result.Note says which condition failed, and nothing is changed.
-//
-// The new branch is built from the current head of the target on a scratch
-// branch, and compared with the old one by the change each makes
-// (Git.ChangeFingerprint), so the existing branch is not touched until it is known
-// to differ. When they are the same, even if the old one is behind, nothing is
-// pushed. When they differ the branch is replaced with a push that is only allowed
-// while the remote's branch is still where it was seen, the PR's title and body
-// are refreshed, and the refresh is recorded in the one comment gero keeps on the
-// PR. A dry run does everything but the replacing and says it would.
-func (r resolution) refresh(ctx context.Context, ex *proposal.Executor, pub *proposal.Publisher, clone, remote string, in Input, plan Plan, st targetState, result *proposal.TargetResult, sink Sink) {
-	tp, open, branch, g := st.tp, st.dec.Open, st.tp.Preview.Branch, ex.Git
-	skip := func(format string, args ...any) { result.Note = "not refreshed: " + fmt.Sprintf(format, args...) }
-	fail := func(format string, args ...any) {
-		result.Status, result.Error = proposal.ResultFailed, fmt.Sprintf(format, args...)
-	}
-
-	if want := pub.HeadOwnerOf(plan.Consumer); open.HeadOwner != want {
-		skip("its branch is in %s's repository, and this run pushes to %s's", open.HeadOwner, want)
-		return
-	}
-	if open.HeadRef != branch {
-		skip("its branch is %s, and this run would use %s", open.HeadRef, branch)
-		return
-	}
-	base, err := g.Fetch(ctx, clone, remote, tp.Branch)
-	if err != nil {
-		skip("could not read %s: %v", tp.Branch, err)
-		return
-	}
-	if base != tp.Commit {
-		skip("%s moved since it was checked; run it again", tp.Branch)
-		return
-	}
-	tip, err := g.Fetch(ctx, clone, pub.Push.Remote, branch)
-	if err != nil {
-		skip("could not read %s on %s: %v", branch, pub.Push.Remote, err)
-		return
-	}
-	mergeBase, err := g.MergeBase(ctx, clone, base, tip)
-	if err != nil {
-		skip("%v", err)
-		return
-	}
-	facts, err := g.CommitsSince(ctx, clone, mergeBase, tip)
-	if err != nil {
-		skip("%v", err)
-		return
-	}
-	email, err := g.Config(ctx, clone, "user.email")
-	if err != nil {
-		skip("%v", err)
-		return
-	}
-	if ours, why := authorship.AreOurs(facts, email); !ours {
-		skip("%s", why)
-		return
-	}
-	before, err := g.ChangeFingerprint(ctx, clone, mergeBase, tip)
-	if err != nil {
-		skip("%v", err)
-		return
-	}
-
-	scratchName := branch + ".refresh"
-	scratch := tp
-	preview := *tp.Preview
-	preview.Branch = scratchName
-	scratch.Preview = &preview
-	built := proposal.Commit(ctx, ex, proposal.CommitInput{
-		Clone: clone, Remote: remote, Subject: scratch.Subject(), DryRun: in.DryRun, CI: in.CI,
-		Apply: r.applier(ctx, ex, scratch, plan.ReleaseOf(tp.Release)),
-	}, asProposalSink(sink))
-	switch built.Status {
-	case proposal.ResultCommitted, proposal.ResultWouldCommit:
-	case proposal.ResultUpToDate:
-		skip("a fresh build changes nothing, so there is nothing to put on the branch")
-		return
-	default:
-		fail("rebuild %s: %s", branch, built.Error)
-		return
-	}
-	after, err := g.ChangeFingerprint(ctx, clone, base, built.Tip())
-	if err != nil {
-		fail("compare the rebuilt branch with %s: %v", branch, err)
-		return
-	}
-	now := time.Now
-	if ex.Now != nil {
-		now = ex.Now
-	}
-	stamp := now().UTC().Format("2006-01-02 15:04 UTC")
-	behind := result.BehindBy > 0
-	if before == after && !behind {
-		if !in.DryRun {
-			if err := g.DeleteBranch(ctx, clone, scratchName); err != nil {
-				result.Warnings = append(result.Warnings, fmt.Sprintf("could not remove the scratch branch %s: %v", scratchName, err))
-			}
-		}
-		result.Note = "identical to a fresh build"
-		switch _, stale := proposal.DescriptionStale(*open, tp.Subject()); {
-		case !stale:
-		case in.DryRun:
-			result.Note += "; would update the description"
-		case pub.UpdateDescription(ctx, plan.Consumer, *open, tp.Subject(), result):
-			result.Note += "; description updated"
-			pub.RecordRefresh(ctx, plan.Consumer, open.Number, "- Updated the description ("+stamp+")", result)
-		}
-		return
-	}
-	result.Commits, result.Place, result.Reason = built.Commits, built.Place, built.Reason
-	if in.DryRun {
-		result.Status = proposal.ResultWouldRefresh
-		return
-	}
-	// The commit is pushed as it is and not by the name of the local branch, which
-	// may be checked out in the engineer's clone and so cannot be moved.
-	if err := g.PushCommitReplacing(ctx, clone, pub.Push.Remote, branch, built.Tip(), tip); err != nil {
-		fail("replace %s on %s: %v", branch, pub.Push.Remote, err)
-		return
-	}
-	if err := g.ForceBranch(ctx, clone, branch, built.Tip()); err != nil {
-		result.Warnings = append(result.Warnings, fmt.Sprintf("left %s in your clone as it was, since it is checked out or could not be moved: %v", branch, err))
-	}
-	if err := g.DeleteBranch(ctx, clone, scratchName); err != nil {
-		result.Warnings = append(result.Warnings, fmt.Sprintf("could not remove the scratch branch %s: %v", scratchName, err))
-	}
-	result.Status, result.Pushed = proposal.ResultRefreshed, pub.Push.Remote
-	emit(sink, Event{Kind: EventPushed, Branch: tp.Branch, Line: tp.Line, Remote: pub.Push.Remote, NewBranch: branch})
-	emit(sink, Event{Kind: EventRefreshed, Branch: tp.Branch, Line: tp.Line, PR: result.PR})
-	pub.UpdateDescription(ctx, plan.Consumer, *open, tp.Subject(), result)
-	line := fmt.Sprintf("- Rebuilt on %s@%s (%s)", tp.Branch, proposal.Short(base), stamp)
-	if behind {
-		line += fmt.Sprintf(", was %d behind", result.BehindBy)
-	}
-	pub.RecordRefresh(ctx, plan.Consumer, open.Number, line, result)
 }
 
 // releaseTags names the releases of a plan: the one tag, or the tags of the
