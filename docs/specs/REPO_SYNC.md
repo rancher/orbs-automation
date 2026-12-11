@@ -24,14 +24,13 @@ Any holding of a commit or a branch can later say the same, and then one `sync` 
 * **Identity.** The branch is the prefix and a key made of `sync`, a fingerprint of what the pull request writes (each holding and the value) and the branch without `release/`. The PR's marker names `sync`, the holder, the branch and the fingerprint. The same fingerprint is the same fix and is already open; any other fingerprint of the actor's own on that branch is an earlier sync that is now stale, so it is commented on and closed once the new one is open. A PR of someone else's is never touched, and one with the same fingerprint is only reported.
 * **Where the wanted value comes from.** `internal/wanted`, which `ship` and `repo status` ask too: the series of the stream, the newest release of the stream, or the release a pin requires. A row's wanted value is the one `repo status` shows for the same holding.
 * **The conveyor.** The run is the one `ship` runs, in `internal/proposal` ([PROPOSAL](PROPOSAL.md)): `reposync` supplies the rows, the write, the texts and the fingerprint, and the conveyor decides, commits and publishes.
-* **The rest as for a release.** The clone or worktree, asking once, `--yes`, `--no-push`, `--dry-run`, `--push-to`, the commit identity and signing. There is no `--refresh`. `--holding` and `--line` limit the run.
+* **The rest as for a release.** The clone or worktree, asking once, `--yes`, `--no-push`, `--dry-run`, `--push-to`, the commit identity and signing, and the refresh mode: `--refresh=<mode>`, else the `refresh` setting, else `off` on a workstation and `conflict` in CI ([PUSH_TO_REPO](PUSH_TO_REPO.md#the-refresh-mode)). A sync's PR that is already open is one with the same fingerprint, the same fix, so a refresh rebuilds it on the current head of its branch when its base has moved under it; a fix that changed is a new fingerprint and a new PR, as above. `--holding` and `--line` limit the run.
 * **Texts.** Its own title, commit message and body (`sync_*` in `internal/gero/texts/defaults`); a project's `pullRequests.title` does not apply.
 
 ## Not built yet
 
 * Holdings of a commit or a branch brought in line by `sync`: what the wanted value is for each (the head of a branch), and the PR text for it.
 * One command run across every project of a team.
-* `--refresh`, which needs the refresh of an open PR to move into the conveyor first ([PROPOSAL](PROPOSAL.md#not-built-yet)).
 
 ## Open questions
 
