@@ -97,7 +97,7 @@ func PickRefresh(ctx context.Context, ex *Executor, sess *Session, repo string, 
 	if err != nil {
 		return cannotTell
 	}
-	mergeBase, err := g.MergeBase(ctx, sess.Clone, base, tip)
+	mergeBase, err := g.MergeBaseDeepening(ctx, sess.Clone, sess.Remote, s.Branch, base, tip)
 	if err != nil {
 		return cannotTell
 	}
@@ -153,7 +153,7 @@ func refreshOpen(ctx context.Context, ex *Executor, in EnactInput, result *Targe
 		skip("could not read %s on %s: %v", branch, pub.Push.Remote, err)
 		return
 	}
-	mergeBase, err := g.MergeBase(ctx, clone, base, tip)
+	mergeBase, err := g.MergeBaseDeepening(ctx, clone, remote, s.Branch, base, tip)
 	if err != nil {
 		skip("%v", err)
 		return
