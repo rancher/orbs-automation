@@ -344,3 +344,116 @@ func TestSyncUserBranchPrefixBeatsTheDefault(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, strings.HasPrefix(branchOf(t, plan, behind).Preview.Branch, "mine/sync-"), branchOf(t, plan, behind).Preview.Branch)
 }
+
+// syncRefreshing is a run that has opened the sync's PR for the branch that is
+// behind once, so its branch is on the remote and the fake GitHub reports it open
+// at the same fingerprint, and then runs again under mode.
+func syncRefreshing(t *testing.T, mode proposal.RefreshMode) (*seriesWS, *proposal.Executor, *fakeRemote, *log, Input) {
+	t.Helper()
+	ws, ex, remote, lg := syncPublishing(t)
+	first, err := Run(bg, ws, Input{}, ex)
+	require.NoError(t, err)
+	b := branchOf(t, first, behind)
+	require.Equal(t, proposal.ResultOpened, b.Result.Status)
+	open := pr(104, "danpock", b.marker("acme/cons"))
+	open.Title, open.Body = b.Preview.Title, b.Preview.Body
+	open.HeadOwner, open.HeadRef, open.Base = "acme", b.Preview.Branch, behind // pushed to the upstream
+	remote.Open = pulls.Open{PRs: []pulls.PR{open}}
+	lg.Calls = nil
+	return ws, ex, remote, lg, Input{Refresh: mode}
+}
+
+// branchMoves puts a commit on the branch the PR is for: on the line the sync
+// writes when conflict is set, so the PR no longer merges, and in another file when
+// it is not. Either way the sync still writes the same values, so its fingerprint
+// and its PR are the same.
+func branchMoves(t *testing.T, ws *seriesWS, remote *fakeRemote, conflict bool) {
+	t.Helper()
+	runGit(t, ws.up, "checkout", "--quiet", behind)
+	if conflict {
+		put(t, ws.up, "build.yaml", "prodVersion: v9 # keep this, said someone\notherVersion: r4\nother: 1\n")
+	} else {
+		put(t, ws.up, "unrelated.txt", "the branch moved on\n")
+	}
+	runGit(t, ws.up, "add", ".")
+	runGit(t, ws.up, "commit", "--quiet", "-m", "the branch moved")
+	runGit(t, ws.up, "checkout", "--quiet", "main")
+	remote.Behind = 1
+}
+
+func TestSyncRefreshConflictRebuildsItsPRThatNoLongerMerges(t *testing.T) {
+	ws, ex, remote, lg, in := syncRefreshing(t, proposal.RefreshConflict)
+	branchMoves(t, ws, remote, true)
+	b0, err := Run(bg, ws, Input{NoPush: true}, nil)
+	require.NoError(t, err)
+	branch := branchOf(t, b0, behind).Preview.Branch
+	oldTip := runGit(t, ws.up, "rev-parse", branch)
+
+	plan, err := Run(bg, ws, in, ex)
+
+	require.NoError(t, err)
+	res := branchOf(t, plan, behind).Result
+	require.NotNil(t, res)
+	require.Equal(t, proposal.ResultRefreshed, res.Status, res.Note)
+	assert.True(t, res.Conflicts)
+	assert.NotEqual(t, oldTip, runGit(t, ws.up, "rev-parse", branch))
+	runGit(t, ws.up, "merge-tree", "--write-tree", behind, branch) // fails the test when it still conflicts
+	assert.True(t, lg.Has("comment #104 "), "the refresh is recorded")
+	assert.False(t, lg.Has("create"), "the PR is the same PR")
+}
+
+func TestSyncRefreshConflictLeavesItsPRThatIsOnlyBehind(t *testing.T) {
+	ws, ex, remote, lg, in := syncRefreshing(t, proposal.RefreshConflict)
+	branchMoves(t, ws, remote, false)
+
+	plan, err := Run(bg, ws, in, ex)
+
+	require.NoError(t, err)
+	res := branchOf(t, plan, behind).Result
+	require.NotNil(t, res)
+	assert.Equal(t, proposal.ResultAlreadyOpen, res.Status)
+	assert.False(t, res.Conflicts)
+	assert.False(t, lg.Has("push"))
+}
+
+func TestSyncRefreshStaleRebuildsItsPRThatIsOnlyBehind(t *testing.T) {
+	ws, ex, remote, _, in := syncRefreshing(t, proposal.RefreshStale)
+	branchMoves(t, ws, remote, false)
+
+	plan, err := Run(bg, ws, in, ex)
+
+	require.NoError(t, err)
+	res := branchOf(t, plan, behind).Result
+	require.NotNil(t, res)
+	assert.Equal(t, proposal.ResultRefreshed, res.Status, res.Note)
+}
+
+func TestSyncWithoutRefreshLeavesItsPRThatNoLongerMerges(t *testing.T) {
+	ws, ex, remote, lg, _ := syncRefreshing(t, proposal.RefreshOff)
+	branchMoves(t, ws, remote, true)
+
+	plan, err := Run(bg, ws, Input{}, ex)
+
+	require.NoError(t, err)
+	res := branchOf(t, plan, behind).Result
+	require.NotNil(t, res)
+	assert.Equal(t, proposal.ResultAlreadyOpen, res.Status)
+	assert.False(t, lg.Has("push"))
+}
+
+func TestSyncRefreshIsPartOfWhatTheConfirmationAsksAbout(t *testing.T) {
+	ws, ex, remote, _, in := syncRefreshing(t, proposal.RefreshConflict)
+	branchMoves(t, ws, remote, true)
+	var got []proposal.Confirmation
+	ex.Confirm = func(_ context.Context, c proposal.Confirmation) (bool, error) {
+		got = append(got, c)
+		return true, nil
+	}
+
+	_, err := Run(bg, ws, in, ex)
+
+	require.NoError(t, err)
+	require.Len(t, got, 1, "a refresh writes, so the run asks")
+	assert.Equal(t, []string{"v2.15"}, got[0].Refreshes, "named by line, as the report names it")
+	assert.Empty(t, got[0].Already)
+}
