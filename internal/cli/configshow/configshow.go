@@ -74,6 +74,7 @@ func Entries(s clicfg.Settings, dir workspace.CentralConfigDir) []Entry {
 		entry(s, "githubUser", s.GitHubUser),
 		branchPrefix,
 		entry(s, "pushTo", s.PushTo),
+		entry(s, "refresh", s.Refresh),
 		signEntry(s, "signCommits", s.SignCommits),
 		signEntry(s, "signTags", s.SignTags),
 	}

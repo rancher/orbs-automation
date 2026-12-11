@@ -245,6 +245,10 @@ func Load(in Inputs) (Settings, error) {
 		return Settings{}, err
 	}
 
+	if s.Refresh, s.sources["refresh"], err = loadRefresh(fc.Refresh, getenv, s.CI, label); err != nil {
+		return Settings{}, err
+	}
+
 	s.Fork, s.GitHubUser, s.BranchPrefix, s.PushTo = fc.Fork, fc.GitHubUser, fc.BranchPrefix, fc.PushTo
 	for _, v := range templates.PrefixRepeats(fc.BranchPrefix) {
 		s.Warnings = append(s.Warnings, fmt.Sprintf("%s: branchPrefix uses {%s}, which the key gero appends to the prefix says already: remove it [%s]",
@@ -322,6 +326,32 @@ func loadSign(key string, file *bool, getenv func(string) string) (*bool, Source
 		on, src = &v, SourceEnv
 	}
 	return on, src, nil
+}
+
+// loadRefresh reads the refresh mode: GERO_REFRESH, else the file, else the
+// context's default, which is conflict in CI and off on a workstation. The flag
+// is per command and is read by cmd/, over this.
+func loadRefresh(file string, getenv func(string) string, ci bool, fileLabel string) (string, Source, error) {
+	v, src := RefreshOff, SourceDefault
+	if ci {
+		v = RefreshConflict
+	}
+	if file != "" {
+		v, src = file, SourceFile
+	}
+	if ev := getenv(EnvName("refresh")); ev != "" {
+		v, src = ev, SourceEnv
+	}
+	switch v {
+	case RefreshOff, RefreshConflict, RefreshStale, RefreshAlways:
+		return v, src, nil
+	}
+	name := where("refresh", src, fileLabel)
+	if src == SourceEnv {
+		name = EnvName("refresh")
+	}
+	return "", src, fmt.Errorf("%s: must be %s, %s, %s or %s, got %q",
+		name, RefreshOff, RefreshConflict, RefreshStale, RefreshAlways, v)
 }
 
 // where says what a rejected value came from, so the message sends the developer

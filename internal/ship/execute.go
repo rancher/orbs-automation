@@ -83,18 +83,46 @@ type targetState struct {
 // refreshPick is what the run's refresh mode made of an already open PR of the
 // actor's: whether it is rebuilt, and what was found out to decide that.
 type refreshPick struct {
-	picked bool // the mode rebuilds it
+	picked    bool // the mode rebuilds it
+	looked    bool // its branch was read, so conflicts says something
+	conflicts bool // its branch no longer merges into the target
 }
 
 // pickForRefresh decides whether the mode rebuilds an already open PR, reading
 // only: it fetches the PR's branch and the target and tries the merge, so the one
 // question before anything is written can list what will be rebuilt. A target whose
-// PR is not already open is not picked.
-func (r resolution) pickForRefresh(_ context.Context, _ *proposal.Executor, _ *proposal.Session, mode proposal.RefreshMode, st targetState) refreshPick {
-	if st.done != nil || st.dec.Action != proposal.PublishAlreadyOpen {
+// PR is not already open is not picked. A PR whose branch cannot be read here, in
+// another repository, under another name or for want of a fetch, is picked, so the
+// refresh says why it leaves it alone.
+func (r resolution) pickForRefresh(ctx context.Context, ex *proposal.Executor, sess *proposal.Session, mode proposal.RefreshMode, st targetState) refreshPick {
+	if !mode.On() || st.done != nil || st.dec.Action != proposal.PublishAlreadyOpen || sess.Pub == nil || st.dec.Open == nil {
 		return refreshPick{}
 	}
-	return refreshPick{picked: mode.On()}
+	cannotTell := refreshPick{picked: true}
+	if mode == proposal.RefreshAlways {
+		return cannotTell // it rebuilds every one, so nothing needs reading
+	}
+	open, branch, g := st.dec.Open, st.tp.Preview.Branch, ex.Git
+	if open.HeadOwner != sess.Pub.HeadOwnerOf(r.route.Consumer.Slug()) || open.HeadRef != branch {
+		return cannotTell
+	}
+	base, err := g.Fetch(ctx, sess.Clone, sess.Remote, st.tp.Branch)
+	if err != nil {
+		return cannotTell
+	}
+	tip, err := g.Fetch(ctx, sess.Clone, sess.Pub.Push.Remote, branch)
+	if err != nil {
+		return cannotTell
+	}
+	mergeBase, err := g.MergeBase(ctx, sess.Clone, base, tip)
+	if err != nil {
+		return cannotTell
+	}
+	conflicts, err := g.MergeConflicts(ctx, sess.Clone, base, tip)
+	if err != nil {
+		return cannotTell
+	}
+	return refreshPick{picked: mode.Picks(mergeBase != base, conflicts), looked: true, conflicts: conflicts}
 }
 
 // decideTarget looks at the open PRs of a target's branch, when there is a
@@ -154,12 +182,16 @@ func (r resolution) workTarget(ctx context.Context, ex *proposal.Executor, sess 
 			r.refresh(ctx, ex, sess.Pub, sess.Clone, sess.Remote, in, plan, st, result, sink)
 		}
 	}
-	return proposal.Enact(ctx, ex, proposal.EnactInput{
+	result := proposal.Enact(ctx, ex, proposal.EnactInput{
 		Repo: plan.Consumer, Session: sess, Subject: tp.Subject(), Marker: st.m, DryRun: in.DryRun, CI: in.CI,
 		Decided: proposal.Decided{Decision: st.dec, Warnings: st.warnings, Done: st.done},
 		Apply:   r.applier(ctx, ex, tp, plan.ReleaseOf(tp.Release)),
 		Refresh: refresh,
 	}, asProposalSink(sink))
+	if st.pick.looked {
+		result.Conflicts = st.pick.conflicts
+	}
+	return result
 }
 
 // applier is the write of a release into a target's branch, as the conveyor runs it: the

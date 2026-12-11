@@ -120,9 +120,16 @@ func probers() registry.Probers {
 // actor is the bot when the process runs in CI. The refresh mode is the flag's,
 // else the settings'; one that is not a mode is an error.
 func inputFrom(s clicfg.Settings, opts Options) (domain.Input, error) {
-	refresh, err := proposal.ParseRefreshMode(opts.Refresh)
+	mode, flag := s.Refresh, opts.Refresh != ""
+	if flag {
+		mode = opts.Refresh
+	}
+	refresh, err := proposal.ParseRefreshMode(mode)
 	if err != nil {
-		return domain.Input{}, fmt.Errorf("--refresh: %w", err)
+		if flag {
+			return domain.Input{}, fmt.Errorf("--refresh: %w", err)
+		}
+		return domain.Input{}, fmt.Errorf("refresh: %w", err)
 	}
 	return domain.Input{
 		Project: opts.Project, Arg: opts.Arg, To: opts.To, Lines: opts.Lines, Prerelease: opts.Prerelease,

@@ -1,5 +1,7 @@
 package proposal
 
+import "fmt"
+
 // RefreshMode says which of the actor's open PRs a run rebuilds
 // (docs/specs/PUSH_TO_REPO.md#the-refresh-mode). Each mode picks every PR the one
 // before it picks, and more. The zero value is RefreshOff.
@@ -20,10 +22,13 @@ const (
 // ParseRefreshMode reads a mode as it is written in a flag, the environment or the
 // user file: off, conflict, stale or always.
 func ParseRefreshMode(s string) (RefreshMode, error) {
-	if s == "" {
+	switch m := RefreshMode(s); m {
+	case RefreshOff, RefreshConflict, RefreshStale, RefreshAlways:
+		return m, nil
+	case "off":
 		return RefreshOff, nil
 	}
-	return RefreshAlways, nil
+	return RefreshOff, fmt.Errorf("must be off, conflict, stale or always, got %q", s)
 }
 
 // String is the mode as it is written: off for RefreshOff.
@@ -40,6 +45,14 @@ func (m RefreshMode) On() bool { return m != RefreshOff }
 
 // Picks reports whether the mode rebuilds an open PR whose branch is behind its
 // base or not, and conflicts with it or not.
-func (m RefreshMode) Picks(_, _ bool) bool {
-	return m.On()
+func (m RefreshMode) Picks(behind, conflicts bool) bool {
+	switch m {
+	case RefreshConflict:
+		return conflicts
+	case RefreshStale:
+		return behind || conflicts
+	case RefreshAlways:
+		return true
+	}
+	return false
 }
