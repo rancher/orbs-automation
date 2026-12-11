@@ -433,7 +433,7 @@ func TestShipRefreshReplacesAnEarlierAttemptsBranchAndOpensThePR(t *testing.T) {
 	ws, _, ex, _, lg := publishing(t)
 	theirs := earlierAttempt(t, ws, "Dev <dev@example.com>", true)
 	in := realRun()
-	in.Refresh = true
+	in.Refresh = proposal.RefreshAlways
 
 	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
 
@@ -449,7 +449,7 @@ func TestShipWillNotReplaceABranchWithCommitsThatAreNotOurs(t *testing.T) {
 	ws, _, ex, _, lg := publishing(t)
 	theirs := earlierAttempt(t, ws, "Someone <someone@example.com>", true)
 	in := realRun()
-	in.Refresh = true
+	in.Refresh = proposal.RefreshAlways
 
 	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
 

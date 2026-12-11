@@ -22,6 +22,7 @@ type fileConfig struct {
 	GitHubUser       string    `yaml:"githubUser"`
 	BranchPrefix     string    `yaml:"branchPrefix"`
 	PushTo           string    `yaml:"pushTo"`
+	Refresh          string    `yaml:"refresh"`
 	SignCommits      *bool     `yaml:"signCommits"`
 	SignTags         *bool     `yaml:"signTags"`
 	Repos            fileRepos `yaml:"repos"`

@@ -5,6 +5,7 @@ package shipflags
 
 import (
 	"github.com/rancher/orbs-automation/internal/cli/ship"
+	"github.com/rancher/orbs-automation/internal/gero/clicfg"
 	"github.com/spf13/cobra"
 )
 
@@ -18,5 +19,6 @@ func Bind(cmd *cobra.Command, in *ship.Options) {
 	flags.BoolVarP(&in.Prerelease, "prerelease", "r", false, "let prereleases count")
 	flags.BoolVar(&in.AllowDowngrade, "allow-downgrade", false, "ship a release older than what the consumer holds")
 	flags.BoolVarP(&in.Preview, "preview", "p", false, "print the commit message, the PR body and the commit each step would make too")
-	flags.BoolVar(&in.Refresh, "refresh", false, "rebuild your open PR for this release and replace its branch if it differs")
+	flags.StringVar(&in.Refresh, "refresh", "", "which of your open PRs for this release to rebuild, each replaced if it differs or is behind: off, conflict, stale or always (alone, always); the default is your settings', off on a workstation and conflict in CI")
+	flags.Lookup("refresh").NoOptDefVal = clicfg.RefreshAlways
 }

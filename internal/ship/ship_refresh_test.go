@@ -30,7 +30,7 @@ func refreshing(t *testing.T) (*realWorkspace, string, *proposal.Executor, *fake
 	remote.Open = pulls.Open{PRs: []pulls.PR{open}}
 	lg.Calls = nil
 	in := realRun()
-	in.Refresh = true
+	in.Refresh = proposal.RefreshAlways
 	return ws, clone, ex, remote, lg, in
 }
 
@@ -398,6 +398,6 @@ func TestShipThePlanSaysWhetherRefreshWasAsked(t *testing.T) {
 	plain, err := Ship(bg, ws, &fakeProber{}, realRun(), ex, nil)
 	require.NoError(t, err)
 
-	assert.True(t, asked.Refresh)
-	assert.False(t, plain.Refresh)
+	assert.Equal(t, proposal.RefreshAlways, asked.Refresh)
+	assert.Equal(t, proposal.RefreshOff, plain.Refresh)
 }

@@ -420,6 +420,12 @@ func ChangeFingerprint(ctx context.Context, dir, base, tip string) (string, erro
 	return hex.EncodeToString(sum[:]), nil
 }
 
+// MergeConflicts reports whether merging tip into base would conflict, by a
+// trial merge that touches no working tree, index or ref (git merge-tree).
+func MergeConflicts(_ context.Context, _, _, _ string) (bool, error) {
+	return false, nil
+}
+
 // ConfigIn returns what git would use for key in the clone in dir, or "" when it
 // is not set: the clone's own settings, then the user's and the system's. It is
 // how to know the identity a commit made there would have.

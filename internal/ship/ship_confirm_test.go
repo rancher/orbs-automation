@@ -184,7 +184,7 @@ func TestShipTheQuestionSaysWhenARefreshMayReplaceABranchOnTheRemote(t *testing.
 	q := &asked{answer: false}
 	ex.Confirm = q.confirm
 	in := realRun()
-	in.Refresh = true
+	in.Refresh = proposal.RefreshAlways
 
 	_, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
 

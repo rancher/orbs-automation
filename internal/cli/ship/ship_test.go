@@ -671,8 +671,9 @@ func TestInputFromCarriesTheFlagsAndTheSettings(t *testing.T) {
 	s := clicfg.Settings{BranchPrefix: "dan/", DryRun: true, Team: "orbs"}
 	opts := Options{Project: "scc-operator", Arg: "v0.5.3", To: "rancher", Lines: []string{"v2.16"}, Prerelease: true, AllowDowngrade: true, NoPush: true, PushTo: "upstream"}
 
-	got := inputFrom(s, opts)
+	got, err := inputFrom(s, opts)
 
+	require.NoError(t, err)
 	assert.Equal(t, domain.Input{
 		Project: "scc-operator", Arg: "v0.5.3", To: "rancher", Lines: []string{"v2.16"}, Prerelease: true, Team: "orbs",
 		BranchPrefix: "dan/", AllowDowngrade: true, DryRun: true, NoPush: true, PushTo: "upstream",
@@ -680,8 +681,12 @@ func TestInputFromCarriesTheFlagsAndTheSettings(t *testing.T) {
 }
 
 func TestInputFromTheActorIsTheBotInCIAndTheEngineerOtherwise(t *testing.T) {
-	assert.True(t, inputFrom(clicfg.Settings{CI: true}, Options{}).CI)
-	assert.False(t, inputFrom(clicfg.Settings{}, Options{}).CI)
+	inCI, err := inputFrom(clicfg.Settings{CI: true}, Options{})
+	require.NoError(t, err)
+	assert.True(t, inCI.CI)
+	here, err := inputFrom(clicfg.Settings{}, Options{})
+	require.NoError(t, err)
+	assert.False(t, here.CI)
 }
 
 // published is a target whose branch was pushed and PR opened.
@@ -886,8 +891,12 @@ func TestRenderTextAnAlreadyOpenPRThatIsCurrentHasNoBehindNote(t *testing.T) {
 }
 
 func TestInputFromCarriesRefresh(t *testing.T) {
-	assert.True(t, inputFrom(clicfg.Settings{}, Options{Refresh: true}).Refresh)
-	assert.False(t, inputFrom(clicfg.Settings{}, Options{}).Refresh)
+	asked, err := inputFrom(clicfg.Settings{}, Options{Refresh: clicfg.RefreshAlways})
+	require.NoError(t, err)
+	assert.Equal(t, proposal.RefreshAlways, asked.Refresh)
+	plain, err := inputFrom(clicfg.Settings{}, Options{})
+	require.NoError(t, err)
+	assert.Equal(t, proposal.RefreshOff, plain.Refresh)
 }
 
 func refreshed() *proposal.TargetResult {
@@ -1143,7 +1152,7 @@ func behind() *proposal.TargetResult {
 
 func TestRenderTextDoesNotSuggestRefreshWhenItWasGiven(t *testing.T) {
 	p := onLines()
-	p.Refresh = true
+	p.Refresh = proposal.RefreshAlways
 	r := behind()
 	r.Note = "identical to a fresh build"
 	p = withResults(p, r)

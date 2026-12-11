@@ -52,6 +52,9 @@ type TargetResult struct {
 	// BehindBy is how many commits the target has that an already open PR's branch
 	// does not, when it is behind.
 	BehindBy int `json:"behindBy,omitempty"`
+	// Conflicts says an already open PR's branch no longer merges into the target,
+	// when the run's refresh mode looked.
+	Conflicts bool `json:"conflicts,omitempty"`
 	// Note says more about the result than its status does: that an already open
 	// PR is identical to a fresh build, or why it was not refreshed.
 	Note string `json:"note,omitempty"`

@@ -499,7 +499,7 @@ func (h *humanSink) done(e domain.Event) {
 		behind := ""
 		if r.BehindBy > 0 {
 			hint := "; --refresh to rebuild"
-			if h.header.Refresh {
+			if h.header.Refresh.On() {
 				hint = "" // it was given, so the result says what came of it
 			}
 			behind = fmt.Sprintf(" (behind %s by %d%s)", e.Branch, r.BehindBy, hint)

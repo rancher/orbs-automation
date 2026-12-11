@@ -34,6 +34,15 @@ const (
 )
 
 // Where the central config comes from (docs/specs/CLI_CONFIG.md).
+// The refresh modes, as refresh, GERO_REFRESH and --refresh write them
+// (docs/specs/PUSH_TO_REPO.md#the-refresh-mode).
+const (
+	RefreshOff      = "off"      // rebuild no open PR; a workstation's default
+	RefreshConflict = "conflict" // rebuild those that no longer merge; CI's default
+	RefreshStale    = "stale"    // rebuild those whose base has moved
+	RefreshAlways   = "always"   // rebuild every one; --refresh alone
+)
+
 const (
 	ConfigSourceAuto   = "auto"   // a local source if one is named, else the bundle
 	ConfigSourceDir    = "dir"    // a local source only
@@ -110,8 +119,12 @@ type Settings struct {
 	GitHubUser   string
 	BranchPrefix string
 	PushTo       string // fork or upstream: where branches are pushed, unless a repo or the flag says
-	Repos        Repos
-	UserFile     string // path of the user file that was loaded; empty when none applied
+	// Refresh is refresh in the user file or GERO_REFRESH, else the context's
+	// default: RefreshOff on a workstation and RefreshConflict in CI. It is the
+	// default of a write command's --refresh, which cmd/ reads and which beats it.
+	Refresh  string
+	Repos    Repos
+	UserFile string // path of the user file that was loaded; empty when none applied
 	// Warnings are what was wrong with the user file and did not stop it loading,
 	// such as a key gero does not know, each naming the file and the line.
 	Warnings []string

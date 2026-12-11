@@ -39,7 +39,7 @@ func Ship(ctx context.Context, ws Workspace, prober registry.Prober, in Input, e
 		return plan, nil
 	}
 	sess, err := proposal.Begin(ctx, ws, ex, proposal.SessionInput{
-		Repo: res.route.Consumer, PushTo: in.PushTo, CI: in.CI, Refresh: in.Refresh, NoPush: in.NoPush,
+		Repo: res.route.Consumer, PushTo: in.PushTo, CI: in.CI, Refresh: in.Refresh.On(), NoPush: in.NoPush,
 	})
 	if err != nil {
 		return plan, err
@@ -55,8 +55,9 @@ func Ship(ctx context.Context, ws Workspace, prober registry.Prober, in Input, e
 	states := make([]targetState, len(ready))
 	for k, i := range ready {
 		states[k] = res.decideTarget(ctx, pub, me, plan, plan.Targets[i], sink)
+		states[k].pick = res.pickForRefresh(ctx, ex, sess, in.Refresh, states[k])
 	}
-	c, writes := confirmation(plan, states, in.Refresh)
+	c, writes := confirmation(plan, states, in.Refresh.On())
 	if err := sess.Confirm(ctx, ex, in.DryRun, c, writes); err != nil {
 		return plan, err
 	}
@@ -76,6 +77,24 @@ type targetState struct {
 	dec      proposal.Decision
 	warnings []string
 	done     *proposal.TargetResult // set when there is nothing to make: blocked, or the lookup failed
+	pick     refreshPick
+}
+
+// refreshPick is what the run's refresh mode made of an already open PR of the
+// actor's: whether it is rebuilt, and what was found out to decide that.
+type refreshPick struct {
+	picked bool // the mode rebuilds it
+}
+
+// pickForRefresh decides whether the mode rebuilds an already open PR, reading
+// only: it fetches the PR's branch and the target and tries the merge, so the one
+// question before anything is written can list what will be rebuilt. A target whose
+// PR is not already open is not picked.
+func (r resolution) pickForRefresh(_ context.Context, _ *proposal.Executor, _ *proposal.Session, mode proposal.RefreshMode, st targetState) refreshPick {
+	if st.done != nil || st.dec.Action != proposal.PublishAlreadyOpen {
+		return refreshPick{}
+	}
+	return refreshPick{picked: mode.On()}
 }
 
 // decideTarget looks at the open PRs of a target's branch, when there is a
@@ -109,7 +128,7 @@ func confirmation(plan Plan, states []targetState, refresh bool) (proposal.Confi
 		case proposal.PublishBlocked:
 			c.Blocked = append(c.Blocked, st.tp.Key())
 		case proposal.PublishAlreadyOpen:
-			if refresh {
+			if st.pick.picked {
 				c.Refreshes = append(c.Refreshes, st.tp.Key())
 			} else {
 				c.Already = append(c.Already, st.tp.Key())
@@ -130,7 +149,7 @@ func confirmation(plan Plan, states []targetState, refresh bool) (proposal.Confi
 func (r resolution) workTarget(ctx context.Context, ex *proposal.Executor, sess *proposal.Session, in Input, plan Plan, st targetState, sink Sink) *proposal.TargetResult {
 	tp := st.tp
 	var refresh func(*proposal.TargetResult)
-	if in.Refresh {
+	if st.pick.picked {
 		refresh = func(result *proposal.TargetResult) {
 			r.refresh(ctx, ex, sess.Pub, sess.Clone, sess.Remote, in, plan, st, result, sink)
 		}

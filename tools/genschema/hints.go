@@ -42,6 +42,7 @@ var (
 		{def: "fileConfig", key: "configSource", enum: []string{clicfg.ConfigSourceAuto, clicfg.ConfigSourceBundle, clicfg.ConfigSourceDir}},
 		{def: "fileConfig", key: "bundleChannel", enum: []string{clicfg.BundleChannelAuto, clicfg.BundleChannelStable, clicfg.BundleChannelPrerelease}},
 		{def: "fileConfig", key: "pushTo", enum: pushTo},
+		{def: "fileConfig", key: "refresh", enum: []string{clicfg.RefreshOff, clicfg.RefreshConflict, clicfg.RefreshStale, clicfg.RefreshAlways}},
 		{def: "fileRepoOverride", key: "pushTo", enum: pushTo},
 	}
 )
