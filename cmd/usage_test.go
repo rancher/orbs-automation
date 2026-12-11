@@ -44,6 +44,13 @@ Make a branch off the upstream branch of a release line
 Usage:
   gero repo branch [project] <line> <name> [flags]
 
+Examples:
+  # A branch off the v2.15 line of the project you are in
+  gero repo branch v2.15 fix-cve
+
+  # Of a named project, leaving your checkout where it is
+  gero repo branch scc-operator v0.8 fix-cve --no-switch
+
 Run 'gero repo branch --help' to see all flags and the full description.`, err.Error())
 	assert.Equal(t, "Error: "+err.Error()+"\n", stderr, "printed once, with nothing else")
 }
@@ -52,7 +59,7 @@ func TestUsageErrorBlockListsNoFlags(t *testing.T) {
 	_, _, err := runUsage(t, "repo", "branch", "feat-x")
 
 	requireUsageError(t, err)
-	assert.NotContains(t, err.Error(), "--no-switch")
+	assert.NotContains(t, err.Error(), "say how to switch to the new branch", "the help of --no-switch")
 	assert.NotContains(t, err.Error(), "Flags:")
 	assert.NotContains(t, err.Error(), "Global Flags")
 }

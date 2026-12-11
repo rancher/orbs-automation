@@ -26,6 +26,11 @@ makes gero cd <project> move you there; by hand it is
 
 The command fails when the project is not in the central config, or has no
 clone, or several equally good ones.`,
+		Example: `  # Print where a project is cloned
+  gero cd scc-operator
+
+  # Move there, without the gero function gero shell install adds
+  cd "$(gero cd scc-operator)"`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := os.Getwd()
