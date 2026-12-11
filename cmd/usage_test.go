@@ -1,0 +1,183 @@
+package cmd
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/spf13/cobra"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// runUsage runs args on a tree built now and returns stdout, stderr and the
+// error the tree returned.
+func runUsage(t *testing.T, args ...string) (stdout, stderr string, err error) {
+	t.Helper()
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	root := newRootCmd()
+	var out, errOut bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&errOut)
+	root.SetArgs(args)
+	err = root.Execute()
+	return out.String(), errOut.String(), err
+}
+
+func requireUsageError(t *testing.T, err error) {
+	t.Helper()
+	require.Error(t, err)
+	var ue *usageError
+	require.True(t, errors.As(err, &ue), "want a usageError, got %T: %v", err, err)
+	assert.Equal(t, 2, exitCode(err))
+}
+
+func TestUsageErrorOfAnArgumentShowsTheCompactBlock(t *testing.T) {
+	_, stderr, err := runUsage(t, "repo", "branch", "feat-x")
+
+	requireUsageError(t, err)
+	assert.Equal(t, `accepts between 2 and 3 arg(s), received 1
+
+Make a branch off the upstream branch of a release line
+
+Usage:
+  gero repo branch [project] <line> <name> [flags]
+
+Run 'gero repo branch --help' to see all flags and the full description.`, err.Error())
+	assert.Equal(t, "Error: "+err.Error()+"\n", stderr, "printed once, with nothing else")
+}
+
+func TestUsageErrorBlockListsNoFlags(t *testing.T) {
+	_, _, err := runUsage(t, "repo", "branch", "feat-x")
+
+	requireUsageError(t, err)
+	assert.NotContains(t, err.Error(), "--no-switch")
+	assert.NotContains(t, err.Error(), "Flags:")
+	assert.NotContains(t, err.Error(), "Global Flags")
+}
+
+func TestUsageErrorOfTooManyArguments(t *testing.T) {
+	_, _, err := runUsage(t, "repo", "status", "a", "b")
+
+	requireUsageError(t, err)
+	assert.Contains(t, err.Error(), "\n\nUsage:\n  gero repo status [name|owner/name] [flags]\n")
+}
+
+func TestUsageErrorOfAFlag(t *testing.T) {
+	for name, args := range map[string][]string{
+		"unknown flag":       {"repo", "status", "--bogus"},
+		"flag with no value": {"repo", "clone", "--into"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := runUsage(t, args...)
+
+			requireUsageError(t, err)
+			assert.Contains(t, err.Error(), "\n\nUsage:\n  gero repo "+args[1]+" ")
+			assert.Contains(t, err.Error(), "Run 'gero repo "+args[1]+" --help' to see all flags and the full description.")
+		})
+	}
+}
+
+func TestUsageErrorOfAWordUnderAParentIsNotTheHelpPage(t *testing.T) {
+	stdout, _, err := runUsage(t, "repo", "tga")
+
+	requireUsageError(t, err)
+	assert.Empty(t, stdout, "the help page is not printed")
+	msg := err.Error()
+	assert.Contains(t, msg, `unknown command "tga" for "gero repo"`)
+	assert.Contains(t, msg, "Did you mean this?\n\ttag\n")
+	assert.Contains(t, msg, "Inspect version and tag facts for a repository")
+	assert.Contains(t, msg, "\nAvailable Commands:\n")
+	assert.Contains(t, msg, "\n  tag ")
+	assert.Contains(t, msg, "Run 'gero repo --help' to see all flags and the full description.")
+}
+
+func TestUsageErrorOfAWordUnderTheRoot(t *testing.T) {
+	_, _, err := runUsage(t, "rpeo")
+
+	requireUsageError(t, err)
+	assert.Contains(t, err.Error(), `unknown command "rpeo" for "gero"`)
+	assert.Contains(t, err.Error(), "Did you mean this?\n\trepo\n")
+}
+
+func TestAParentAloneStillPrintsItsHelp(t *testing.T) {
+	for _, args := range [][]string{{"repo"}, {}} {
+		stdout, _, err := runUsage(t, args...)
+
+		require.NoError(t, err)
+		assert.Contains(t, stdout, "Usage:\n")
+		assert.Contains(t, stdout, "Use \"gero ")
+	}
+}
+
+func TestUsageErrorInTheRepl(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	var out, errOut bytes.Buffer
+	run := lineRunner(nil, bytes.NewReader(nil), &out, &errOut)
+
+	err := runLine(t, run, "repo", "branch", "feat-x")
+
+	requireUsageError(t, err)
+	assert.Contains(t, err.Error(), "Usage:\n  gero repo branch [project] <line> <name> [flags]")
+	assert.Empty(t, errOut.String(), "the REPL loop prints the error, once")
+}
+
+func TestExitCode(t *testing.T) {
+	usage := &usageError{err: errors.New("bad"), text: "bad"}
+
+	assert.Equal(t, 0, exitCode(nil))
+	assert.Equal(t, 1, exitCode(errors.New("runtime")))
+	assert.Equal(t, 2, exitCode(usage))
+	assert.Equal(t, 2, exitCode(fmt.Errorf("wrapped: %w", usage)))
+}
+
+// Every command of the tree is covered by the walk, so a new command needs
+// nothing of its own: its flag errors, what its Args refuses, and a stray word
+// given to a parent are all usage errors.
+func TestEveryCommandGivesUsageErrors(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	root := newRootCmd()
+	many := make([]string, 20)
+	for i := range many {
+		many[i] = "zzz-not-an-argument"
+	}
+	var walk func(*cobra.Command)
+	walk = func(c *cobra.Command) {
+		t.Run(c.CommandPath(), func(t *testing.T) {
+			var ue *usageError
+			flagErr := c.FlagErrorFunc()(c, errors.New("unknown flag: --zzz"))
+			assert.True(t, errors.As(flagErr, &ue), "flag error: %v", flagErr)
+			if c.Args != nil {
+				if err := c.Args(c, many); err != nil {
+					assert.True(t, errors.As(err, &ue), "args error: %v", err)
+				}
+			}
+			if c.HasAvailableSubCommands() {
+				require.NotNil(t, c.Args, "a parent refuses a word that is not a subcommand")
+				err := c.Args(c, []string{"zzz-not-a-command"})
+				assert.True(t, errors.As(err, &ue), "unknown subcommand: %v", err)
+			}
+		})
+		for _, sub := range c.Commands() {
+			walk(sub)
+		}
+	}
+	walk(root)
+}
+
+func TestCompactUsageOfACommandWithExamples(t *testing.T) {
+	c := &cobra.Command{Use: "thing <a>", Short: "Do a thing", Example: "  gero thing x", RunE: func(*cobra.Command, []string) error { return nil }}
+	root := &cobra.Command{Use: "gero"}
+	root.AddCommand(c)
+
+	assert.Equal(t, `Do a thing
+
+Usage:
+  gero thing <a> [flags]
+
+Examples:
+  gero thing x
+
+Run 'gero thing --help' to see all flags and the full description.`, compactUsage(c))
+}
