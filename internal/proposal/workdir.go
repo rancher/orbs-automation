@@ -59,7 +59,8 @@ type Git interface {
 	Push(ctx context.Context, dir, remote, branch string) error
 	MergeBase(ctx context.Context, dir, a, b string) (string, error)
 	CommitsSince(ctx context.Context, dir, base, tip string) ([]BranchCommit, error)
-	// Config is what git uses for key in the clone: user.email is the actor's.
+	// Config is what git uses for key in the clone: user.email is the actor's
+	// on a workstation, when no ActorEmail is given.
 	Config(ctx context.Context, dir, key string) (string, error)
 	// ChangeFingerprint identifies the change tip makes to base, apart from where
 	// it sits, so two branches can be compared by what they do.

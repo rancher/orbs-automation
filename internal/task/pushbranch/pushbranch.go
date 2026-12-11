@@ -65,7 +65,8 @@ type Git interface {
 	BranchCommit(ctx context.Context, dir, branch string) (commit string, found bool, err error)
 	MergeBase(ctx context.Context, dir, a, b string) (string, error)
 	CommitsSince(ctx context.Context, dir, base, tip string) ([]authorship.Commit, error)
-	// Config is what git uses for key in the clone: user.email is the actor's.
+	// Config is what git uses for key in the clone: user.email is the actor's
+	// on a workstation, when no ActorEmail is given.
 	Config(ctx context.Context, dir, key string) (string, error)
 	Push(ctx context.Context, dir, remote, branch string) error
 	// PushReplacing pushes over a branch that is at expected on the remote.
@@ -110,9 +111,11 @@ func Run(ctx context.Context, g Git, in Input) (Output, error) {
 	if err != nil {
 		return plain()
 	}
-	email, err := g.Config(ctx, in.Dir, "user.email")
-	if err != nil {
-		return plain()
+	email := in.ActorEmail
+	if email == "" {
+		if email, err = g.Config(ctx, in.Dir, "user.email"); err != nil {
+			return plain()
+		}
 	}
 	if ours, why := authorship.AreOurs(facts, email); !ours {
 		return Output{}, fmt.Errorf("%s on %s: %w: %s", in.Branch, in.Remote, ErrNotOurs, why)
