@@ -92,6 +92,29 @@ Short letters go in three tiers, and an earlier tier wins a letter:
 
 A flag that is a negation (`--no-push`), is set once and then lives in the environment or the user file (the config and bundle flags, `--clone-root`), or has no obvious letter stays long. `-h` is `--help`, and `--version` takes no shorthand because `-v` is `--verbose`. A test walks the command tree and holds each flag to one letter (`cmd/flags_test.go`), so a new flag with a letter, or a new letter for an old flag, is a change to that table.
 
+### Usage errors
+
+A command used wrong (a missing or extra argument, an unknown flag or a flag without its value, an unknown subcommand) says what is wrong and how it is used, without sending the user to `--help` first. The error is followed by a compact block: the command's `Short`, its usage line, its `Examples` when it has some, and a hint to run `--help` for all flags and the full description. A parent command adds its subcommands, each with its `Short`, after `Did you mean …` when a name is close. The block lists no flags and no `Long` text, which is what `--help` is for. It is plain text on stderr.
+
+```
+$ gero repo branch feat-x
+Error: missing <name> (got 1 argument, needs 2 or 3)
+
+Make a branch off the upstream branch of a release line
+
+Usage:
+  gero repo branch [project] <line> <name> [flags]
+
+Examples:
+  gero repo branch v2.15 fix-cve
+
+Run 'gero repo branch --help' to see all flags and the full description.
+```
+
+The argument error names the arguments from the command's `Use` line: `<x>` is required, `[x]` optional, and a trailing `...` repeats. Missing arguments are named from the end, since an optional leading `[project]` is the one that defaults to the working directory. A `Use` line that does not read that way keeps cobra's own wording.
+
+It is wired once, when the tree is built: every command's `Args` and the root's flag error function wrap their error in one usage error type, and a parent command with no action of its own refuses a word that is not one of its subcommands, so a typo there is an error and not the help page. A new command gets all of it without declaring anything. The whole message is the error's text, so `gero repl` prints it the same way, and the error type is what maps a usage error to exit 2. A command with an action should have `Examples` when it takes a required argument.
+
 ## 3. Execution-context gating
 
 A command declares its context with a cobra annotation, for example `gero/context: ci-only`. Each CI-only command also joins the cobra help group `ci` ("CI-Only Commands:", defined in `cmd/groups`), so `gero --help` lists them apart from the human-run noun-verb commands. One shared `PersistentPreRunE` enforces it: CI-only commands require the CI context (`GITHUB_ACTIONS=true`, `CI=true` or `GERO_CONTEXT=ci`, so one can be run locally to debug) and a token, and otherwise fail fast with a clear error. The annotation also drives a marker in `--help`, so gating is declared once per command and never reimplemented inside `RunE`.
@@ -112,7 +135,8 @@ One helper maps errors to codes so commands return errors and never call `os.Exi
 ## Not built yet
 
 * `gero workflows sync`, `gero workflows verify` and `gero ci:reconcile` are stubs that return `errs.NotImplemented`. `gero dashboard` is not registered. The remaining steps of `ship` are [use cases](TASK_COMMANDS.md#use-cases-not-yet-commands) without command names, and get one only if someone asks.
-* The exit-code helper. Until it exists, a usage or validation error exits 1, not 2.
+* Exit 2 for a validation error (invalid config) and 3 for drift: the exit-code helper maps the usage error type to 2, and other errors to 1 until they carry a type of their own.
+* Styled usage errors (the error and hint roles of `internal/ui/style`), help without pflag's `[=true|false]` on boolean flags, and `Examples` on the commands whose arguments are all optional.
 * `--json` for `config validate`, and `--output env` for `auth status`.
 
 ## Open questions
