@@ -38,6 +38,8 @@
 
 The checkout action clones the producer and each consumer as siblings under `$GITHUB_WORKSPACE`, so one `repos.search` entry finds them all. The scan lists the directories inside each search directory, to a depth limit, and matches a clone to a project by its remote URL, never by its directory name. The working directory is not a clone, so the project is always named.
 
+A checkout of the consumer with the default `fetch-depth: 1` works: a refresh deepens the clone as far as it needs ([PUSH_TO_REPO](PUSH_TO_REPO.md#the-refresh-mode)). Some history in the checkout, such as `fetch-depth: 50`, saves those fetches for a PR that is only a few commits behind its base.
+
 ```yaml
 - uses: actions/checkout@<sha>
   with:
