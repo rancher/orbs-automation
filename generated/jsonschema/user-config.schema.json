@@ -61,6 +61,15 @@
             "upstream"
           ]
         },
+        "refresh": {
+          "type": "string",
+          "enum": [
+            "off",
+            "conflict",
+            "stale",
+            "always"
+          ]
+        },
         "signCommits": {
           "type": "boolean"
         },

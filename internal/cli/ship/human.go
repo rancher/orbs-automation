@@ -498,11 +498,11 @@ func (h *humanSink) done(e domain.Event) {
 	case proposal.ResultAlreadyOpen:
 		behind := ""
 		if r.BehindBy > 0 {
-			hint := "; --refresh to rebuild"
-			if h.header.Refresh {
-				hint = "" // it was given, so the result says what came of it
+			conflicts := ""
+			if r.Conflicts {
+				conflicts = ", conflicts"
 			}
-			behind = fmt.Sprintf(" (behind %s by %d%s)", e.Branch, r.BehindBy, hint)
+			behind = fmt.Sprintf(" (behind %s by %d%s%s)", e.Branch, r.BehindBy, conflicts, refreshHint(h.header.Refresh, r))
 		}
 		note := ""
 		if r.Note != "" {
@@ -514,6 +514,19 @@ func (h *humanSink) done(e domain.Event) {
 	default:
 		h.out.Line(fmt.Sprintf("  %s: %s", name(e), h.status(string(r.Status))))
 	}
+}
+
+// refreshHint is what to say after an already open PR that is behind: the mode
+// that would rebuild it, when the run's mode did not pick it, or nothing when the
+// mode looked at it and the result says what came of that.
+func refreshHint(mode proposal.RefreshMode, r *proposal.TargetResult) string {
+	switch {
+	case mode == proposal.RefreshOff:
+		return "; --refresh to rebuild"
+	case mode == proposal.RefreshConflict && !r.Conflicts:
+		return "; --refresh=" + proposal.RefreshStale.String() + " to rebuild"
+	}
+	return ""
 }
 
 // summary is the end of the report: what was done for each branch and where it

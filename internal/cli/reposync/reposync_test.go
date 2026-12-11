@@ -3,6 +3,7 @@ package reposync
 import (
 	"testing"
 
+	"github.com/rancher/orbs-automation/internal/gero/clicfg"
 	"github.com/rancher/orbs-automation/internal/proposal"
 	domain "github.com/rancher/orbs-automation/internal/reposync"
 	"github.com/rancher/orbs-automation/internal/ui/style"
@@ -69,4 +70,35 @@ func TestASyncFailsOnlyWhenABranchOrARowDid(t *testing.T) {
 	p = syncPlan()
 	p.Branches[0].Rows[0].Status = domain.StatusFailed
 	require.ErrorIs(t, syncFailed(p), ErrFailed, "a branch that could not be read")
+}
+
+func TestInputFromTakesTheRefreshModeOfTheSettingsWhenTheFlagIsNotGiven(t *testing.T) {
+	got, err := inputFrom(clicfg.Settings{Refresh: clicfg.RefreshConflict}, Options{})
+	require.NoError(t, err)
+	assert.Equal(t, proposal.RefreshConflict, got.Refresh)
+}
+
+func TestInputFromTheRefreshFlagBeatsTheSettings(t *testing.T) {
+	got, err := inputFrom(clicfg.Settings{Refresh: clicfg.RefreshConflict}, Options{Refresh: clicfg.RefreshOff})
+	require.NoError(t, err)
+	assert.Equal(t, proposal.RefreshOff, got.Refresh)
+}
+
+func TestInputFromARefreshFlagThatIsNotAModeIsAnError(t *testing.T) {
+	_, err := inputFrom(clicfg.Settings{}, Options{Refresh: "sometimes"})
+	require.ErrorContains(t, err, "--refresh")
+}
+
+func TestRenderSyncTextSaysHowFarAnOpenPRIsBehindAndWhatTheRefreshMadeOfIt(t *testing.T) {
+	p := syncPlan()
+	p.Branches[1].Result = &proposal.TargetResult{
+		Status: proposal.ResultAlreadyOpen, Branch: "bot/sync-1a2b3c4d-v7.x", BehindBy: 2, Conflicts: true,
+		PR:   &proposal.PRRef{Number: 12, URL: "https://github.com/rancher/prometheus-federator/pull/12"},
+		Note: "not refreshed: commit abc1234 is by someone@example.com",
+	}
+
+	out := renderSyncText(p, false, style.Plain())
+
+	assert.Contains(t, out, "already open #12 https://github.com/rancher/prometheus-federator/pull/12 (behind release/v7.x by 2, conflicts)")
+	assert.Contains(t, out, "not refreshed: commit abc1234 is by someone@example.com")
 }

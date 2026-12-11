@@ -420,6 +420,26 @@ func ChangeFingerprint(ctx context.Context, dir, base, tip string) (string, erro
 	return hex.EncodeToString(sum[:]), nil
 }
 
+// MergeConflicts reports whether merging tip into base would conflict, by a
+// trial merge that touches no working tree, index or ref (git merge-tree).
+// The merged tree it writes is an object nobody refers to, which git collects in
+// time.
+func MergeConflicts(ctx context.Context, dir, base, tip string) (bool, error) {
+	// merge-tree exits 1 for a commit it cannot read as it does for a conflict, so
+	// both are read first.
+	if _, err := inDir(ctx, dir, "rev-parse", "--quiet", base+"^{commit}", tip+"^{commit}"); err != nil {
+		return false, err
+	}
+	_, err := inDir(ctx, dir, "merge-tree", "--write-tree", "--no-messages", base, tip)
+	switch {
+	case err == nil:
+		return false, nil
+	case exitCode(err) == 1:
+		return true, nil
+	}
+	return false, err
+}
+
 // ConfigIn returns what git would use for key in the clone in dir, or "" when it
 // is not set: the clone's own settings, then the user's and the system's. It is
 // how to know the identity a commit made there would have.

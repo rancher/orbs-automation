@@ -66,15 +66,18 @@ when you have one) and opens the PR, and closes your own older PRs for the same
 bump, with a comment. PRs by anyone else are never touched. --yes goes on
 without asking, and is needed where there is no terminal.
 
-When your own PR for this release is already open, nothing is rebuilt, and the
-report says whether it is behind its base. --refresh rebuilds it on a scratch
-branch from the current head of the target and compares the change with the
-branch that is there: if they are the same nothing is pushed, and if they differ
-the branch is replaced (a force push that is only allowed while the remote branch
-is still where it was seen), the PR's title and body are refreshed, and the
-refresh is recorded in one comment that gero keeps on the PR. It only touches a
-branch that is yours to change: in the repository you push to, under the name this
-run would use, with every commit made by gero as you.
+When your own PR for this release is already open, the report says whether it
+is behind its base, and --refresh says which such PRs are rebuilt: off (none),
+conflict (those that no longer merge into their base), stale (those whose base
+has moved) or always (every one); --refresh alone is always. The default is the
+refresh setting, else off here and conflict in CI. A PR that is picked is rebuilt
+on a scratch branch from the current head of the target and compared with the
+branch that is there: if they are the same and it is not behind nothing is
+pushed, and otherwise the branch is replaced (a force push that is only allowed
+while the remote branch is still where it was seen), the PR's title and body are
+refreshed, and the refresh is recorded in one comment that gero keeps on the PR.
+It only touches a branch that is yours to change: in the repository you push to,
+under the name this run would use, with every commit made by gero as you.
 
 --no-push stops after the commits and keeps the branches in your clone for
 review, without contacting GitHub. --dry-run does everything but write: it uses a

@@ -18,7 +18,8 @@
 ## Rules that do not change in CI
 
 * **One PR per bump, whoever opens it.** The hidden marker identifies a bump, so a run from CI supersedes the bot's own older PRs for it and never touches anyone else's, and it finds a PR an engineer opened as theirs. Ownership is the author login, which is the bot's.
-* **`--refresh` replaces only what is ours.** In CI "ours" means every commit on the branch has the `Automation: gero ship` trailer and the bot's author email. A branch with a commit by a person is never replaced.
+* **A refresh replaces only what is ours.** In CI "ours" means every commit on the branch has the `Automation: gero ship` trailer and the bot's author email. A branch with a commit by a person is never replaced.
+* **The refresh mode is `conflict` unless something says otherwise.** A workflow passes no flag for it, and each run rebuilds the bot's open PRs whose branch no longer merges into its base, and leaves those that only fell behind for a reviewer to update or merge ([PUSH_TO_REPO](PUSH_TO_REPO.md#the-refresh-mode)). `--refresh=<mode>` or `GERO_REFRESH` in the workflow chooses another, and so does a `refresh` key in the user file a job seeds, which is read in CI only because `GERO_CONFIG` names it.
 * **`gero/hold` is read before any work** on a PR, as [METADATA](METADATA.md#control-labels) says, and a held PR gets a note in the report and no new work.
 * **A per-target result, partial failure tolerated,** and the same exit codes as `gero ship`.
 * **A rejected push fails the run.** The branch name is deterministic and a push replaces only a branch it saw, so when the branch moved since, the push is rejected, the run reports it and exits non-zero, and nothing is retried.

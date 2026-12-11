@@ -31,6 +31,9 @@ type Input struct {
 	NoPush              bool   // stop after the commit, leaving the branch in the clone
 	PushTo              string // fork or upstream, or empty to let the settings decide
 	CI                  bool   // the actor is the bot
+	// Refresh says which already open PRs of the actor's are rebuilt, each replaced when
+	// it differs from what a fresh build would make or is behind.
+	Refresh proposal.RefreshMode
 }
 
 // Plan is what a sync of a project would do, and what a run did: a branch of the
@@ -472,20 +475,22 @@ func runSync(ctx context.Context, ws Workspace, in Input, ex *proposal.Executor,
 	if len(ready) == 0 {
 		return nil
 	}
-	sess, err := proposal.Begin(ctx, ws, ex, proposal.SessionInput{Repo: holder, PushTo: in.PushTo, CI: in.CI, NoPush: in.NoPush})
+	sess, err := proposal.Begin(ctx, ws, ex, proposal.SessionInput{Repo: holder, PushTo: in.PushTo, CI: in.CI, Refresh: in.Refresh.On(), NoPush: in.NoPush})
 	if err != nil {
 		return err
 	}
 	plan.Clone, plan.Remote, plan.Push, plan.Actor = sess.Clone, sess.Remote, sess.Push, sess.Actor
 	decided := make([]proposal.Decided, len(ready))
+	picks := make([]proposal.RefreshPick, len(ready))
 	for k, i := range ready {
 		b := plan.Branches[i]
 		decided[k] = proposal.Decide(ctx, sess.Pub, sess.Me, proposal.DecideInput{
 			Repo: holder.Slug(), Subject: b.subject(), Marker: b.marker(holder.Slug()), Compare: sameFingerprint,
 			Branches: refs.Branches, Noun: "sync",
 		}, nil)
+		picks[k] = proposal.PickRefresh(ctx, ex, sess, holder.Slug(), in.Refresh, decided[k], b.subject())
 	}
-	c, writes := syncConfirmation(holder.Slug(), plan, ready, decided)
+	c, writes := syncConfirmation(holder.Slug(), plan, ready, decided, picks, in.Refresh.On())
 	if err := sess.Confirm(ctx, ex, in.DryRun, c, writes); err != nil {
 		return err
 	}
@@ -493,7 +498,7 @@ func runSync(ctx context.Context, ws Workspace, in Input, ex *proposal.Executor,
 		b := plan.Branches[i]
 		plan.Branches[i].Result = proposal.Enact(ctx, ex, proposal.EnactInput{
 			Repo: holder.Slug(), Session: sess, Subject: b.subject(), Marker: b.marker(holder.Slug()), Decided: decided[k],
-			DryRun: in.DryRun, CI: in.CI,
+			DryRun: in.DryRun, CI: in.CI, Refresh: picks[k],
 			Apply: func(w *proposal.Work, onCommit func(proposal.CommitInfo)) (proposal.ApplyResult, error) {
 				vars := map[string]string{"holdings": holdingsOf(b), "line": b.line()}
 				return proposal.Apply{
@@ -517,8 +522,10 @@ func sameFingerprint(found, mine string) (int, bool) {
 	return -1, true
 }
 
-// syncConfirmation is what the run is about to do, and whether that writes anything.
-func syncConfirmation(holder string, plan *Plan, ready []int, decided []proposal.Decided) (proposal.Confirmation, bool) {
+// syncConfirmation is what the run is about to do, and whether that writes anything:
+// a PR to open, one to rebuild that the refresh mode picked, or an older one to close.
+// A run whose mode is on may replace a branch an earlier attempt left.
+func syncConfirmation(holder string, plan *Plan, ready []int, decided []proposal.Decided, picks []proposal.RefreshPick, refresh bool) (proposal.Confirmation, bool) {
 	c := proposal.Confirmation{Consumer: holder, Release: "a sync"}
 	if plan.Push != nil {
 		c.Push = *plan.Push
@@ -531,6 +538,8 @@ func syncConfirmation(holder string, plan *Plan, ready []int, decided []proposal
 		}
 		switch {
 		case st.Done != nil:
+		case st.Decision.Action == proposal.PublishAlreadyOpen && picks[k].Picked:
+			c.Refreshes = append(c.Refreshes, label)
 		case st.Decision.Action == proposal.PublishAlreadyOpen:
 			c.Already = append(c.Already, label)
 		default:
@@ -538,7 +547,8 @@ func syncConfirmation(holder string, plan *Plan, ready []int, decided []proposal
 		}
 		c.Closes = append(c.Closes, proposal.Refs(st.Decision.Supersede)...)
 	}
-	return c, len(c.Opens) > 0 || len(c.Closes) > 0
+	c.MayReplace = refresh && len(c.Opens) > 0
+	return c, len(c.Opens) > 0 || len(c.Closes) > 0 || len(c.Refreshes) > 0
 }
 
 // holdingsOf is the names of the holdings a branch writes, joined.

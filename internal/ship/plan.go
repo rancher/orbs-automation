@@ -72,9 +72,9 @@ type Input struct {
 	DryRun bool
 	// PushTo is --push-to: fork or upstream, or "" to let the settings decide.
 	PushTo string
-	// Refresh rebuilds an already open PR of the actor's whose branch differs from
-	// what a fresh build would make, and replaces its branch.
-	Refresh bool
+	// Refresh says which already open PRs of the actor's are rebuilt, each replaced
+	// when it differs from what a fresh build would make or is behind.
+	Refresh proposal.RefreshMode
 	// CI says the actor is the bot, in CI: it always pushes to the upstream and
 	// the bot's labels are added.
 	CI bool
@@ -182,14 +182,15 @@ type Plan struct {
 	Consumer string    `json:"consumer"` // the repository slug
 	Holdings []string  `json:"holdings"` // the holdings of the producer in the consumer that are written, by name
 	DryRun   bool      `json:"dryRun"`   // the run was a dry run: no branch or PR is created
-	// Refresh says --refresh was given, so the report does not suggest it.
-	Refresh  bool            `json:"refresh,omitempty"`
-	NoPush   bool            `json:"noPush"` // the run stops after the commit, with the branch left in the clone; never set with DryRun
-	Status   Status          `json:"status"` // blocked if any target is blocked or failed or the release has a blocker, else ready if any target needs a PR
-	Targets  []TargetPlan    `json:"targets"`
-	Blockers []string        `json:"blockers,omitempty"` // in the way of the whole release
-	Images   []ReleaseImages `json:"images,omitempty"`   // one check for each release that some target needs a PR for
-	Warnings []string        `json:"warnings,omitempty"`
+	// Refresh is the run's refresh mode, so the report suggests only a mode that
+	// would pick more than it did.
+	Refresh  proposal.RefreshMode `json:"refresh,omitempty"`
+	NoPush   bool                 `json:"noPush"` // the run stops after the commit, with the branch left in the clone; never set with DryRun
+	Status   Status               `json:"status"` // blocked if any target is blocked or failed or the release has a blocker, else ready if any target needs a PR
+	Targets  []TargetPlan         `json:"targets"`
+	Blockers []string             `json:"blockers,omitempty"` // in the way of the whole release
+	Images   []ReleaseImages      `json:"images,omitempty"`   // one check for each release that some target needs a PR for
+	Warnings []string             `json:"warnings,omitempty"`
 	// Companions are the releases that go with the release, because its Artifact
 	// pins theirs, each once, in the order the targets need them.
 	Companions []Companion `json:"companions,omitempty"`

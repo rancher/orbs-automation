@@ -64,6 +64,8 @@ type Git interface {
 	// ChangeFingerprint identifies the change tip makes to base, apart from where
 	// it sits, so two branches can be compared by what they do.
 	ChangeFingerprint(ctx context.Context, dir, base, tip string) (string, error)
+	// MergeConflicts reports whether merging tip into base would conflict.
+	MergeConflicts(ctx context.Context, dir, base, tip string) (bool, error)
 	// ForceBranch points a branch at a commit, creating or moving it.
 	ForceBranch(ctx context.Context, dir, name, commit string) error
 	// PushReplacing pushes over a branch that is at expected on the remote.
@@ -156,6 +158,10 @@ func (GitCLI) CommitsSince(ctx context.Context, dir, base, tip string) ([]Branch
 
 func (GitCLI) ChangeFingerprint(ctx context.Context, dir, base, tip string) (string, error) {
 	return gitcli.ChangeFingerprint(ctx, dir, base, tip)
+}
+
+func (GitCLI) MergeConflicts(ctx context.Context, dir, base, tip string) (bool, error) {
+	return gitcli.MergeConflicts(ctx, dir, base, tip)
 }
 
 func (GitCLI) ForceBranch(ctx context.Context, dir, name, commit string) error {

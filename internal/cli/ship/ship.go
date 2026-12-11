@@ -49,9 +49,10 @@ type Options struct {
 	NoPush bool
 	// PushTo is --push-to: fork or upstream, to override the settings.
 	PushTo string
-	// Refresh is --refresh: rebuild an open PR of yours and replace its branch if
-	// it differs.
-	Refresh bool
+	// Refresh is --refresh: off, conflict, stale or always, the open PRs of yours to
+	// rebuild, each replaced if it differs or is behind. Empty when the flag was not
+	// given, which leaves it to the settings.
+	Refresh string
 	// Yes is --yes: go on without asking. Interactive says In is a terminal that
 	// the question can be asked on; without it and without Yes a run that writes
 	// is an error.
@@ -97,7 +98,11 @@ func Run(ctx context.Context, w io.Writer, log *slog.Logger, s clicfg.Settings, 
 		return err
 	}
 	defer cleanup()
-	return runToStyled(ctx, w, log, proposer.Workspace{Workspace: workspace.Open(s, cwd)}, probers(), ex, s.Output, inputFrom(s, opts), opts.Preview, style.New(s.Terminal))
+	in, err := inputFrom(s, opts)
+	if err != nil {
+		return err
+	}
+	return runToStyled(ctx, w, log, proposer.Workspace{Workspace: workspace.Open(s, cwd)}, probers(), ex, s.Output, in, opts.Preview, style.New(s.Terminal))
 }
 
 // probers is what a run looks things up with: the registries for images, the proxy
@@ -112,13 +117,18 @@ func probers() registry.Probers {
 }
 
 // inputFrom is what the user asked for, from the flags and the settings. The
-// actor is the bot when the process runs in CI.
-func inputFrom(s clicfg.Settings, opts Options) domain.Input {
+// actor is the bot when the process runs in CI. The refresh mode is the flag's,
+// else the settings'; one that is not a mode is an error.
+func inputFrom(s clicfg.Settings, opts Options) (domain.Input, error) {
+	refresh, err := proposer.RefreshMode(s, opts.Refresh)
+	if err != nil {
+		return domain.Input{}, err
+	}
 	return domain.Input{
 		Project: opts.Project, Arg: opts.Arg, To: opts.To, Lines: opts.Lines, Prerelease: opts.Prerelease,
 		BranchPrefix: s.BranchPrefix, AllowDowngrade: opts.AllowDowngrade, DryRun: s.DryRun, NoPush: opts.NoPush,
-		PushTo: opts.PushTo, CI: s.CI, Refresh: opts.Refresh, Team: s.Team,
-	}
+		PushTo: opts.PushTo, CI: s.CI, Refresh: refresh, Team: s.Team,
+	}, nil
 }
 
 func checkFormat(format string) error {

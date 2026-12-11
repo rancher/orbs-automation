@@ -429,27 +429,33 @@ func TestShipAnEarlierAttemptsBranchOnTheRemoteStopsAPlainRunWithAWayForward(t *
 	assert.False(t, lg.Has("create"), "no PR was opened for a branch that was not pushed")
 }
 
+// Any mode but off clears a branch of ours that has no PR: there is no PR to
+// compare it with, so the mode does not pick among such branches.
 func TestShipRefreshReplacesAnEarlierAttemptsBranchAndOpensThePR(t *testing.T) {
-	ws, _, ex, _, lg := publishing(t)
-	theirs := earlierAttempt(t, ws, "Dev <dev@example.com>", true)
-	in := realRun()
-	in.Refresh = true
+	for _, mode := range []proposal.RefreshMode{proposal.RefreshConflict, proposal.RefreshStale, proposal.RefreshAlways} {
+		t.Run(mode.String(), func(t *testing.T) {
+			ws, _, ex, _, lg := publishing(t)
+			theirs := earlierAttempt(t, ws, "Dev <dev@example.com>", true)
+			in := realRun()
+			in.Refresh = mode
 
-	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+			plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
 
-	require.NoError(t, err)
-	res := onlyResult(t, plan)
-	assert.Equal(t, proposal.ResultOpened, res.Status)
-	assert.NotEqual(t, theirs, runGit(t, ws.up, "rev-parse", botV215))
-	assert.Equal(t, res.Tip(), runGit(t, ws.up, "rev-parse", botV215), "the branch is the one this run built")
-	assert.True(t, lg.Has("create"))
+			require.NoError(t, err)
+			res := onlyResult(t, plan)
+			assert.Equal(t, proposal.ResultOpened, res.Status)
+			assert.NotEqual(t, theirs, runGit(t, ws.up, "rev-parse", botV215))
+			assert.Equal(t, res.Tip(), runGit(t, ws.up, "rev-parse", botV215), "the branch is the one this run built")
+			assert.True(t, lg.Has("create"))
+		})
+	}
 }
 
 func TestShipWillNotReplaceABranchWithCommitsThatAreNotOurs(t *testing.T) {
 	ws, _, ex, _, lg := publishing(t)
 	theirs := earlierAttempt(t, ws, "Someone <someone@example.com>", true)
 	in := realRun()
-	in.Refresh = true
+	in.Refresh = proposal.RefreshAlways
 
 	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
 

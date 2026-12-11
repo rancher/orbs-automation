@@ -192,3 +192,44 @@ func TestForceBranchRefusesTheCheckedOutBranch(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, before, run(t, dir, "rev-parse", "main"))
 }
+
+func TestMergeConflictsIsFalseForABranchThatStillMergesCleanly(t *testing.T) {
+	dir := clone(t, upstream(t))
+	tip := branchOff(t, dir, "bot/x", "new")
+	run(t, dir, "checkout", "--quiet", "main")
+	write(t, dir, "other.txt", "main moved on\n") // behind, but in another file
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "--quiet", "-m", "main moved")
+	before := run(t, dir, "rev-parse", "main")
+
+	got, err := MergeConflicts(ctx, dir, "main", tip)
+
+	require.NoError(t, err)
+	assert.False(t, got)
+	assert.Equal(t, before, run(t, dir, "rev-parse", "main"), "a trial merge moves no ref")
+	assert.Empty(t, run(t, dir, "status", "--porcelain"), "and touches no file")
+}
+
+func TestMergeConflictsIsTrueWhenTheBaseChangedTheSameLines(t *testing.T) {
+	dir := clone(t, upstream(t))
+	tip := branchOff(t, dir, "bot/x", "new")
+	run(t, dir, "checkout", "--quiet", "main")
+	write(t, dir, "build.yaml", "image: someone-elses\n")
+	run(t, dir, "commit", "--quiet", "-am", "main changed the same line")
+	before := run(t, dir, "rev-parse", "main")
+
+	got, err := MergeConflicts(ctx, dir, "main", tip)
+
+	require.NoError(t, err)
+	assert.True(t, got)
+	assert.Equal(t, before, run(t, dir, "rev-parse", "main"), "a trial merge moves no ref")
+	assert.Empty(t, run(t, dir, "status", "--porcelain"), "and touches no file")
+}
+
+func TestMergeConflictsOfACommitThatIsNotThereIsAnError(t *testing.T) {
+	dir := clone(t, upstream(t))
+
+	_, err := MergeConflicts(ctx, dir, "main", "0123456789abcdef0123456789abcdef01234567")
+
+	require.Error(t, err)
+}
