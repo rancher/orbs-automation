@@ -155,6 +155,11 @@ behind.
 
 Name a Project (its config name or its owner/name slug) before the line, else
 the repository you are in is used.`,
+		Example: `  # A branch off the v2.15 line of the project you are in
+  gero repo branch v2.15 fix-cve
+
+  # Of a named project, leaving your checkout where it is
+  gero repo branch scc-operator v0.8 fix-cve --no-switch`,
 		Args: cobra.RangeArgs(2, 3),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := os.Getwd()
@@ -256,6 +261,14 @@ is built, so a fix is a rebuild of the same code under a new version). The versi
 is chosen as above, or named, and must still be newer than the line's newest tag:
 a tag is never moved. Without --retag a commit that has the newest tag gets no
 new one.`,
+		Example: `  # The next prerelease of the v2.15 line, chosen for you
+  gero repo tag v2.15
+
+  # Promote the newest prerelease of the line
+  gero repo tag v2.15 --stable
+
+  # A tag you name, on a named project, pushed after asking
+  gero repo tag scc-operator v0.8 v0.8.4-rc.1 --push`,
 		Args: cobra.RangeArgs(1, 3),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := os.Getwd()
@@ -306,6 +319,11 @@ repository you are in) before the tag; with only a tag, the repository you
 are in is used. The registries are read
 anonymously. The report is printed before the command exits 1 when an image
 is not found or a registry could not be reached.`,
+		Example: `  # The images of a release of the project you are in
+  gero repo images exist v0.8.4
+
+  # Of a named project
+  gero repo images exist scc-operator v0.8.4-rc.1`,
 		Args: cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := os.Getwd()
@@ -481,6 +499,11 @@ when the clone is dirty); it asks once before it pushes the branches and opens t
 PRs, and --yes goes on without asking. Running it again is safe: your open PR for
 the same commits is found, and one for other commits is closed once the new one is
 open. --no-push stops after the commits and --dry-run does everything but write.`,
+		Example: `  # Carry PR #123 down to the v2.14 line
+  gero repo backport v2.14 123
+
+  # Two PRs together, to two lines, of a named project
+  gero repo backport scc-operator v0.8,v0.7 12,15`,
 		Args: cobra.RangeArgs(2, 3),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			parsed, err := clibackport.ParseArgs(args)

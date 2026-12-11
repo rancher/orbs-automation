@@ -73,12 +73,12 @@ func TestRepoBranchWiring(t *testing.T) {
 		_, _, err := execRoot(t, "repo", "branch", "v2.15")
 
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "2 and 3")
+		assert.Contains(t, err.Error(), "missing <name> (got 1 argument, needs 2 or 3)")
 
 		_, _, err = execRoot(t, "repo", "branch", "a", "b", "c", "d")
 
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "2 and 3")
+		assert.Contains(t, err.Error(), "too many arguments (got 4): takes at most [project] <line> <name>")
 	})
 
 	t.Run("outside any project it is the project that is missing, and nothing is printed", func(t *testing.T) {
@@ -172,7 +172,8 @@ func TestRepoListWiring(t *testing.T) {
 		_, _, err := execRoot(t, "repo", "list", "alpha")
 
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), `for "gero repo list"`, "the command is there, and refuses the argument")
+		assert.Contains(t, err.Error(), "too many arguments (got 1): takes none", "the command is there, and refuses the argument")
+		assert.Contains(t, err.Error(), "Usage:\n  gero repo list")
 	})
 
 	t.Run("without any config it says where config is looked for", func(t *testing.T) {

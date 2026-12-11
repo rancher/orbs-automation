@@ -52,12 +52,13 @@ without manual intervention, with gh-style commands: gero <category> <action>.`,
 	} {
 		add(root)
 	}
+	wrapUsageErrors(root)
 	return root
 }
 
 // Execute runs the root command. It is called once by main.main.
 func Execute() {
-	if err := rootCmd.Execute(); err != nil {
-		os.Exit(1)
+	if code := exitCode(rootCmd.Execute()); code != 0 {
+		os.Exit(code)
 	}
 }

@@ -30,6 +30,8 @@ gero shell install adds a line to your profile that runs this, so a newer gero
 changes the script without the profile being edited again. To do it by hand:
 
   eval "$(gero shell init zsh)"`,
+		Example: `  # Load the completion and the cd function into zsh
+  eval "$(gero shell init zsh)"`,
 		Args:      cobra.ExactArgs(1),
 		ValidArgs: []string{"bash", "zsh", "fish", "powershell"},
 		RunE: func(cmd *cobra.Command, args []string) error {
