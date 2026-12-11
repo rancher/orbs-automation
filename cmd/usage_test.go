@@ -37,7 +37,7 @@ func TestUsageErrorOfAnArgumentShowsTheCompactBlock(t *testing.T) {
 	_, stderr, err := runUsage(t, "repo", "branch", "feat-x")
 
 	requireUsageError(t, err)
-	assert.Equal(t, `accepts between 2 and 3 arg(s), received 1
+	assert.Equal(t, `missing <name> (got 1 argument, needs 2 or 3)
 
 Make a branch off the upstream branch of a release line
 
@@ -184,4 +184,36 @@ Examples:
   gero thing x
 
 Run 'gero thing --help' to see all flags and the full description.`, compactUsage(c))
+}
+
+func TestNameArguments(t *testing.T) {
+	cobraErr := errors.New("cobra's own words")
+	for _, tc := range []struct {
+		use  string
+		args int
+		want string
+	}{
+		{"branch [project] <line> <name>", 1, "missing <name> (got 1 argument, needs 2 or 3)"},
+		{"branch [project] <line> <name>", 0, "missing <line>, <name> (got 0 arguments, needs 2 or 3)"},
+		{"tag [project] <line> [tag]", 0, "missing <line> (got 0 arguments, needs 1 to 3)"},
+		{"tag [project] <line> [tag]", 4, "too many arguments (got 4): takes at most [project] <line> [tag]"},
+		{"cd <name|owner/name>", 0, "missing <name|owner/name> (got 0 arguments, needs 1)"},
+		{"cd <name|owner/name>", 2, "too many arguments (got 2): takes at most <name|owner/name>"},
+		{"list", 1, "too many arguments (got 1): takes none"},
+		{"backport [project] <line>[,<line>...] <pr>[,<pr>...]", 1, "missing <pr> (got 1 argument, needs 2 or 3)"},
+		{"clone <project...>", 0, "missing <project...> (got 0 arguments, needs at least 1)"},
+		// What the Use line does not explain keeps cobra's words.
+		{"clone [project...]", 30, "cobra's own words"},
+		{"graph [d2|mindmap|er]", 1, "cobra's own words"},
+		{"odd name-without-brackets", 0, "cobra's own words"},
+	} {
+		t.Run(fmt.Sprintf("%s/%d", tc.use, tc.args), func(t *testing.T) {
+			c := &cobra.Command{Use: tc.use}
+
+			err := nameArguments(c, make([]string, tc.args), cobraErr)
+
+			assert.EqualError(t, err, tc.want)
+			assert.ErrorIs(t, err, cobraErr, "cobra's error stays in the chain")
+		})
+	}
 }
