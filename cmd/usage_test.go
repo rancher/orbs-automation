@@ -102,12 +102,13 @@ func TestUsageErrorOfAWordUnderTheRoot(t *testing.T) {
 }
 
 func TestAParentAloneStillPrintsItsHelp(t *testing.T) {
-	for _, args := range [][]string{{"repo"}, {}} {
+	for _, args := range [][]string{{"repo"}, {}, {"repo", "--help"}} {
 		stdout, _, err := runUsage(t, args...)
 
 		require.NoError(t, err)
-		assert.Contains(t, stdout, "Usage:\n")
-		assert.Contains(t, stdout, "Use \"gero ")
+		assert.Contains(t, stdout, "Usage:\n  gero ")
+		assert.Contains(t, stdout, " [command]\n")
+		assert.NotContains(t, stdout, "[flags]\n", "a parent with no action has no usage line of its own")
 	}
 }
 
@@ -153,7 +154,10 @@ func TestEveryCommandGivesUsageErrors(t *testing.T) {
 					assert.True(t, errors.As(err, &ue), "args error: %v", err)
 				}
 			}
-			if c.HasAvailableSubCommands() {
+			if c.HasAvailableSubCommands() && c.Annotations[groupAnnotation] == "" {
+				assert.Equal(t, "gero doctor", c.CommandPath(), "only a parent with an action of its own takes other words")
+			}
+			if c.Annotations[groupAnnotation] != "" {
 				require.NotNil(t, c.Args, "a parent refuses a word that is not a subcommand")
 				err := c.Args(c, []string{"zzz-not-a-command"})
 				assert.True(t, errors.As(err, &ue), "unknown subcommand: %v", err)

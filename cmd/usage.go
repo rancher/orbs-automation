@@ -1,8 +1,17 @@
 package cmd
 
 import (
+	"errors"
+	"fmt"
+	"strings"
+
 	"github.com/spf13/cobra"
 )
+
+// groupAnnotation marks a parent command that has no action of its own: the
+// walk gives it one that prints its help, so that the command is runnable and
+// cobra checks its Args, which refuse a word that is not a subcommand.
+const groupAnnotation = "gero/usage-group"
 
 // usageError is a command used wrong: a missing or extra argument, an unknown
 // flag or subcommand. Its text is the cause followed by the compact usage block
@@ -17,27 +26,116 @@ func (e *usageError) Error() string { return e.text }
 
 func (e *usageError) Unwrap() error { return e.err }
 
-// newUsageError wraps err, a usage mistake made on cmd, in a usageError.
-func newUsageError(_ *cobra.Command, err error) error {
-	return err
+// newUsageError wraps err, a usage mistake made on cmd, in a usageError. It is
+// nil for a nil err, and an err that already is one is returned as it is.
+func newUsageError(cmd *cobra.Command, err error) error {
+	if err == nil {
+		return nil
+	}
+	var ue *usageError
+	if errors.As(err, &ue) {
+		return err
+	}
+	return &usageError{err: err, text: err.Error() + "\n\n" + compactUsage(cmd)}
 }
 
 // compactUsage is the block shown under a usage error: the command's Short,
 // its usage line, its Examples when it has some, the subcommands of a parent,
 // and a hint to run --help. It lists no flags and no Long text.
-func compactUsage(_ *cobra.Command) string {
-	return ""
+func compactUsage(cmd *cobra.Command) string {
+	// cobra adds --help when the command runs; adding it here too makes the
+	// usage line the one --help shows.
+	cmd.InitDefaultHelpFlag()
+	var b strings.Builder
+	if cmd.Short != "" {
+		b.WriteString(cmd.Short + "\n\n")
+	}
+	b.WriteString("Usage:\n")
+	if cmd.Runnable() && cmd.Annotations[groupAnnotation] == "" {
+		fmt.Fprintf(&b, "  %s\n", cmd.UseLine())
+	}
+	if cmd.HasAvailableSubCommands() {
+		fmt.Fprintf(&b, "  %s [command]\n", cmd.CommandPath())
+	}
+	if cmd.HasExample() {
+		fmt.Fprintf(&b, "\nExamples:\n%s\n", strings.TrimRight(cmd.Example, "\n"))
+	}
+	if cmd.HasAvailableSubCommands() {
+		b.WriteString("\nAvailable Commands:\n")
+		for _, sub := range cmd.Commands() {
+			if sub.IsAvailableCommand() {
+				fmt.Fprintf(&b, "  %-*s %s\n", sub.NamePadding(), sub.Name(), sub.Short)
+			}
+		}
+	}
+	fmt.Fprintf(&b, "\nRun '%s --help' to see all flags and the full description.", cmd.CommandPath())
+	return b.String()
 }
 
 // wrapUsageErrors walks the tree under root so that every usage mistake is a
 // usageError: each command's Args, the flag errors of every command, and a word
 // given to a parent command that is not one of its subcommands.
-func wrapUsageErrors(_ *cobra.Command) {}
-
-// exitCode is the process exit code for err, the error the tree returned.
-func exitCode(err error) int {
-	if err == nil {
-		return 0
+func wrapUsageErrors(root *cobra.Command) {
+	// cobra asks the nearest command that has one, so the root's covers all.
+	root.SetFlagErrorFunc(newUsageError)
+	// The action a parent is given below makes it runnable, which would add
+	// "gero repo [flags]" to its help: only "gero repo [command]" is.
+	root.SetUsageTemplate(strings.Replace(root.UsageTemplate(), "Usage:{{if .Runnable}}",
+		`Usage:{{if and .Runnable (not (index .Annotations "`+groupAnnotation+`"))}}`, 1))
+	var walk func(*cobra.Command)
+	walk = func(c *cobra.Command) {
+		// A parent with an action of its own (gero doctor) keeps the
+		// arguments it takes.
+		if c.HasSubCommands() && !c.Runnable() {
+			if c.Annotations == nil {
+				c.Annotations = map[string]string{}
+			}
+			c.Annotations[groupAnnotation] = "true"
+			c.RunE = func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
+			if c.Args == nil {
+				c.Args = unknownSubcommand
+			}
+		}
+		if args := c.Args; args != nil {
+			c.Args = func(cmd *cobra.Command, a []string) error {
+				return newUsageError(cmd, args(cmd, a))
+			}
+		}
+		for _, sub := range c.Commands() {
+			walk(sub)
+		}
 	}
-	return 1
+	walk(root)
+}
+
+// unknownSubcommand is the Args of a parent command: it takes no word but the
+// name of a subcommand, which cobra has already moved to, and suggests the
+// subcommands whose names are close.
+func unknownSubcommand(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+	msg := fmt.Sprintf("unknown command %q for %q", args[0], cmd.CommandPath())
+	// cobra sets the distance only on its own path, the root's.
+	if cmd.SuggestionsMinimumDistance <= 0 {
+		cmd.SuggestionsMinimumDistance = 2
+	}
+	if suggestions := cmd.SuggestionsFor(args[0]); !cmd.DisableSuggestions && len(suggestions) > 0 {
+		msg += "\n\nDid you mean this?\n\t" + strings.Join(suggestions, "\n\t")
+	}
+	return errors.New(msg)
+}
+
+// exitCode is the process exit code for err, the error the tree returned: 2
+// for a usage error, else 1 (docs/specs/CLI_FRAMEWORK.md#4-exit-codes).
+func exitCode(err error) int {
+	var ue *usageError
+	switch {
+	case err == nil:
+		return 0
+	case errors.As(err, &ue):
+		return 2
+	default:
+		return 1
+	}
 }
