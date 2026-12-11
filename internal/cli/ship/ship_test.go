@@ -899,6 +899,29 @@ func TestInputFromCarriesRefresh(t *testing.T) {
 	assert.Equal(t, proposal.RefreshOff, plain.Refresh)
 }
 
+func TestInputFromTakesTheRefreshModeOfTheSettingsWhenTheFlagIsNotGiven(t *testing.T) {
+	got, err := inputFrom(clicfg.Settings{Refresh: clicfg.RefreshConflict}, Options{})
+	require.NoError(t, err)
+	assert.Equal(t, proposal.RefreshConflict, got.Refresh)
+}
+
+func TestInputFromTheRefreshFlagBeatsTheSettings(t *testing.T) {
+	got, err := inputFrom(clicfg.Settings{Refresh: clicfg.RefreshConflict}, Options{Refresh: clicfg.RefreshOff})
+	require.NoError(t, err)
+	assert.Equal(t, proposal.RefreshOff, got.Refresh, "off given on the command line is off, whatever the default")
+
+	got, err = inputFrom(clicfg.Settings{Refresh: clicfg.RefreshOff}, Options{Refresh: clicfg.RefreshStale})
+	require.NoError(t, err)
+	assert.Equal(t, proposal.RefreshStale, got.Refresh)
+}
+
+func TestInputFromARefreshFlagThatIsNotAModeIsAnError(t *testing.T) {
+	_, err := inputFrom(clicfg.Settings{}, Options{Refresh: "sometimes"})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "--refresh")
+	assert.Contains(t, err.Error(), "sometimes")
+}
+
 func refreshed() *proposal.TargetResult {
 	return &proposal.TargetResult{
 		Status: proposal.ResultRefreshed, Branch: "bot/scc-operator-v0.5.3-v2.15", Pushed: "origin", Place: proposal.InPlace,
@@ -1169,6 +1192,34 @@ func TestRenderTextStillSuggestsRefreshWhenItWasNotGiven(t *testing.T) {
 	p = withResults(p, behind())
 
 	assert.Contains(t, renderText(p, false), "(behind release/v2.15 by 7; --refresh to rebuild)")
+}
+
+func TestRenderTextUnderConflictSuggestsStaleForAPRThatIsOnlyBehind(t *testing.T) {
+	p := onLines()
+	p.Refresh = proposal.RefreshConflict
+	p = withResults(p, behind())
+
+	assert.Contains(t, renderText(p, false), "(behind release/v2.15 by 7; --refresh=stale to rebuild)")
+}
+
+func TestRenderTextSaysAnOpenPRConflictsWithItsBase(t *testing.T) {
+	p := onLines()
+	r := behind()
+	r.Conflicts = true
+	p = withResults(p, r)
+
+	assert.Contains(t, renderText(p, false), "(behind release/v2.15 by 7, conflicts; --refresh to rebuild)")
+}
+
+func TestRenderTextUnderStaleSuggestsNothingMore(t *testing.T) {
+	p := onLines()
+	p.Refresh = proposal.RefreshStale
+	p = withResults(p, behind())
+
+	out := renderText(p, false)
+
+	assert.Contains(t, out, "(behind release/v2.15 by 7)")
+	assert.NotContains(t, out, "--refresh")
 }
 
 func TestRenderTextResultsOfTargetsThatNeededNoWorkHaveNoWhereColumn(t *testing.T) {

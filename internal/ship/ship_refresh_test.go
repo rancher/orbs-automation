@@ -401,3 +401,134 @@ func TestShipThePlanSaysWhetherRefreshWasAsked(t *testing.T) {
 	assert.Equal(t, proposal.RefreshAlways, asked.Refresh)
 	assert.Equal(t, proposal.RefreshOff, plain.Refresh)
 }
+
+// targetConflicts changes, on the target, the line the PR's branch changes, as a
+// bump of someone else's to the same holding does, so the PR no longer merges.
+// The rebuild still finds the holding and writes the release over it.
+func targetConflicts(t *testing.T, ws *realWorkspace, remote *fakeRemote) {
+	t.Helper()
+	runGit(t, ws.up, "checkout", "--quiet", "release/v2.15")
+	put(t, ws.up, "build.yaml", "defaultSccOperatorImage: rancher/scc-operator:v0.5.2-hotfix\n")
+	runGit(t, ws.up, "add", ".")
+	runGit(t, ws.up, "commit", "--quiet", "-m", "someone else's change to the same line")
+	runGit(t, ws.up, "checkout", "--quiet", "main")
+	remote.Behind = 1
+}
+
+// refreshingWith is refreshing, under a mode.
+func refreshingWith(t *testing.T, mode proposal.RefreshMode) (*realWorkspace, string, *proposal.Executor, *fakeRemote, *log, Input) {
+	t.Helper()
+	ws, clone, ex, remote, lg, in := refreshing(t)
+	in.Refresh = mode
+	return ws, clone, ex, remote, lg, in
+}
+
+func TestRefreshConflictRebuildsAPRThatNoLongerMerges(t *testing.T) {
+	ws, _, ex, remote, lg, in := refreshingWith(t, proposal.RefreshConflict)
+	targetConflicts(t, ws, remote)
+	oldTip := runGit(t, ws.up, "rev-parse", botV215)
+
+	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+
+	require.NoError(t, err)
+	res := onlyResult(t, plan)
+	require.Equal(t, proposal.ResultRefreshed, res.Status)
+	assert.True(t, res.Conflicts, "what picked it is in the result")
+	assert.NotEqual(t, oldTip, runGit(t, ws.up, "rev-parse", botV215))
+	runGit(t, ws.up, "merge-tree", "--write-tree", "release/v2.15", botV215) // fails the test when it still conflicts
+	assert.True(t, lg.Has("comment #104 "), "the refresh is recorded")
+}
+
+func TestRefreshConflictLeavesAPRThatIsOnlyBehindAndBuildsNothing(t *testing.T) {
+	ws, clone, ex, remote, lg, in := refreshingWith(t, proposal.RefreshConflict)
+	targetMoves(t, ws, remote)
+	oldTip := runGit(t, ws.up, "rev-parse", botV215)
+	rec := &recording{}
+
+	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, rec)
+
+	require.NoError(t, err)
+	res := onlyResult(t, plan)
+	assert.Equal(t, proposal.ResultAlreadyOpen, res.Status)
+	assert.Equal(t, 1, res.BehindBy)
+	assert.False(t, res.Conflicts)
+	assert.Empty(t, res.Note, "it was not picked, so there is nothing to say of a refresh")
+	assert.Equal(t, oldTip, runGit(t, ws.up, "rev-parse", botV215))
+	for _, e := range rec.events {
+		assert.NotEqual(t, EventCommit, e.Kind, "no scratch build for a PR the mode does not pick")
+	}
+	assert.False(t, branchExistsIn(t, clone, scratchV215))
+	for _, write := range []string{"push", "update", "edit comment", "comment #104"} {
+		assert.False(t, lg.Has(write), "nothing is written for a PR the mode does not pick: %s", write)
+	}
+}
+
+func TestRefreshConflictLeavesAPRThatIsCurrentEvenIfAFreshBuildWouldDiffer(t *testing.T) {
+	ws, _, ex, _, lg, in := refreshingWith(t, proposal.RefreshConflict)
+	withGenerate(ws)
+
+	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, proposal.ResultAlreadyOpen, onlyResult(t, plan).Status)
+	assert.False(t, lg.Has("push"))
+}
+
+func TestRefreshStaleRebuildsAPRThatIsOnlyBehind(t *testing.T) {
+	ws, _, ex, remote, _, in := refreshingWith(t, proposal.RefreshStale)
+	targetMoves(t, ws, remote)
+	oldTip := runGit(t, ws.up, "rev-parse", botV215)
+
+	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+
+	require.NoError(t, err)
+	res := onlyResult(t, plan)
+	require.Equal(t, proposal.ResultRefreshed, res.Status)
+	assert.False(t, res.Conflicts)
+	assert.NotEqual(t, oldTip, runGit(t, ws.up, "rev-parse", botV215))
+}
+
+func TestRefreshStaleRebuildsAPRThatNoLongerMerges(t *testing.T) {
+	ws, _, ex, remote, _, in := refreshingWith(t, proposal.RefreshStale)
+	targetConflicts(t, ws, remote)
+
+	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, proposal.ResultRefreshed, onlyResult(t, plan).Status)
+}
+
+func TestRefreshStaleLeavesAPRThatIsNotBehindEvenIfAFreshBuildWouldDiffer(t *testing.T) {
+	ws, _, ex, _, lg, in := refreshingWith(t, proposal.RefreshStale)
+	withGenerate(ws)
+
+	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, proposal.ResultAlreadyOpen, onlyResult(t, plan).Status)
+	assert.False(t, lg.Has("push"), "only always rebuilds a PR whose base has not moved")
+}
+
+func TestRefreshAlwaysRebuildsAPRThatIsNotBehindWhenAFreshBuildDiffers(t *testing.T) {
+	ws, _, ex, _, _, in := refreshingWith(t, proposal.RefreshAlways)
+	withGenerate(ws)
+
+	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, proposal.ResultRefreshed, onlyResult(t, plan).Status)
+}
+
+func TestRefreshTheConfirmationListsOnlyThePRsTheModePicks(t *testing.T) {
+	ws, _, ex, remote, _, in := refreshingWith(t, proposal.RefreshConflict)
+	targetMoves(t, ws, remote)
+	q := &asked{answer: true}
+	ex.Confirm = q.confirm
+
+	_, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+
+	require.NoError(t, err)
+	for _, c := range q.got {
+		assert.Empty(t, c.Refreshes, "a PR that is only behind is not rebuilt under conflict, so it is not asked about")
+	}
+}

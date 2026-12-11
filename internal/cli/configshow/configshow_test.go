@@ -123,6 +123,15 @@ func TestEntries(t *testing.T) {
 			want: map[string]Entry{"signCommits": {"signCommits", "true", "file"}, "signTags": {"signTags", "true", "env"}},
 		},
 		{
+			name: "refresh, the context's default",
+			want: map[string]Entry{"refresh": {"refresh", "off", "default"}},
+		},
+		{
+			name: "refresh, from the file",
+			file: "refresh: conflict\n",
+			want: map[string]Entry{"refresh": {"refresh", "conflict", "file"}},
+		},
+		{
 			name: "repos.cloneRoot",
 			file: "repos:\n  cloneRoot: /src\n",
 			want: map[string]Entry{"repos.cloneRoot": {"repos.cloneRoot", "/src", "file"}},

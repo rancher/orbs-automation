@@ -983,3 +983,44 @@ func TestDefaultBranchPrefixIsEmptyWithoutALogin(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, s.DefaultBranchPrefix())
 }
+
+func TestLoadRefresh(t *testing.T) {
+	tests := []struct {
+		name string
+		file string
+		env  map[string]string
+		want string
+		src  Source
+	}{
+		{"off on a workstation by default", "", nil, RefreshOff, SourceDefault},
+		{"conflict in CI by default", "", map[string]string{"GERO_CONTEXT": "ci"}, RefreshConflict, SourceDefault},
+		{"the file", "refresh: stale\n", nil, RefreshStale, SourceFile},
+		{"the env", "", map[string]string{"GERO_REFRESH": "always"}, RefreshAlways, SourceEnv},
+		{"the env beats the file", "refresh: stale\n", map[string]string{"GERO_REFRESH": "off"}, RefreshOff, SourceEnv},
+		{"the env beats CI's default", "", map[string]string{"GERO_CONTEXT": "ci", "GERO_REFRESH": "stale"}, RefreshStale, SourceEnv},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := Inputs{Getenv: env(tt.env)}
+			if tt.file != "" {
+				in.UserFile, in.UserFileName = strings.NewReader(tt.file), "config.yaml"
+			}
+			s, err := Load(in)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, s.Refresh)
+			assert.Equal(t, tt.src, s.Source("refresh"))
+		})
+	}
+}
+
+func TestLoadRefreshRejectsAnythingElseNamingWhereItCameFrom(t *testing.T) {
+	_, err := Load(Inputs{UserFile: strings.NewReader("refresh: true\n"), UserFileName: "config.yaml"})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "refresh")
+	assert.Contains(t, err.Error(), "config.yaml")
+
+	_, err = Load(Inputs{Getenv: env(map[string]string{"GERO_REFRESH": "auto"})})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "GERO_REFRESH")
+	assert.Contains(t, err.Error(), "auto")
+}
