@@ -532,3 +532,34 @@ func TestRefreshTheConfirmationListsOnlyThePRsTheModePicks(t *testing.T) {
 		assert.Empty(t, c.Refreshes, "a PR that is only behind is not rebuilt under conflict, so it is not asked about")
 	}
 }
+
+// In CI the commits are the bot's, made with an identity that no git
+// configuration holds, so the clone's own user.email is not whose they are: a
+// refresh in CI rebuilds the bot's open PR, as it does an engineer's.
+func TestRefreshInCIRebuildsTheBotsOwnBranch(t *testing.T) {
+	ws, clone, ex, remote, lg := publishing(t)
+	runGit(t, clone, "config", "user.email", "runner@example.com")
+	bot := proposal.Identity{Name: "rancher-bot[bot]", Email: "123+rancher-bot[bot]@users.noreply.github.com"}
+	ex.Identify = identifying(bot, nil)
+	ex.Now = func() time.Time { return time.Date(2026, 11, 6, 15, 4, 0, 0, time.UTC) }
+	in := realRun()
+	in.CI = true
+	first, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+	require.NoError(t, err)
+	require.Equal(t, proposal.ResultOpened, onlyResult(t, first).Status)
+	open := existing(104, "danpock", "v0.5.3")
+	preview := first.Targets[0].Preview
+	open.Title, open.Body = preview.Title, preview.Body
+	open.HeadOwner, open.HeadRef, open.Base = "rancher", botV215, "release/v2.15"
+	remote.Open = pulls.Open{PRs: []pulls.PR{open}}
+	lg.Calls = nil
+	targetMoves(t, ws, remote)
+	in.Refresh = proposal.RefreshAlways
+
+	plan, err := Ship(bg, ws, &fakeProber{}, in, ex, nil)
+
+	require.NoError(t, err)
+	res := onlyResult(t, plan)
+	require.Equal(t, proposal.ResultRefreshed, res.Status, "note: %s", res.Note)
+	assert.Equal(t, bot.Email, runGit(t, ws.up, "log", "-1", "--format=%ae", botV215), "rebuilt as the bot")
+}

@@ -210,3 +210,23 @@ func TestRunAFailedReplacementIsAnErrorNamingTheBranchAndTheRemote(t *testing.T)
 	assert.Contains(t, err.Error(), "bot/x-v1")
 	assert.Contains(t, err.Error(), "origin")
 }
+
+// In CI the commits are made as the bot with an identity no git configuration
+// holds, so the clone's user.email is empty or someone else's: ActorEmail says
+// whose they are.
+func TestRunTheActorsEmailWhenGivenIsWhoseCommitsAreOurs(t *testing.T) {
+	for name, configured := range map[string]string{"no user.email": "", "another user.email": "runner@example.com"} {
+		t.Run(name, func(t *testing.T) {
+			g := diverged()
+			g.email = configured
+			g.commits = []authorship.Commit{{Hash: "remote1", AuthorEmail: "1+bot[bot]@users.noreply.github.com", Message: "Update\n\n" + authorship.Trailer}}
+			in := input()
+			in.Replace, in.ActorEmail = true, "1+bot[bot]@users.noreply.github.com"
+
+			out, err := Run(bg, g, in)
+
+			require.NoError(t, err)
+			assert.Equal(t, ActionReplaced, out.Action)
+		})
+	}
+}
