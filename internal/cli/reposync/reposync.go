@@ -34,7 +34,10 @@ type Options struct {
 	Preview  bool     // print the commit message and PR body too
 	NoPush   bool
 	PushTo   string
-	Yes      bool
+	// Refresh is --refresh: a refresh mode, or empty when it was not given, which leaves
+	// it to the settings.
+	Refresh string
+	Yes     bool
 	// Interactive says In is a terminal the question can be asked on.
 	Interactive bool
 	In          io.Reader
@@ -54,11 +57,22 @@ func Run(ctx context.Context, w io.Writer, log *slog.Logger, s clicfg.Settings, 
 		return err
 	}
 	defer cleanup()
-	in := domain.Input{
-		Project: opts.Project, Holdings: opts.Holdings, Lines: opts.Lines, BranchPrefix: s.BranchPrefix, DefaultBranchPrefix: s.DefaultBranchPrefix(),
-		DryRun: s.DryRun, NoPush: opts.NoPush, PushTo: opts.PushTo, CI: s.CI,
+	in, err := inputFrom(s, opts)
+	if err != nil {
+		return err
 	}
 	return runTo(ctx, w, proposer.Workspace{Workspace: workspace.Open(s, cwd)}, ex, s.Output, in, opts.Preview, style.New(s.Terminal))
+}
+
+// inputFrom is what the user asked to sync, from the flags and the settings.
+func inputFrom(s clicfg.Settings, opts Options) (domain.Input, error) {
+	if _, err := proposer.RefreshMode(s, opts.Refresh); err != nil {
+		return domain.Input{}, err
+	}
+	return domain.Input{
+		Project: opts.Project, Holdings: opts.Holdings, Lines: opts.Lines, BranchPrefix: s.BranchPrefix, DefaultBranchPrefix: s.DefaultBranchPrefix(),
+		DryRun: s.DryRun, NoPush: opts.NoPush, PushTo: opts.PushTo, CI: s.CI,
+	}, nil
 }
 
 // runTo checks and fixes, with an executor, and writes the report. Errors that

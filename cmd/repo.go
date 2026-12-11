@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/rancher/orbs-automation/cmd/refreshflag"
 	clibackport "github.com/rancher/orbs-automation/internal/cli/backport"
 	"github.com/rancher/orbs-automation/internal/cli/branchtags"
 	"github.com/rancher/orbs-automation/internal/cli/imagesexist"
@@ -422,6 +423,7 @@ does everything but write.`,
 	flags.BoolVarP(&in.Yes, "yes", "y", false, "go on without asking before pushing branches and opening PRs")
 	flags.BoolVar(&in.Yes, "non-interactive", false, "the same as --yes: never ask")
 	flags.BoolVar(&in.NoPush, "no-push", false, "commit on a branch in your clone for review, but do not push or open a PR")
+	refreshflag.Bind(flags, &in.Refresh, "sync")
 	return cmd
 }
 

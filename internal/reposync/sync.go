@@ -31,6 +31,9 @@ type Input struct {
 	NoPush              bool   // stop after the commit, leaving the branch in the clone
 	PushTo              string // fork or upstream, or empty to let the settings decide
 	CI                  bool   // the actor is the bot
+	// Refresh says which already open PRs of the actor's are rebuilt, each replaced when
+	// it differs from what a fresh build would make or is behind.
+	Refresh proposal.RefreshMode
 }
 
 // Plan is what a sync of a project would do, and what a run did: a branch of the
