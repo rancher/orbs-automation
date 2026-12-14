@@ -157,6 +157,8 @@ func parse(text string) ([]part, error) {
 //	sourceRepo        the producer's owner/name
 //	tag               the release tag as published, such as v0.5.3
 //	version           the tag without a leading v
+//	releaseType       prerelease for an RC, stable for a release: a title can respell it,
+//	                  {releaseType|replace:prerelease=bump|replace:stable=UnRC}
 //	branch            the consumer's target branch without "release/"
 //	targetBranch      the consumer's target branch as it is named
 //	consumer          the consumer's owner/name
@@ -168,7 +170,7 @@ func parse(text string) ([]part, error) {
 //	                  say it but a branchPrefix cannot (gero appends it to the prefix)
 //	marker            the hidden block that identifies the PR (PR body only)
 var TextVars = []string{
-	"project", "source", "sourceRepo", "tag", "version", "branch", "targetBranch",
+	"project", "source", "sourceRepo", "tag", "version", "releaseType", "branch", "targetBranch",
 	"consumer", "sourceReleaseURL", "file", "from", "to", "companions", "changes", "marker", "key",
 }
 
