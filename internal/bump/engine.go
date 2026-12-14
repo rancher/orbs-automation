@@ -153,8 +153,65 @@ func (e *Engine) configure(strategies *StrategyRegistry, ed *chain.Edit) error {
 // Values are the names the load and compute steps of a target's edits make, worked
 // out from src without writing anything, as a run would make them before its first
 // write: what a plan's texts, such as the pull request title, may use.
-func (r Route) Values(_ context.Context, _ Tree, _ Target, _, _ string) (map[string]string, error) {
-	return nil, nil
+// Only loads and computes run here: what the steps between them change is not
+// seen, so a load reads what the branch holds before the edit.
+func (r Route) Values(ctx context.Context, src Tree, t Target, tag, commit string) (map[string]string, error) {
+	holdings := r.holdingsOf(t)
+	if len(holdings) == 0 {
+		return nil, nil
+	}
+	rel, err := t.releaseOf(r.Producer, r.pull, holdings[0], tag, commit)
+	if err != nil {
+		return nil, err
+	}
+	byName := map[string]*chain.Edit{}
+	for _, ed := range chain.EditsOf(holdings) {
+		byName[ed.Name()] = ed
+	}
+	pre, _ := r.allSteps(t)
+	contexts := map[string]map[string]string{} // each edit's context, as a run has it
+	var out map[string]string
+	for _, ref := range pre {
+		if !ref.Step.IsLoad() && !ref.Step.IsCompute() {
+			continue
+		}
+		if contexts[ref.Edit] == nil {
+			contexts[ref.Edit] = releaseVars(rel)
+		}
+		value, _, err := stepValue(ctx, src, t, byName[ref.Edit], ref.Step, contexts[ref.Edit], rel)
+		if err != nil {
+			return nil, fmt.Errorf("%s[%d] of Edit %q: %w", ref.Phase, ref.Index, ref.Edit, err)
+		}
+		contexts[ref.Edit][ref.Step.As] = value
+		if out == nil {
+			out = map[string]string{}
+		}
+		out[ref.Step.As] = value
+	}
+	return out, nil
+}
+
+// stepValue does a load or a compute step of an edit for a target in tree, with the
+// values the edit's context has so far: the value it makes, and for a compute the
+// ownVersion holding the value is for. It writes nothing.
+func stepValue(ctx context.Context, tree Tree, t Target, ed *chain.Edit, st chain.Step, values map[string]string, rel Release) (string, *chain.Holding, error) {
+	if st.IsLoad() {
+		h := ed.Holding(st.Load)
+		_, text, err := ReadValue(ctx, tree, h, t.Line, t.Branch)
+		if err != nil {
+			return "", nil, fmt.Errorf("load %s: %w", st.Load, err)
+		}
+		value, err := LoadedValue(h, text)
+		if err != nil {
+			return "", nil, fmt.Errorf("load %s: %w", st.Load, err)
+		}
+		return value, h, nil
+	}
+	value, err := compute(st, values, rel)
+	if err != nil {
+		return "", nil, fmt.Errorf("compute %s: %w", st.Compute, err)
+	}
+	return value, ed.Holding(st.Compute), nil
 }
 
 // compute runs a compute step's rule over its inputs, rendered with the values of
@@ -788,25 +845,15 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		where := fmt.Sprintf("%s[%d] of Edit %q", ref.Phase, ref.Index, ref.Edit)
 		ed := byName[ref.Edit]
 		switch {
-		case ref.Step.IsLoad():
-			h := ed.Holding(ref.Step.Load)
-			_, text, err := ReadValue(ctx, tree, h, t.Line, t.Branch)
+		case ref.Step.IsLoad() || ref.Step.IsCompute():
+			value, h, err := stepValue(ctx, tree, t, ed, ref.Step, valuesOf(ref.Edit), rel)
 			if err != nil {
-				return fmt.Errorf("%s: load %s: %w", where, ref.Step.Load, err)
-			}
-			value, err := LoadedValue(h, text)
-			if err != nil {
-				return fmt.Errorf("%s: load %s: %w", where, ref.Step.Load, err)
+				return fmt.Errorf("%s: %w", where, err)
 			}
 			valuesOf(ref.Edit)[ref.Step.As] = value
-			return nil
-		case ref.Step.IsCompute():
-			value, err := compute(ref.Step, valuesOf(ref.Edit), rel)
-			if err != nil {
-				return fmt.Errorf("%s: compute %s: %w", where, ref.Step.Compute, err)
+			if ref.Step.IsCompute() {
+				computed[h] = value
 			}
-			valuesOf(ref.Edit)[ref.Step.As] = value
-			computed[ed.Holding(ref.Step.Compute)] = value
 			return nil
 		case ref.Step.IsStrategy():
 			with, err := renderAll(ref.Step.With, valuesOf(ref.Edit))

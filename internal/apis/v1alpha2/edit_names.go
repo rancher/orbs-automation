@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/rancher/orbs-automation/internal/platform/config"
 	"github.com/rancher/orbs-automation/internal/platform/templates"
@@ -53,6 +54,54 @@ func (s *set) editNames() {
 		for _, name := range refs {
 			if h, _ := s.index[KindHolding][name].(*Holding); h != nil && h.Spec.Holds.Kind == HoldsOwnVersion && !computed[name] {
 				r.Errorf("refs.holding", "Holding %q is an ownVersion that no compute step of the Edit works out, so nothing could write it", name)
+			}
+		}
+		s.add(r)
+	}
+}
+
+// titleNames checks the names a project's pull request title uses: each is a
+// variable every pull request has, or one a strategy gives, or a name that a load
+// or compute step of an Edit of the project's holdings makes.
+func (s *set) titleNames() {
+	made := map[string]map[string]bool{} // a project's name to the names its Edits make
+	for _, o := range s.objs {
+		e, ok := o.(*Edit)
+		if !ok {
+			continue
+		}
+		for _, name := range RefList(e, "holding") {
+			h, _ := s.index[KindHolding][name].(*Holding)
+			if h == nil {
+				continue
+			}
+			holder := Ref(h, "project")
+			if made[holder] == nil {
+				made[holder] = map[string]bool{}
+			}
+			for _, st := range e.Spec.PreEdit {
+				switch {
+				case st.Load != nil && st.Load.As != "":
+					made[holder][st.Load.As] = true
+				case st.Compute != nil && st.Compute.As != "":
+					made[holder][st.Compute.As] = true
+				}
+			}
+		}
+	}
+	for _, o := range s.objs {
+		p, ok := o.(*Project)
+		if !ok || p.Spec.PullRequests.Title == "" {
+			continue
+		}
+		names, err := templates.Placeholders(p.Spec.PullRequests.Title)
+		if err != nil {
+			continue // reported where the document is checked alone
+		}
+		r := s.at(o)
+		for _, name := range names {
+			if !slices.Contains(prVars, name) && !made[p.Name][name] {
+				r.Errorf("spec.pullRequests.title", "uses {%s}, which is no variable of a pull request (%s) and no name an Edit of the project's holdings makes", name, strings.Join(prVars, ", "))
 			}
 		}
 		s.add(r)

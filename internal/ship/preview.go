@@ -58,7 +58,12 @@ func renderPreview(in previewInput) (proposal.Preview, error) {
 		defaultTitle, defaultCommit = texts.DefaultTitleWith(), texts.CommitMessageWith()
 	}
 	titleTemplate := proposal.FirstNonEmpty(prs.Title, defaultTitle)
-	title, err := templates.Render(titleTemplate, vars)
+	titleVars := maps.Clone(in.values) // the names the edits' steps make; a variable of every PR wins over one
+	if titleVars == nil {
+		titleVars = map[string]string{}
+	}
+	maps.Copy(titleVars, vars)
+	title, err := templates.Render(titleTemplate, titleVars)
 	if err != nil {
 		return proposal.Preview{}, fmt.Errorf("title %q: %w", titleTemplate, err)
 	}

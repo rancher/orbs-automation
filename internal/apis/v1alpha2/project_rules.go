@@ -76,17 +76,14 @@ func (p *Project) Validate(_ config.Context, r *config.Report) {
 	if pr.PushTo != "" {
 		oneOf(r, "spec.pullRequests.pushTo", pr.PushTo, PushToFork, PushToUpstream)
 	}
-	for path, text := range map[string]string{
-		"spec.pullRequests.title":        pr.Title,
-		"spec.pullRequests.branchPrefix": pr.BranchPrefix,
-	} {
-		vars := prVars
-		if path == "spec.pullRequests.branchPrefix" {
-			vars = prefixVars // the key is appended to the prefix, so it cannot be in it
-		}
-		if err := templates.Validate(text, vars); err != nil {
-			r.Errorf(path, "%v", err)
-		}
+	// The title may also use the names the project's Edits make, so here only its
+	// form is checked, and its names across documents (titleNames).
+	if _, err := templates.Placeholders(pr.Title); err != nil {
+		r.Errorf("spec.pullRequests.title", "%v", err)
+	}
+	// The key is appended to the prefix, so it cannot be in it.
+	if err := templates.Validate(pr.BranchPrefix, prefixVars); err != nil {
+		r.Errorf("spec.pullRequests.branchPrefix", "%v", err)
 	}
 
 	p.validateBranches(r)
