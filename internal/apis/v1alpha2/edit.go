@@ -10,6 +10,9 @@ type Edit struct {
 
 // EditSpec is the fields of an Edit.
 type EditSpec struct {
+	// Subject is what the change is called in the consumer, such as rancher-backup;
+	// {subject} is the producer's config name when it is not given.
+	Subject  string `yaml:"subject"`
 	PreEdit  []Step `yaml:"preEdit"`
 	PostEdit []Step `yaml:"postEdit"`
 	// Strategy is the action's rule in code, run after the holdings are written;

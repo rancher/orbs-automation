@@ -34,6 +34,10 @@ func (e *Edit) Holding(name string) *Holding {
 // that are rendered for each target.
 func (e *Edit) Env() map[string]string { return e.Doc.Spec.Env }
 
+// Subject is what the edit's change is called in the consumer, or empty when the
+// edit does not say.
+func (e *Edit) Subject() string { return e.Doc.Spec.Subject }
+
 // Strategy is the named rule that needs code, or empty.
 func (e *Edit) Strategy() string { return e.Doc.Spec.StrategyName() }
 

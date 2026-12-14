@@ -126,6 +126,7 @@ func textVars(in previewInput) map[string]string {
 		"tag":              in.release.Tag,
 		"version":          in.producer.ReleaseVersion(in.release.Tag),
 		"releaseType":      releaseType(in.release),
+		"subject":          "",
 		"branch":           strings.TrimPrefix(in.target.Branch, "release/"),
 		"targetBranch":     in.target.Branch,
 		"consumer":         in.consumer.Slug(),
