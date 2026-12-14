@@ -74,7 +74,31 @@ A chart has no tag. Its releases are the versions listed in the index charts pub
 
 ## The charts bump
 
-`chartsPackageBump` is an abstraction of the team's existing bash tooling for Charts PRs: it replicates the team's process and takes its settings from `with:`, so others can use it. It turns BRO's tag into a charts bump and reports what it wrote through `Result.Changes`, as the other strategies do. A release ships to the line its major names, or to the oldest maintained line above it when that line has ended; forward-porting it into newer lines is the chart's team's act. The same run opens a second pull request on `automation-core`, which tracks the chart version in the open patch file of each line (`chartsTrackingEntry`, [O16](../design/CONFIG_UNITS.md#o16-where-is-a-release-tracked-on-a-branch-that-no-line-has)). How a line differs in the bump is what the team's tooling does by line. The tags of a chart are read by the `chartVersion` scheme: the part after `+up` is the upstream version, and the stable test reads that part.
+`chartsPackageBump` is an abstraction of the team's existing tooling for Charts PRs (BRO's `push-to-charts`): it replicates the team's process and takes its settings from `with:`, so others can use it. It turns BRO's tag into a charts bump and reports what it wrote through `Result.Changes`, as the other strategies do. It is for charts v1, the lines up to v2.15; the lines from v2.16 are charts v2, and the v2.16 branches of the old shape are left alone. A release ships to the line its major names, or to the oldest maintained line above it when that line has ended; forward-porting it into newer lines is the chart's team's act. The same run opens a second pull request on `automation-core`, which tracks the chart version in the open patch file of each line (`chartsTrackingEntry`, [O16](../design/CONFIG_UNITS.md#o16-where-is-a-release-tracked-on-a-branch-that-no-line-has)). The tags of a chart are read by the `chartVersion` scheme: the part after `+up` is the upstream version, and the stable test reads that part.
+
+### What a bump does, and where each part is said
+
+Everything that varies by project, file or line is config, and the strategy holds only the rules that have no name in config yet. More of it moves to config as those rules get names, such as a Holding `format` or an Edit `strategy` that another project can use.
+
+| Part | Where | How |
+|---|---|---|
+| The branch of the line | config | The producer's series for each line and the v1 block of charts' `branches`, with no map of majors to branches |
+| The chart URLs in the package file (the chart and its CRD chart) | config | A Holding of each, as for any release |
+| The app version in the chart's patch file (`generated-changes/patch/Chart.yaml.patch`) | config | A Holding with `format: regex`, so the patch still applies |
+| Regenerating the chart (`make prepare`, `make patch`, `make clean`, `make charts`) | config | `postEdit` steps of the Edit. They need charts' build tools where `gero` runs, on a workstation or in CI; a tool that is missing fails the step with its own error, and nothing is committed |
+| The pull request title (`[{branch}] {package} {chartVersion} {action}`) | config | charts' `pullRequests.title`; the strategy gives `{chartVersion}`, and `{action}`, which is `bump` for an RC and `UnRC` for a stable |
+| A commit for each part, the pull request's branch and body | the engine | As for every Edit |
+| The chart's base version (`version` in the package file) | the strategy | Kept when the upstream's version less its prerelease is unchanged (an RC to an RC, or an RC to its stable); else the part of the base that matches the part of the upstream that moved goes up by one, and the parts after it go to 0. A new major of the upstream is a new line, so the major goes up |
+| The previous RC of the same upstream version | the strategy | Removed, for the chart and each chart that moves with it, with charts' `make remove`, and taken out of `release.yaml`, before the new one is written. Only when the version held is an RC of the same base |
+| The new version in `release.yaml` | the strategy | `{base}+up{upstream}` is put first in the list of the chart and of each chart that moves with it |
+
+`with:` names the package and the charts that move with it (`rancher-backup` and `rancher-backup-crd`).
+
+### Not in the bump
+
+* **The code freeze.** The team's tooling skips a branch that the org's code freeze ruleset freezes. A freeze is not a reason to stop preparing a pull request for when it thaws, so `gero` does not check it.
+* **Charts v2.** From v2.16 the chart's team stages the charts from its own repo, and charts' shared workflow works out the chart version and opens the pull request on `staging`, so nothing is written in charts from outside. What `gero` does there is for the charts v2 work.
+* **Un-RC from charts.** Charts asks the chart's repo to tag the stable from the newest RC, which publishes a release that the bump then ships as `UnRC`. The tagging is the producer's.
 
 ## Reading a hop
 
@@ -106,7 +130,6 @@ A chart has no tag. Its releases are the versions listed in the index charts pub
 * The walk through several hops, the tree in `lines resolve` and `--depth`.
 * Checking a held tag's stage against the release team's rule.
 * The `chartVersion` scheme in `internal/tagscheme` and the read of a chart's index: the `rancher-charts` stream names it and `tagscheme.ForStream` answers that it is not built. The branch heads of a project whose scheme is not built are shown all the same.
-* Reading the team's bash tooling for Charts PRs and writing down what it does, by line.
 * `chartsPackageBump` and BRO's tag into a charts bump: the strategy is registered and stops a run before it writes.
 * A `chartVersion` series read as a floor.
 * Pull request fields on a block of `branches`, and one pull request for each shared branch: a shared branch is reported as of the first line listed for it.
