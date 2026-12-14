@@ -77,6 +77,46 @@ func TestTheValuesOfATargetAreWorkedOutWithoutWritingAnything(t *testing.T) {
 	assert.Empty(t, order, "no strategy runs")
 }
 
+func TestTheSubjectIsTheEditsElseTheProducersName(t *testing.T) {
+	target := func(route Route) Target {
+		return Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}
+	}
+
+	t.Run("an Edit that gives one", func(t *testing.T) {
+		var order []string
+		route := orderRoute(t, &order, []string{"bump"},
+			d("Edit", "bump", "{holding: cons-chart}", "  subject: rancher-backup\n  strategy: {name: bump, with: {charts: [\"{subject}\", \"{subject}-crd\"]}}\n"))
+
+		values, err := route.Values(bg, files{"pkg.yaml": consPackage}, target(route), "v1.0.1", "abc")
+		require.NoError(t, err)
+		assert.Equal(t, "rancher-backup", values["subject"])
+
+		_, err = route.Run(bg, files{"pkg.yaml": consPackage}, &recorder{order: &order}, target(route), "v1.0.1", "abc", "/work", nil)
+		require.NoError(t, err)
+		assert.Contains(t, order, "strategy bump charts=rancher-backup|rancher-backup-crd")
+	})
+	t.Run("an Edit that gives none", func(t *testing.T) {
+		var order []string
+		route := orderRoute(t, &order, []string{"bump"},
+			d("Edit", "bump", "{holding: cons-chart}", "  strategy: {name: bump, with: {name: \"{subject}\"}}\n"))
+
+		values, err := route.Values(bg, files{"pkg.yaml": consPackage}, target(route), "v1.0.1", "abc")
+		require.NoError(t, err)
+		assert.Equal(t, "prod", values["subject"], "the producer's config name, as {source}")
+	})
+	t.Run("two Edits of one change that give different ones", func(t *testing.T) {
+		var order []string
+		route := orderRoute(t, &order, []string{"bump"},
+			d("Edit", "one", "{holding: cons-chart}", "  subject: a\n  strategy: {name: bump}\n"),
+			d("Edit", "two", "{holding: cons-chart}", "  subject: b\n  postEdit:\n    - {run: x}\n"))
+
+		_, err := route.Values(bg, files{"pkg.yaml": consPackage}, target(route), "v1.0.1", "abc")
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "subject")
+	})
+}
+
 func TestAComputeStepsRuleIsCheckedWhenTheEngineIsBuilt(t *testing.T) {
 	tests := []struct {
 		name, compute, want string

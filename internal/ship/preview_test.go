@@ -214,6 +214,20 @@ func TestRenderPreviewTheTitleSaysWhetherTheReleaseIsAPrerelease(t *testing.T) {
 	}
 }
 
+func TestRenderPreviewTheSubjectIsTheEditsElseTheSource(t *testing.T) {
+	in := previewFixture(t)
+	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{title: "[{branch}] {subject}"}`)
+
+	got, err := renderPreview(in)
+	require.NoError(t, err)
+	assert.Equal(t, "[v2.15] scc-operator", got.Title, "with no subject, the producer's config name")
+
+	in.values = map[string]string{"subject": "rancher-backup"}
+	got, err = renderPreview(in)
+	require.NoError(t, err)
+	assert.Equal(t, "[v2.15] rancher-backup", got.Title, "the subject the edits give")
+}
+
 func TestRenderPreviewTheUsersPrefixReplacesTheProjectsWhole(t *testing.T) {
 	in := previewFixture(t)
 	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{branchPrefix: "auto/"}`)

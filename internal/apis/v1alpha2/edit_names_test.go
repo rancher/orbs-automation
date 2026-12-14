@@ -30,7 +30,7 @@ const (
 func TestAnEditWhoseNamesComeBeforeTheyAreUsedIsFine(t *testing.T) {
 	rep := validateSet(t, editNamesSet(t, "{holding: [h-url, h-base]}",
 		"  preEdit:\n"+loadBase+loadURL+computeBase+
-			"    - {strategy: {name: removeIt, with: {base: \"{oldBase}\", tag: \"{tag}\"}}}\n"+
+			"    - {strategy: {name: removeIt, with: {base: \"{oldBase}\", tag: \"{tag}\", charts: [\"{subject}\", \"{subject}-crd\"]}}}\n"+
 			"  strategy: {name: bumpIt, with: {chartBase: \"{chartBase}\", version: \"{version}\"}}\n")...)
 
 	assert.Empty(t, rep.Findings)
@@ -93,6 +93,9 @@ func TestAnEditsNamesAndHoldingsRules(t *testing.T) {
 		{"a name made twice", "{holding: [h-url, h-base]}",
 			"  preEdit:\n" + loadBase + "    - {load: {holding: h-url, as: oldBase}}\n    - {compute: {holding: h-base, rule: r, as: c}}\n",
 			"spec.preEdit[1].load.as", "twice"},
+		{"a name that is the subject", "{holding: [h-url, h-base]}",
+			"  preEdit:\n    - {load: {holding: h-url, as: subject}}\n    - {compute: {holding: h-base, rule: r, as: c}}\n",
+			"spec.preEdit[0].load.as", "subject"},
 		{"a name that is a variable of the release", "{holding: [h-url, h-base]}",
 			"  preEdit:\n    - {load: {holding: h-url, as: version}}\n    - {compute: {holding: h-base, rule: r, as: c}}\n",
 			"spec.preEdit[0].load.as", "release"},
