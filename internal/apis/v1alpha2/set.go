@@ -99,6 +99,7 @@ func ValidateSetFrom(objs []Object, origin func(Object) string, ctx config.Conte
 	s.holdingStages()
 	s.editSteps()
 	s.goBumpHoldings()
+	s.editNames()
 	s.circular()
 	s.omittedBranches()
 	s.streamsDifferFromDestination()

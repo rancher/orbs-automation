@@ -19,6 +19,17 @@ func (e *Edit) Name() string { return e.Doc.Name }
 // Holdings returns the holdings the edit follows.
 func (e *Edit) Holdings() []*Holding { return e.holdings }
 
+// Holding returns the holding of the edit with the name, or nil. A load or compute
+// step names one of them.
+func (e *Edit) Holding(name string) *Holding {
+	for _, h := range e.holdings {
+		if h.Name() == name {
+			return h
+		}
+	}
+	return nil
+}
+
 // Env is the environment the edit's steps and strategy run in: names to templates
 // that are rendered for each target.
 func (e *Edit) Env() map[string]string { return e.Doc.Spec.Env }

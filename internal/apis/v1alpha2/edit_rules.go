@@ -2,6 +2,7 @@ package v1alpha2
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -87,14 +88,76 @@ func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
 	for i, st := range steps {
 		at := fmt.Sprintf("%s[%d]", path, i)
 		switch {
-		case st.Strategy != nil && len(st.Run) > 0:
-			r.Errorf(at, "is a program or a strategy, one or the other")
+		case stepKinds(st) > 1:
+			r.Errorf(at, "is one step: run, strategy, load or compute, one or the other")
 		case st.Strategy != nil:
 			checkStrategyStep(r, at, st, pre)
+		case st.Load != nil:
+			checkLoadStep(r, at, *st.Load, pre)
+		case st.Compute != nil:
+			checkComputeStep(r, at, *st.Compute, pre)
 		default:
 			checkProgramStep(r, at, st)
 		}
 		checkRange(r, at, lines.Range{Since: st.Since, Until: st.Until})
+	}
+}
+
+// stepKinds counts the kinds a step is written as.
+func stepKinds(st Step) int {
+	n := 0
+	for _, is := range []bool{len(st.Run) > 0, st.Strategy != nil, st.Load != nil, st.Compute != nil} {
+		if is {
+			n++
+		}
+	}
+	return n
+}
+
+// valueName is what the name of a value of an Edit's context looks like.
+var valueName = regexp.MustCompile(`^[a-z][A-Za-z0-9]*$`)
+
+// checkValueName checks the name a load or compute step gives its value.
+func checkValueName(r *config.Report, at, name string) {
+	switch {
+	case name == "":
+		r.Errorf(at, "required: the name the value has for the steps after it")
+	case !valueName.MatchString(name):
+		r.Errorf(at, "%q is not a name: write it like chartBase", name)
+	}
+}
+
+// checkLoadStep checks a step that loads what a holding holds: in preEdit only,
+// with a holding and a name.
+func checkLoadStep(r *config.Report, at string, l LoadStep, pre bool) {
+	if !pre {
+		r.Errorf(at+".load", "is a step of preEdit only: it loads what the branch holds before the write")
+	}
+	if l.Holding == "" {
+		r.Errorf(at+".load.holding", "required: the holding whose value is loaded")
+	}
+	checkValueName(r, at+".load.as", l.As)
+}
+
+// checkComputeStep checks a step that computes an ownVersion holding's value: in
+// preEdit only, with a holding, a rule and a name, and inputs that are templates.
+// That the rule exists and takes these inputs is for the engine, as a strategy's
+// values are.
+func checkComputeStep(r *config.Report, at string, c ComputeStep, pre bool) {
+	if !pre {
+		r.Errorf(at+".compute", "is a step of preEdit only: it works out a value before the write")
+	}
+	if c.Holding == "" {
+		r.Errorf(at+".compute.holding", "required: the ownVersion holding the value is for")
+	}
+	if c.Rule == "" {
+		r.Errorf(at+".compute.rule", "required: the rule that works out the value")
+	}
+	checkValueName(r, at+".compute.as", c.As)
+	for _, name := range slices.Sorted(maps.Keys(c.Inputs)) {
+		if _, err := templates.Placeholders(c.Inputs[name]); err != nil {
+			r.Errorf(at+".compute."+name, "%v", err)
+		}
 	}
 }
 

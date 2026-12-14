@@ -128,6 +128,12 @@ func (e *Engine) configure(strategies *StrategyRegistry, ed *chain.Edit) error {
 		}
 	}
 	for i, st := range ed.PreEdit() {
+		if st.IsCompute() {
+			if err := checkRule(st); err != nil {
+				errs = append(errs, fmt.Errorf("Edit %q: preEdit[%d]: %w", ed.Name(), i, err))
+			}
+			continue
+		}
 		if !st.IsStrategy() {
 			continue
 		}
@@ -140,6 +146,57 @@ func (e *Engine) configure(strategies *StrategyRegistry, ed *chain.Edit) error {
 			e.stepAppliers[ed] = map[int]Applier{}
 		}
 		e.stepAppliers[ed][i] = applier
+	}
+	return errors.Join(errs...)
+}
+
+// compute runs a compute step's rule over its inputs, rendered with the values of
+// the Edit's context.
+func compute(st chain.Step, values map[string]string, rel Release) (string, error) {
+	rule, err := RuleNamed(st.Rule)
+	if err != nil {
+		return "", err
+	}
+	inputs, err := renderAll(st.Inputs, values)
+	if err != nil {
+		return "", err
+	}
+	return rule.Compute(inputs, rel)
+}
+
+// renderAll renders each template of a map with the values of an Edit's context.
+func renderAll(templatesOf map[string]string, values map[string]string) (map[string]string, error) {
+	if templatesOf == nil {
+		return nil, nil
+	}
+	out := make(map[string]string, len(templatesOf))
+	for _, key := range slices.Sorted(maps.Keys(templatesOf)) {
+		v, err := templates.Render(templatesOf[key], values)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", key, err)
+		}
+		out[key] = v
+	}
+	return out, nil
+}
+
+// checkRule checks that a compute step's rule exists and that the step gives it
+// the inputs it takes, and no others.
+func checkRule(st chain.Step) error {
+	rule, err := RuleNamed(st.Rule)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, name := range rule.Inputs() {
+		if _, ok := st.Inputs[name]; !ok {
+			errs = append(errs, fmt.Errorf("the rule %s needs %s", rule.Name(), name))
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(st.Inputs)) {
+		if !slices.Contains(rule.Inputs(), name) {
+			errs = append(errs, fmt.Errorf("the rule %s takes no %s: it takes %s", rule.Name(), name, strings.Join(rule.Inputs(), ", ")))
+		}
 	}
 	return errors.Join(errs...)
 }
@@ -525,12 +582,21 @@ func (ref StepRef) Unit(changes []Change) Unit {
 	return Unit{Kind: UnitStep, Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run}
 }
 
-// Steps returns the steps that run for a target, in the order they run: the
-// edits' pre-edit steps before the write and their post-edit steps after it. Only
-// steps whose range holds the target's line run; a branch in no line gets every
-// step that has no range. A route that skips the producer's steps leaves out the
-// ones that run from the producer's repo (SkippedSteps).
+// Steps returns the steps that run for a target and do something a plan names, in
+// the order they run: the edits' pre-edit programs and strategies before the write
+// and their post-edit steps after it. A load or a compute step changes no file, so
+// it is not among them. Only steps whose range holds the target's line run; a
+// branch in no line gets every step that has no range. A route that skips the
+// producer's steps leaves out the ones that run from the producer's repo
+// (SkippedSteps).
 func (r Route) Steps(t Target) (pre, post []StepRef) {
+	pre, post = r.allSteps(t)
+	return slices.DeleteFunc(pre, func(ref StepRef) bool { return ref.Step.IsLoad() || ref.Step.IsCompute() }), post
+}
+
+// allSteps is every step that runs for a target, loads and computes among them, in
+// the order they run, by phase.
+func (r Route) allSteps(t Target) (pre, post []StepRef) {
 	ran, _ := r.split(t)
 	for _, ref := range ran {
 		if ref.Phase == PreEdit {
@@ -558,7 +624,7 @@ func (r Route) split(t Target) (ran, skipped []StepRef) {
 	collect := func(phase Phase, name string, steps []chain.Step) []StepRef {
 		var out []StepRef
 		for i, st := range steps {
-			if st.AppliesTo(t.Line) && !st.IsLoad() && !st.IsCompute() { // load and compute are not run yet
+			if st.AppliesTo(t.Line) {
 				out = append(out, StepRef{Phase: phase, Edit: name, Index: i, Step: st})
 			}
 		}
@@ -671,7 +737,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 	if err := r.readyFor(holdings); err != nil {
 		return Result{}, err
 	}
-	pre, post := r.Steps(t)
+	pre, post := r.allSteps(t)
 	var pattern string // the tag pattern of the stream the holdings' artifacts come from
 	if len(holdings) > 0 {
 		pattern = tagPatternOf(holdings[0])
@@ -697,15 +763,56 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 	for _, ed := range chain.EditsOf(holdings) {
 		byName[ed.Name()] = ed
 	}
+	var rel Release // the release, with the variables of the first holding's artifact
+	if len(holdings) > 0 {
+		if rel, err = t.releaseOf(r.Producer, r.pull, holdings[0], tag, commit); err != nil {
+			return Result{}, err
+		}
+	}
+	values := map[string]map[string]string{} // each edit's context: the release's variables and what its steps made
+	valuesOf := func(edit string) map[string]string {
+		if values[edit] == nil {
+			values[edit] = releaseVars(rel)
+		}
+		return values[edit]
+	}
+	computed := map[*chain.Holding]string{} // the value each ownVersion holding is written with
 	step := func(ref StepRef) error {
-		if ref.Step.IsStrategy() {
-			got, err := r.engine.stepAppliers[byName[ref.Edit]][ref.Index].Apply(ctx, tree, StrategyInput{
+		where := fmt.Sprintf("%s[%d] of Edit %q", ref.Phase, ref.Index, ref.Edit)
+		ed := byName[ref.Edit]
+		switch {
+		case ref.Step.IsLoad():
+			h := ed.Holding(ref.Step.Load)
+			_, text, err := ReadValue(ctx, tree, h, t.Line, t.Branch)
+			if err != nil {
+				return fmt.Errorf("%s: load %s: %w", where, ref.Step.Load, err)
+			}
+			value, err := LoadedValue(h, text)
+			if err != nil {
+				return fmt.Errorf("%s: load %s: %w", where, ref.Step.Load, err)
+			}
+			valuesOf(ref.Edit)[ref.Step.As] = value
+			return nil
+		case ref.Step.IsCompute():
+			value, err := compute(ref.Step, valuesOf(ref.Edit), rel)
+			if err != nil {
+				return fmt.Errorf("%s: compute %s: %w", where, ref.Step.Compute, err)
+			}
+			valuesOf(ref.Edit)[ref.Step.As] = value
+			computed[ed.Holding(ref.Step.Compute)] = value
+			return nil
+		case ref.Step.IsStrategy():
+			with, err := renderAll(ref.Step.With, valuesOf(ref.Edit))
+			if err != nil {
+				return fmt.Errorf("%s: %s: %w", where, ref.Step, err)
+			}
+			got, err := r.engine.stepAppliers[ed][ref.Index].Apply(ctx, tree, StrategyInput{
 				Edit: ref.Edit, Producer: r.Producer, Consumer: r.Consumer,
 				Release: newRelease(tag, pattern, r.producerSlug(), commit),
-				Line:    t.Line, Branch: t.Branch, Dir: dir, Runner: withEnv(runner, edits), With: ref.Step.With,
+				Line:    t.Line, Branch: t.Branch, Dir: dir, Runner: withEnv(runner, edits), With: with,
 			})
 			if err != nil {
-				return fmt.Errorf("%s[%d] of Edit %q: %s: %w", ref.Phase, ref.Index, ref.Edit, ref.Step, err)
+				return fmt.Errorf("%s: %s: %w", where, ref.Step, err)
 			}
 			res.Changed = res.Changed || got.Changed
 			res.Changes = append(res.Changes, got.Changes...)
@@ -737,6 +844,22 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		wrote = append(wrote, got.Changes...)
 		written[h] = got.Changes
 	}
+	for _, ed := range chain.EditsOf(holdings) {
+		for _, h := range ed.Holdings() {
+			value, ok := computed[h]
+			if !ok {
+				continue
+			}
+			got, err := ApplyValue(ctx, tree, h, t.Line, t.Branch, value)
+			if err != nil {
+				return res, fmt.Errorf("Holding %q: %w", h.Name(), err)
+			}
+			res.Changed = res.Changed || got.Changed
+			res.Changes = append(res.Changes, got.Changes...)
+			wrote = append(wrote, got.Changes...)
+			written[h] = got.Changes
+		}
+	}
 	if err := checkpoint(Unit{Kind: UnitEdit, Changes: wrote}); err != nil {
 		return res, err
 	}
@@ -745,11 +868,15 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		if applier == nil {
 			continue
 		}
+		with, err := renderAll(ed.With(), valuesOf(ed.Name()))
+		if err != nil {
+			return res, fmt.Errorf("Edit %q: %s: %w", ed.Name(), ed.Strategy(), err)
+		}
 		got, err := applier.Apply(ctx, tree, StrategyInput{
 			Edit: ed.Name(), Producer: r.Producer, Consumer: r.Consumer,
 			Release: newRelease(tag, tagPatternOf(holdings[0]), r.producerSlug(), commit),
 			Line:    t.Line, Branch: t.Branch,
-			Dir: dir, Runner: withEnv(runner, edits), Changes: changesOf(ed, written), With: ed.With(),
+			Dir: dir, Runner: withEnv(runner, edits), Changes: changesOf(ed, written), With: with,
 		})
 		if err != nil {
 			return res, fmt.Errorf("Edit %q: %w", ed.Name(), err)
