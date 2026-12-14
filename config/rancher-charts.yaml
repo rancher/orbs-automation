@@ -57,15 +57,6 @@ spec:
   at: {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
 ---
-# The app version in the chart's patch, so the patch still applies to the new chart.
-apiVersion: gero/v1alpha2
-kind: Holding
-name: charts-holds-bro-patch
-refs: {project: rancher-charts, artifact: bro-chart}
-spec:
-  at: {file: packages/rancher-backup/generated-changes/patch/Chart.yaml.patch, key: 'appVersion: (v\S+)', format: regex}
-  holds: {kind: release, form: "{tag}", stage: dev, accept: all, lines: {until: v2.15}}
----
 # The chart's own base version, which a chart version is made of with BRO's ({base}+up{version}). It is no release of
 # BRO: its compute step moves it as BRO's version moved.
 apiVersion: gero/v1alpha2
@@ -77,11 +68,12 @@ spec:
   holds: {kind: ownVersion, stage: dev, lines: {until: v2.15}}
 ---
 # Shipping a BRO release into a charts v1 branch, in the order of the team's push to charts: work out the base, take
-# out the previous RC, write the URLs, the patch and the base, list the new version, and regenerate the chart.
+# out the previous RC, write the URLs and the base, list the new version, set the app version in the chart's patch so
+# it still applies, and regenerate the chart.
 apiVersion: gero/v1alpha2
 kind: Edit
 name: charts-bump-rancher-backup
-refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-patch, charts-holds-bro-base]}
+refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-base]}
 spec:
   subject: rancher-backup  # BRO's chart, as charts calls it
   commitTitle: "chore(charts): Update {subject} package.yaml for {tag}"
@@ -98,6 +90,11 @@ spec:
     with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
     commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"
   postEdit:
+    # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
+    - strategy:
+        name: setValue
+        with: {file: "packages/{subject}/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "{tag}"}
+        commitTitle: "chore(charts): Update the app version of {subject}'s chart patch to {tag}"
     - {run: [make, prepare, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
     - {run: [make, patch, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
     - {run: [make, clean], commitTitle: "chore(charts): Refresh {subject} chart patches"}

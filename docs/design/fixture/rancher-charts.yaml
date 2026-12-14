@@ -47,15 +47,6 @@ spec:
   at: {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all}
 ---
-# The app version in the chart's patch, so the patch still applies to the new chart.
-apiVersion: gero/v1alpha2
-kind: Holding
-name: charts-holds-bro-patch
-refs: {project: rancher-charts, artifact: bro-chart}
-spec:
-  at: {file: packages/rancher-backup/generated-changes/patch/Chart.yaml.patch, key: 'appVersion: (v\S+)', format: regex}
-  holds: {kind: release, form: "{tag}", stage: dev, accept: all}
----
 # The chart's own base version: no release of BRO, moved by its compute step as BRO's version moved.
 apiVersion: gero/v1alpha2
 kind: Holding
@@ -69,7 +60,7 @@ spec:
 apiVersion: gero/v1alpha2
 kind: Edit
 name: charts-bump-rancher-backup
-refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-patch, charts-holds-bro-base]}
+refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-base]}
 spec:
   subject: rancher-backup  # BRO's chart, as charts calls it
   commitTitle: "chore(charts): Update {subject} package.yaml for {tag}"
@@ -86,6 +77,11 @@ spec:
     with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
     commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"
   postEdit:
+    # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
+    - strategy:
+        name: setValue
+        with: {file: "packages/{subject}/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "{tag}"}
+        commitTitle: "chore(charts): Update the app version of {subject}'s chart patch to {tag}"
     - {run: [make, prepare, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
     - {run: [make, patch, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
     - {run: [make, clean], commitTitle: "chore(charts): Refresh {subject} chart patches"}
