@@ -43,7 +43,7 @@ func TestFollowUpstreamRefusesWhatIsNotAVersion(t *testing.T) {
 		{"a base that is not three numbers", "110.0", "11.0.5", "11.0.6", "base"},
 		{"a base with a prerelease", "110.0.4-rc.1", "11.0.5", "11.0.6", "base"},
 		{"an upstream held that is not a version", "110.0.4", "latest", "11.0.6", "from"},
-		{"a release that is not a version", "110.0.4", "11.0.5", "next", "11"},
+		{"a release that is not a version", "110.0.4", "11.0.5", "next", "release"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -1,6 +1,13 @@
 package bump
 
-import "fmt"
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/rancher/orbs-automation/internal/platform/semver"
+)
 
 // Rule is a named rule of a compute step: it works out a value for an ownVersion
 // holding from values of the Edit's context and the release being shipped.
@@ -21,10 +28,12 @@ func Rules() map[string]Rule {
 // RuleNamed returns the compute rule of the name, or an error naming the ones
 // there are.
 func RuleNamed(name string) (Rule, error) {
-	if r, ok := Rules()[name]; ok {
+	rules := Rules()
+	if r, ok := rules[name]; ok {
 		return r, nil
 	}
-	return nil, fmt.Errorf("no compute rule %q", name)
+	names := slices.Sorted(maps.Keys(rules))
+	return nil, fmt.Errorf("no compute rule %q: there are %s", name, strings.Join(names, ", "))
 }
 
 // followUpstream works out a version the holder keeps beside an upstream's, such
@@ -39,6 +48,28 @@ func (followUpstream) Name() string { return "followUpstream" }
 // branch holds now.
 func (followUpstream) Inputs() []string { return []string{"base", "from"} }
 
-func (followUpstream) Compute(inputs map[string]string, _ Release) (string, error) {
-	return inputs["base"], nil
+func (followUpstream) Compute(inputs map[string]string, release Release) (string, error) {
+	base, ok := semver.Parse(inputs["base"])
+	if !ok || base.IsPrerelease() || base.Build != "" || strings.HasPrefix(inputs["base"], "v") {
+		return "", fmt.Errorf("base %q is not a version of three numbers, such as 110.0.4", inputs["base"])
+	}
+	from, ok := semver.Parse(inputs["from"])
+	if !ok {
+		return "", fmt.Errorf("from %q is not a version of the upstream", inputs["from"])
+	}
+	to, ok := semver.Parse(release.Version)
+	if !ok {
+		return "", fmt.Errorf("the release %q is not a version of the upstream", release.Version)
+	}
+	switch {
+	case to.Major == from.Major && to.Minor == from.Minor && to.Patch == from.Patch:
+		// the same version less its prerelease: an RC to an RC, or an RC to its stable
+	case to.Major != from.Major:
+		base = semver.Version{Major: base.Major + 1}
+	case to.Minor != from.Minor:
+		base = semver.Version{Major: base.Major, Minor: base.Minor + 1}
+	default:
+		base.Patch++
+	}
+	return fmt.Sprintf("%d.%d.%d", base.Major, base.Minor, base.Patch), nil
 }
