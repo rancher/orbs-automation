@@ -218,8 +218,26 @@ func (r Route) subjectOf(holdings []*chain.Holding) (string, error) {
 
 // WriteCommit is the title template the edits of a target give the commit of its
 // holdings' write, or empty when they give none.
-func (r Route) WriteCommit(_ Target) (string, error) {
-	return "", nil
+func (r Route) WriteCommit(t Target) (string, error) {
+	template, _, err := writeCommitOf(r.holdingsOf(t))
+	return template, err
+}
+
+// writeCommitOf is the title template the edits of holdings give the commit of
+// their write, and the edit that gives it, whose context renders it. Two edits of
+// the change that give different ones are an error: the write is one commit.
+func writeCommitOf(holdings []*chain.Holding) (template, edit string, err error) {
+	for _, ed := range chain.EditsOf(holdings) {
+		c := ed.CommitTitle()
+		switch {
+		case c == "":
+		case template == "":
+			template, edit = c, ed.Name()
+		case c != template:
+			return "", "", fmt.Errorf("Edits %q and %q of one change give different commit titles for the write, %q and %q: the write is one commit, so give one", edit, ed.Name(), template, c)
+		}
+	}
+	return template, edit, nil
 }
 
 // contextOf is an Edit's context before its first step: the release's variables
@@ -939,6 +957,10 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 	if err != nil {
 		return Result{}, err
 	}
+	writeTitle, writeEdit, err := writeCommitOf(holdings) // before anything runs: two titles for the write stop it
+	if err != nil {
+		return Result{}, err
+	}
 	values := map[string]map[string]string{} // each edit's context: the release's variables, the subject and what its steps made
 	valuesOf := func(edit string) map[string]string {
 		if values[edit] == nil {
@@ -1034,7 +1056,11 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			written[h] = got.Changes
 		}
 	}
-	if err := checkpoint(Unit{Kind: UnitEdit, Changes: wrote}); err != nil {
+	title, err := renderTitle(writeTitle, valuesOf(writeEdit))
+	if err != nil {
+		return res, fmt.Errorf("Edit %q: the write: %w", writeEdit, err)
+	}
+	if err := checkpoint(Unit{Kind: UnitEdit, Changes: wrote, Title: title}); err != nil {
 		return res, err
 	}
 	for _, ed := range chain.EditsOf(holdings) {

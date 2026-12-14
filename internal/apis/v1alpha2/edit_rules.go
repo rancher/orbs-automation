@@ -43,6 +43,9 @@ func (e *Edit) Validate(_ config.Context, r *config.Report) {
 	checkSteps(r, "spec.preEdit", s.PreEdit, true)
 	checkSteps(r, "spec.postEdit", s.PostEdit, false)
 	checkEnv(r, s.Env)
+	if s.CommitTitle != "" {
+		checkTitle(r, "spec.commitTitle", s.CommitTitle)
+	}
 }
 
 // checkStrategy checks that a strategy is named, and named like one. Its values

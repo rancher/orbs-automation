@@ -72,6 +72,13 @@ func renderPreview(in previewInput) (proposal.Preview, error) {
 	if err != nil {
 		return proposal.Preview{}, fmt.Errorf("commit message: %w", err)
 	}
+	if in.commit != "" { // the title the edits give the write, with gero's body
+		title, err := templates.Render(in.commit, planVars(in))
+		if err != nil {
+			return proposal.Preview{}, fmt.Errorf("commit title %q: %w", in.commit, err)
+		}
+		commit = bump.WithTitle(commit, title)
+	}
 	body, err := templates.Render(texts.Body(), vars)
 	if err != nil {
 		return proposal.Preview{}, fmt.Errorf("body: %w", err)
