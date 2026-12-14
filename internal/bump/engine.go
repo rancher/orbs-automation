@@ -40,6 +40,9 @@ type StrategyInput struct {
 	// Changes is what the holdings of the edit wrote for this target, before the
 	// strategy runs.
 	Changes []Change
+	// With is the strategy's own values for this target, rendered over the Edit's
+	// context.
+	With map[string]string
 }
 
 // Applier is a strategy configured for one edit: the extra change a named rule
@@ -699,7 +702,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			got, err := r.engine.stepAppliers[byName[ref.Edit]][ref.Index].Apply(ctx, tree, StrategyInput{
 				Edit: ref.Edit, Producer: r.Producer, Consumer: r.Consumer,
 				Release: newRelease(tag, pattern, r.producerSlug(), commit),
-				Line:    t.Line, Branch: t.Branch, Dir: dir, Runner: withEnv(runner, edits),
+				Line:    t.Line, Branch: t.Branch, Dir: dir, Runner: withEnv(runner, edits), With: ref.Step.With,
 			})
 			if err != nil {
 				return fmt.Errorf("%s[%d] of Edit %q: %s: %w", ref.Phase, ref.Index, ref.Edit, ref.Step, err)
@@ -746,7 +749,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			Edit: ed.Name(), Producer: r.Producer, Consumer: r.Consumer,
 			Release: newRelease(tag, tagPatternOf(holdings[0]), r.producerSlug(), commit),
 			Line:    t.Line, Branch: t.Branch,
-			Dir: dir, Runner: withEnv(runner, edits), Changes: changesOf(ed, written),
+			Dir: dir, Runner: withEnv(runner, edits), Changes: changesOf(ed, written), With: ed.With(),
 		})
 		if err != nil {
 			return res, fmt.Errorf("Edit %q: %w", ed.Name(), err)
