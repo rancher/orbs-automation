@@ -271,6 +271,21 @@ func TestRenderPreviewTheWritesCommitTakesTheEditsTitle(t *testing.T) {
 	assert.Equal(t, plainRest, rest, "the body is gero's")
 }
 
+func TestRenderPreviewAStepThatJoinsTheNextSaysSo(t *testing.T) {
+	in := previewFixture(t)
+	in.steps = []bump.StepRef{
+		{Phase: bump.PostEdit, Edit: "bump", Index: 0, Step: chain.Step{Run: []string{"make", "prepare"}, JoinNext: true}},
+		{Phase: bump.PostEdit, Edit: "bump", Index: 1, Step: chain.Step{Run: []string{"make", "clean"}}},
+	}
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	require.Len(t, got.Steps, 2)
+	assert.True(t, got.Steps[0].JoinsNext)
+	assert.False(t, got.Steps[1].JoinsNext)
+}
+
 func TestRenderPreviewTheUsersPrefixReplacesTheProjectsWhole(t *testing.T) {
 	in := previewFixture(t)
 	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{branchPrefix: "auto/"}`)

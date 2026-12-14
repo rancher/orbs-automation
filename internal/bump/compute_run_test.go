@@ -204,6 +204,23 @@ func TestTheEditsOfOneChangeGiveTheWriteOneTitle(t *testing.T) {
 	require.Error(t, err, "a run refuses it too")
 }
 
+func TestAStepThatJoinsTheNextIsMarkedSo(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, nil,
+		d("Edit", "bump", "{holding: cons-chart}", "  postEdit:\n    - {run: [make, prepare], joinNext: true}\n    - {run: [make, clean]}\n"))
+	var units []Unit
+
+	_, err := route.Run(bg, files{"pkg.yaml": consPackage}, &recorder{order: &order}, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc", "/work", func(_ context.Context, u Unit) error {
+		units = append(units, u)
+		return nil
+	})
+
+	require.NoError(t, err)
+	require.Len(t, units, 3, "the write and the two steps")
+	assert.True(t, units[1].JoinNext, "make prepare joins the next commit")
+	assert.False(t, units[2].JoinNext)
+}
+
 func TestAComputeStepsRuleIsCheckedWhenTheEngineIsBuilt(t *testing.T) {
 	tests := []struct {
 		name, compute, want string
