@@ -29,6 +29,7 @@ func TestAValidEditHasNoFindings(t *testing.T) {
 		"a step for some lines":  "  postEdit:\n    - {run: scripts/regen, since: v2.14, until: v2.16}\n",
 		"a strategy with values": "  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}\n",
 		"a strategy alone":       "  strategy: {name: chartsPackageBump}\n",
+		"a strategy step before": "  preEdit:\n    - {strategy: {name: chartsRemovePreviousRC, with: {charts: a}}}\n    - {run: [make, prepare]}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			e, rep := loadEdit(t, spec)
@@ -47,6 +48,10 @@ func TestEditRules(t *testing.T) {
 		{"a strategy that is not a name", "  strategy: {name: \"bump it\"}\n", "spec.strategy.name", "name"},
 		{"a strategy with no name", "  strategy: {with: {package: a}}\n", "spec.strategy.name", "required"},
 		{"a step that runs nothing", "  postEdit:\n    - {since: v2.14}\n", "spec.postEdit[0].run", "required"},
+		{"a step that is a program and a strategy", "  preEdit:\n    - {run: x, strategy: {name: s}}\n", "spec.preEdit[0]", "one or the other"},
+		{"a strategy step after the write", "  postEdit:\n    - {strategy: {name: s}}\n", "spec.postEdit[0].strategy", "preEdit"},
+		{"a strategy step with no name", "  preEdit:\n    - {strategy: {with: {a: b}}}\n", "spec.preEdit[0].strategy.name", "required"},
+		{"a strategy step from a repo", "  preEdit:\n    - {strategy: {name: s}, from: producer}\n", "spec.preEdit[0].from", "program"},
 		{"a step that runs an empty program", "  preEdit:\n    - {run: [\"\"]}\n", "spec.preEdit[0].run", "empty"},
 		{"a since that is not a line", "  postEdit:\n    - {run: x, since: 2.14}\n", "spec.postEdit[0].since", "v2.16"},
 		{"an until that is not a line", "  preEdit:\n    - {run: x, until: latest}\n", "spec.preEdit[0].until", "v2.16"},

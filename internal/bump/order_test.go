@@ -56,6 +56,44 @@ func orderEngine(t *testing.T, order *[]string, strategies []string, extra ...st
 	return e, e.RoutesFrom(g.Project("prod"))[0]
 }
 
+func TestAStrategyStepRunsInItsPlaceBeforeTheWriteWithItsOwnValues(t *testing.T) {
+	var order []string
+	_, route := orderEngine(t, &order, []string{"first", "action"},
+		d("Edit", "bump", "{holding: cons-image}",
+			"  preEdit:\n    - {run: before}\n    - {strategy: {name: first, with: {a: \"1\"}}}\n    - {run: between}\n  strategy: {name: action}\n"),
+	)
+	tree := files{"build.yaml": consFiles}
+	rec := &recorder{order: &order}
+	var units []Unit
+
+	_, err := route.Run(bg, tree, rec, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[:1]}, "v1.2.0", "abc", "/work", func(_ context.Context, u Unit) error {
+		order = append(order, fmt.Sprintf("unit %s", u.Kind))
+		units = append(units, u)
+		return nil
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"run before", "unit step",
+		"strategy first a=1", "unit strategy",
+		"run between", "unit step",
+		"unit edit",
+		"strategy action ", "unit strategy",
+	}, order)
+	require.Len(t, units, 5)
+	assert.Equal(t, Unit{Kind: UnitStrategy, Phase: PreEdit, Edit: "bump", Strategy: "first", Index: 1}, units[1], "the step names its place")
+}
+
+func TestAStrategyStepIsConfiguredWhenTheEngineIsBuilt(t *testing.T) {
+	g := chaintest.Load(t, world(d("Edit", "bump", "{holding: cons-image}", "  preEdit:\n    - {strategy: {name: nope}}\n"))...)
+
+	_, err := NewEngine(Builtin(), g)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `Edit "bump"`)
+	assert.Contains(t, err.Error(), "nope")
+}
+
 func TestAnEditRunsItsPreEditStepsThenWritesThenItsStrategyThenItsPostEditSteps(t *testing.T) {
 	var order []string
 	_, route := orderEngine(t, &order, []string{"record"},
