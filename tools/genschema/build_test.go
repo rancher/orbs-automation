@@ -99,6 +99,11 @@ func TestATypeThatDecodesItselfIsDescribedByTheFormsItReads(t *testing.T) {
 	refs := dig(t, doc, "$defs", "Project", "properties", "refs")
 	assert.Equal(t, "object", dig(t, refs, "type"))
 	assert.NotNil(t, dig(t, refs, "additionalProperties", "oneOf"), "a name or a list of names")
+
+	value := dig(t, built(t)["v1alpha2/edit.schema.json"], "$defs", "StrategyRef", "properties", "with", "additionalProperties", "oneOf").([]any)
+	require.Len(t, value, 2, "a strategy's value is a string or a list of strings")
+	assert.Equal(t, "string", dig(t, value[0], "type"))
+	assert.Equal(t, "array", dig(t, value[1], "type"))
 }
 
 func TestADateIsADateAndNotATimestamp(t *testing.T) {

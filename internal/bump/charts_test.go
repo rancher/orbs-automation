@@ -2,6 +2,7 @@ package bump
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -10,28 +11,31 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// commands records the programs a strategy runs, in order, and where.
-type commands struct{ ran []string }
+// commands records the programs a strategy runs, in order, and where, failing the
+// one named.
+type commands struct {
+	ran  []string
+	fail string
+}
 
 func (c *commands) Run(_ context.Context, step chain.Step, env StepEnv) error {
-	c.ran = append(c.ran, env.Dir+": "+strings.Join(step.Run, " "))
+	cmd := strings.Join(step.Run, " ")
+	c.ran = append(c.ran, env.Dir+": "+cmd)
+	if cmd == c.fail {
+		return errors.New("exit 2")
+	}
 	return nil
 }
 
-const removeWith = "rancher-backup,rancher-backup-crd"
-
-// ones is a strategy's values, each written as one string.
-func ones(with map[string]string) map[string][]string {
-	out := make(map[string][]string, len(with))
-	for k, v := range with {
-		out[k] = []string{v}
-	}
-	return out
+// removeValues are chartsRemovePreviousRC's values for the chart and its CRD
+// chart, with the base and upstream given.
+func removeValues(base, upstream string) map[string][]string {
+	return map[string][]string{"charts": {"rancher-backup", "rancher-backup-crd"}, "base": {base}, "upstream": {upstream}}
 }
 
 func removeRC(t *testing.T) Applier {
 	t.Helper()
-	a, err := chartsRemovePreviousRC{}.Configure(ones(map[string]string{"charts": removeWith, "base": "{oldBase}", "upstream": "{oldUp}"}))
+	a, err := chartsRemovePreviousRC{}.Configure(removeValues("{oldBase}", "{oldUp}"))
 	require.NoError(t, err)
 	return a
 }
@@ -48,8 +52,7 @@ func TestRemovingThePreviousRCOfTheSameVersion(t *testing.T) {
 			run := &commands{}
 
 			res, err := removeRC(t).Apply(bg, tree, StrategyInput{
-				Release: Release{Version: release}, Dir: "/work", Runner: run,
-				With: ones(map[string]string{"charts": removeWith, "base": "110.0.5", "upstream": "11.0.6-rc.1"}),
+				Release: Release{Version: release}, Dir: "/work", Runner: run, With: removeValues("110.0.5", "11.0.6-rc.1"),
 			})
 
 			require.NoError(t, err)
@@ -64,6 +67,32 @@ func TestRemovingThePreviousRCOfTheSameVersion(t *testing.T) {
 	}
 }
 
+func TestOnlyAChartWhoseRCReleaseYAMLListsHasItRemoved(t *testing.T) {
+	tree := files{"release.yaml": "rancher-backup:\n  - 110.0.5+up11.0.6-rc.1\nrancher-backup-crd:\n  - 110.0.4+up11.0.5\n"}
+	run := &commands{}
+
+	_, err := removeRC(t).Apply(bg, tree, StrategyInput{
+		Release: Release{Version: "11.0.6"}, Dir: "/work", Runner: run, With: removeValues("110.0.5", "11.0.6-rc.1"),
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"/work: make remove CHART=rancher-backup VERSION=110.0.5+up11.0.6-rc.1"}, run.ran, "the CRD chart's RC is already gone")
+	assert.Equal(t, "rancher-backup: []\nrancher-backup-crd:\n  - 110.0.4+up11.0.5\n", tree["release.yaml"])
+}
+
+func TestAFailedRemoveOfAListedRCStopsTheRun(t *testing.T) {
+	tree := files{"release.yaml": releaseWithRC}
+	run := &commands{fail: "make remove CHART=rancher-backup VERSION=110.0.5+up11.0.6-rc.1"}
+
+	_, err := removeRC(t).Apply(bg, tree, StrategyInput{
+		Release: Release{Version: "11.0.6"}, Dir: "/work", Runner: run, With: removeValues("110.0.5", "11.0.6-rc.1"),
+	})
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "make remove CHART=rancher-backup")
+	assert.Equal(t, releaseWithRC, tree["release.yaml"], "release.yaml is left as it was")
+}
+
 func TestNothingIsRemovedWhenTheHeldUpstreamIsNoRCOfTheRelease(t *testing.T) {
 	for name, tt := range map[string]struct{ held, release string }{
 		"a stable to the next RC":            {"11.0.5", "11.0.6-rc.1"},
@@ -74,8 +103,7 @@ func TestNothingIsRemovedWhenTheHeldUpstreamIsNoRCOfTheRelease(t *testing.T) {
 			run := &commands{}
 
 			res, err := removeRC(t).Apply(bg, tree, StrategyInput{
-				Release: Release{Version: tt.release}, Dir: "/work", Runner: run,
-				With: ones(map[string]string{"charts": removeWith, "base": "110.0.4", "upstream": tt.held}),
+				Release: Release{Version: tt.release}, Dir: "/work", Runner: run, With: removeValues("110.0.4", tt.held),
 			})
 
 			require.NoError(t, err)
@@ -89,18 +117,19 @@ func TestNothingIsRemovedWhenTheHeldUpstreamIsNoRCOfTheRelease(t *testing.T) {
 func TestChartsRemovePreviousRCTakesItsValues(t *testing.T) {
 	tests := []struct {
 		name string
-		with map[string]string
+		with map[string][]string
 		want string
 	}{
-		{"no charts", map[string]string{"base": "{b}", "upstream": "{u}"}, "charts"},
-		{"no base", map[string]string{"charts": "a", "upstream": "{u}"}, "base"},
-		{"no upstream", map[string]string{"charts": "a", "base": "{b}"}, "upstream"},
-		{"a value it does not take", map[string]string{"charts": "a", "base": "{b}", "upstream": "{u}", "colour": "red"}, "colour"},
-		{"an empty chart in the list", map[string]string{"charts": "a,,b", "base": "{b}", "upstream": "{u}"}, "charts"},
+		{"no charts", map[string][]string{"base": {"{b}"}, "upstream": {"{u}"}}, "charts"},
+		{"no base", map[string][]string{"charts": {"a"}, "upstream": {"{u}"}}, "base"},
+		{"no upstream", map[string][]string{"charts": {"a"}, "base": {"{b}"}}, "upstream"},
+		{"a value it does not take", map[string][]string{"charts": {"a"}, "base": {"{b}"}, "upstream": {"{u}"}, "colour": {"red"}}, "colour"},
+		{"an empty chart in the list", map[string][]string{"charts": {"a", "", "b"}, "base": {"{b}"}, "upstream": {"{u}"}}, "charts"},
+		{"a base that is a list", map[string][]string{"charts": {"a"}, "base": {"{b}", "{c}"}, "upstream": {"{u}"}}, "base"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := chartsRemovePreviousRC{}.Configure(ones(tt.with))
+			_, err := chartsRemovePreviousRC{}.Configure(tt.with)
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tt.want)

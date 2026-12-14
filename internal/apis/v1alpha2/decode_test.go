@@ -295,6 +295,36 @@ spec:
 	}, e.Spec)
 }
 
+func TestAStrategyValueIsAStringOrAListOfThem(t *testing.T) {
+	e := decodeOne[*Edit](t, `
+apiVersion: gero/v1alpha2
+kind: Edit
+name: e
+refs: {holding: [h]}
+spec:
+  strategy: {name: s, with: {package: rancher-backup, charts: [rancher-backup, rancher-backup-crd]}}
+`)
+
+	assert.Equal(t, map[string]Value{
+		"package": {"rancher-backup"},
+		"charts":  {"rancher-backup", "rancher-backup-crd"},
+	}, e.Spec.Strategy.With)
+}
+
+func TestAStrategyValueIsNoMappingAndNoListOfThem(t *testing.T) {
+	for name, with := range map[string]string{
+		"a mapping":             "{charts: {a: b}}",
+		"a list with a mapping": "{charts: [a, {b: c}]}",
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, rep := decodeReport(t, "apiVersion: gero/v1alpha2\nkind: Edit\nname: e\nrefs: {holding: [h]}\nspec:\n  strategy: {name: s, with: "+with+"}\n")
+
+			require.Error(t, rep.Err())
+			assert.Contains(t, rep.Err().Error(), "string or a list of strings")
+		})
+	}
+}
+
 func TestDecodeRancherLines(t *testing.T) {
 	l := decodeOne[*RancherLines](t, `
 apiVersion: gero/v1alpha2
