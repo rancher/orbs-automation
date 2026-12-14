@@ -132,8 +132,9 @@ One change on one target: what shipping does beyond writing the forms, and in wh
 | Field | Type | Rules |
 |---|---|---|
 | `subject` | text | what the change is called in the consumer (`rancher-backup`); `{subject}` in the context is this, or the producer's config name when it is not given. The Edits of one change that give one give the same |
+| `commit` | template | the title of the commit of the Holdings' write, in place of the one `gero` makes; the body is `gero`'s. The write is one commit for the change, so the Edits of one change that give one give the same |
 | `preEdit` | list of steps | run in the order written, before anything is written; a step is one of the kinds below |
-| `strategy` | `{name, with}` | the action's rule in code, run after the Edit's Holdings are written. `name` is a strategy gero has (`chartsPackageBump`, `chartsTrackingEntry`, `goBump`); `with` is a map of its own values, declared by the strategy, each a template over the context |
+| `strategy` | `{name, with, commit}` | the action's rule in code, run after the Edit's Holdings are written. `name` is a strategy gero has (`chartsPackageBump`, `chartsTrackingEntry`, `goBump`); `with` is a map of its own values, declared by the strategy, each a template over the context; `commit` is the title of its commit, in place of the one `gero` makes |
 | `postEdit` | list of `run` steps | run in the order written, after the action |
 | `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line`, `branch` and the context. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
 
@@ -141,10 +142,12 @@ A step:
 
 | Kind | Written | Does |
 |---|---|---|
-| `run` | `{run, since, until, from}` | runs a program, or a list of arguments, each a template over the context (`PACKAGE={subject}`; a literal brace is written twice); `since` and `until` select lines, `from` where the program comes from |
+| `run` | `{run, since, until, from, commit, joinNext}` | runs a program, or a list of arguments, each a template over the context (`PACKAGE={subject}`; a literal brace is written twice); `since` and `until` select lines, `from` where the program comes from |
 | `load` | `{load: {holding, as}}` | puts the value the Holding holds on the branch now into the context as `as`: the version of the release a release Holding holds, or the text of an `ownVersion` Holding. In `preEdit` only |
 | `compute` | `{compute: {holding, rule, …, as}}` | works out a value with a named rule from values of the context, puts it in the context as `as`, and is the value the action writes to `holding`, an `ownVersion` Holding of the Edit. The rule's own inputs are templates over the context. In `preEdit` only |
-| `strategy` | `{strategy: {name, with}}` | runs a rule in code at that point, with its `with` values. In `preEdit` only |
+| `strategy` | `{strategy: {name, with, commit}, joinNext}` | runs a rule in code at that point, with its `with` values. In `preEdit` only |
+
+A step that changes files makes a commit after it. **`commit`** (a template over the context) is that commit's title in place of the one `gero` makes, and the body is `gero`'s. **`joinNext: true`** makes no commit after the step: what it changed goes into the next commit made, whether a step's, the write's or a strategy's. The last step of `postEdit` has no next commit and does not join; a step that joins gives no `commit`, as it makes none.
 
 **The order is fixed:** `preEdit` in the order written; then the action, which writes every Holding of the Edit (a release Holding from the release through its `form`, an `ownVersion` Holding with its `compute` step's result) and then runs `strategy`; then `postEdit` in the order written. Nothing runs outside these.
 
