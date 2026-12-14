@@ -228,6 +228,19 @@ func TestRenderPreviewTheSubjectIsTheEditsElseTheSource(t *testing.T) {
 	assert.Equal(t, "[v2.15] rancher-backup", got.Title, "the subject the edits give")
 }
 
+func TestRenderPreviewNamesAStepWithItsArgumentsRendered(t *testing.T) {
+	in := previewFixture(t)
+	in.values = map[string]string{"subject": "rancher-backup", "chartBase": "110.0.5"}
+	in.steps = []bump.StepRef{{Phase: bump.PostEdit, Edit: "bump", Step: chain.Step{Run: []string{"make", "prepare", "PACKAGE={subject}", "V={chartBase}+up{version}"}}}}
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	assert.Contains(t, got.Body, "Ran `make prepare PACKAGE=rancher-backup V=110.0.5+up0.5.3`")
+	require.Len(t, got.Steps, 1)
+	assert.Equal(t, "make prepare PACKAGE=rancher-backup V=110.0.5+up0.5.3", got.Steps[0].Run)
+}
+
 func TestRenderPreviewTheUsersPrefixReplacesTheProjectsWhole(t *testing.T) {
 	in := previewFixture(t)
 	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{branchPrefix: "auto/"}`)

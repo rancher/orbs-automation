@@ -31,7 +31,8 @@ func TestAnEditWhoseNamesComeBeforeTheyAreUsedIsFine(t *testing.T) {
 	rep := validateSet(t, editNamesSet(t, "{holding: [h-url, h-base]}",
 		"  preEdit:\n"+loadBase+loadURL+computeBase+
 			"    - {strategy: {name: removeIt, with: {base: \"{oldBase}\", tag: \"{tag}\", charts: [\"{subject}\", \"{subject}-crd\"]}}}\n"+
-			"  strategy: {name: bumpIt, with: {chartBase: \"{chartBase}\", version: \"{version}\"}}\n")...)
+			"  strategy: {name: bumpIt, with: {chartBase: \"{chartBase}\", version: \"{version}\"}}\n"+
+			"  postEdit:\n    - {run: [make, prepare, \"PACKAGE={subject}\", \"BASE={chartBase}\"]}\n")...)
 
 	assert.Empty(t, rep.Findings)
 }
@@ -93,6 +94,12 @@ func TestAnEditsNamesAndHoldingsRules(t *testing.T) {
 		{"a name made twice", "{holding: [h-url, h-base]}",
 			"  preEdit:\n" + loadBase + "    - {load: {holding: h-url, as: oldBase}}\n    - {compute: {holding: h-base, rule: r, as: c}}\n",
 			"spec.preEdit[1].load.as", "twice"},
+		{"a step's argument with a name nothing makes", "{holding: [h-url]}",
+			"  postEdit:\n    - {run: [make, \"PACKAGE={nope}\"]}\n",
+			"spec.postEdit[0].run[1]", "nope"},
+		{"a preEdit argument with a name made after it", "{holding: [h-url]}",
+			"  preEdit:\n    - {run: [echo, \"{oldUp}\"]}\n" + loadURL,
+			"spec.preEdit[0].run[1]", "oldUp"},
 		{"a name that is the subject", "{holding: [h-url, h-base]}",
 			"  preEdit:\n    - {load: {holding: h-url, as: subject}}\n    - {compute: {holding: h-base, rule: r, as: c}}\n",
 			"spec.preEdit[0].load.as", "subject"},

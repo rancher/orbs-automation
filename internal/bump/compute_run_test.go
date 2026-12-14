@@ -117,6 +117,21 @@ func TestTheSubjectIsTheEditsElseTheProducersName(t *testing.T) {
 	})
 }
 
+func TestAStepsArgumentsAreRenderedOverTheContext(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, nil,
+		consBase, d("Edit", "bump", "{holding: [cons-chart, cons-base]}", "  subject: rancher-backup\n"+
+			"  preEdit:\n    - {load: {holding: cons-base, as: oldBase}}\n    - {load: {holding: cons-chart, as: oldUp}}\n"+
+			"    - {compute: {holding: cons-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n"+
+			"  postEdit:\n    - {run: [make, prepare, \"PACKAGE={subject}\"]}\n    - {run: [echo, \"{chartBase}+up{version}\", \"{{literal}}\"]}\n"))
+	rec := &recorder{order: &order}
+
+	_, err := route.Run(bg, files{"pkg.yaml": consPackage}, rec, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc", "/work", nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"run make prepare PACKAGE=rancher-backup", "run echo 110.0.5+up1.0.1 {literal}"}, order)
+}
+
 func TestAComputeStepsRuleIsCheckedWhenTheEngineIsBuilt(t *testing.T) {
 	tests := []struct {
 		name, compute, want string

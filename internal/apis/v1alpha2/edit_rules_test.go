@@ -64,6 +64,7 @@ func TestEditRules(t *testing.T) {
 		{"a compute with no name", "  preEdit:\n    - {compute: {holding: h, rule: r}}\n", "spec.preEdit[0].compute.as", "required"},
 		{"a compute input with a malformed template", "  preEdit:\n    - {compute: {holding: h, rule: r, as: a, base: \"{x\"}}\n", "spec.preEdit[0].compute.base", "unclosed"},
 		{"a step that runs an empty program", "  preEdit:\n    - {run: [\"\"]}\n", "spec.preEdit[0].run", "empty"},
+		{"an argument with a malformed template", "  postEdit:\n    - {run: [make, \"PACKAGE={x\"]}\n", "spec.postEdit[0].run[1]", "unclosed"},
 		{"a since that is not a line", "  postEdit:\n    - {run: x, since: 2.14}\n", "spec.postEdit[0].since", "v2.16"},
 		{"an until that is not a line", "  preEdit:\n    - {run: x, until: latest}\n", "spec.preEdit[0].until", "v2.16"},
 		{"a since after the until", "  postEdit:\n    - {run: x, since: v2.16, until: v2.14}\n", "spec.postEdit[0]", "after"},
