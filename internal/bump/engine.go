@@ -519,7 +519,7 @@ func (r Route) split(t Target) (ran, skipped []StepRef) {
 	collect := func(phase Phase, name string, steps []chain.Step) []StepRef {
 		var out []StepRef
 		for i, st := range steps {
-			if st.AppliesTo(t.Line) {
+			if st.AppliesTo(t.Line) && !st.IsStrategy() { // a strategy step is not run yet
 				out = append(out, StepRef{Phase: phase, Edit: name, Index: i, Step: st})
 			}
 		}

@@ -736,6 +736,10 @@
             }
           ]
         },
+        "strategy": {
+          "$ref": "#/$defs/StrategyRef",
+          "description": "Strategy is a rule in code run at this point, in a preEdit step only."
+        },
         "since": {
           "type": "string"
         },
@@ -754,7 +758,7 @@
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "Step is a command run around an edit, optionally only for a range of lines."
+      "description": "Step is a program, or a strategy, run around an edit, optionally only for a range of lines."
     },
     "StrategyRef": {
       "properties": {

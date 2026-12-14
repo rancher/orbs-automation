@@ -32,14 +32,19 @@ func (e *Edit) With() map[string]string {
 	return e.Doc.Spec.Strategy.With
 }
 
-// Step is a program run around the write of an edit, optionally only for a range
-// of lines.
+// Step is a program, or a strategy, run around the write of an edit, optionally
+// only for a range of lines.
 type Step struct {
-	Run   []string // the program or script path, then its arguments
-	From  string   // where the program comes from: consumer, producer or central; "" is consumer
-	Since string
-	Until string
+	Run      []string          // the program or script path, then its arguments
+	Strategy string            // a strategy run at this point instead of a program
+	With     map[string]string // the strategy's own values
+	From     string            // where the program comes from: consumer, producer or central; "" is consumer
+	Since    string
+	Until    string
 }
+
+// IsStrategy reports whether the step runs a strategy and not a program.
+func (s Step) IsStrategy() bool { return s.Strategy != "" }
 
 // FromProducer reports whether the step's program comes from the producer's repo.
 func (s Step) FromProducer() bool { return s.From == v1alpha2.FromProducer }
@@ -65,6 +70,9 @@ func stepsOf(steps []v1alpha2.Step) []Step {
 	out := make([]Step, len(steps))
 	for i, st := range steps {
 		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until}
+		if st.Strategy != nil {
+			out[i].Strategy, out[i].With = st.Strategy.Name, st.Strategy.With
+		}
 	}
 	return out
 }
