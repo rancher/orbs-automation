@@ -189,6 +189,31 @@ func TestRenderPreviewTheTitleMayUseTheValuesTheStepsMake(t *testing.T) {
 	assert.Equal(t, "[v2.15] 110.0.5+up0.5.3", got.Title)
 }
 
+func TestRenderPreviewTheTitleSaysWhetherTheReleaseIsAPrerelease(t *testing.T) {
+	tests := []struct {
+		name, title, tag string
+		stable           bool
+		want             string
+	}{
+		{"a prerelease", "{releaseType}", "v0.5.4-rc.1", false, "prerelease"},
+		{"a release", "{releaseType}", "v0.5.4", true, "stable"},
+		{"a prerelease respelled", "{tag} {releaseType|replace:prerelease=bump|replace:stable=UnRC}", "v0.5.4-rc.1", false, "v0.5.4-rc.1 bump"},
+		{"a release respelled", "{tag} {releaseType|replace:prerelease=bump|replace:stable=UnRC}", "v0.5.4", true, "v0.5.4 UnRC"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := previewFixture(t)
+			in.consumer = projectWith(t, "rancher", "rancher/rancher", `{title: "`+tt.title+`"}`)
+			in.release = Release{Tag: tt.tag, Commit: "sha", Stable: tt.stable}
+
+			got, err := renderPreview(in)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got.Title)
+		})
+	}
+}
+
 func TestRenderPreviewTheUsersPrefixReplacesTheProjectsWhole(t *testing.T) {
 	in := previewFixture(t)
 	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{branchPrefix: "auto/"}`)
