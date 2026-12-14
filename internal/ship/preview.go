@@ -95,6 +95,13 @@ func stepPreviews(in previewInput) ([]proposal.StepPreview, error) {
 		if err != nil {
 			return nil, fmt.Errorf("commit message for %s: %w", ref.Step, err)
 		}
+		if ref.Step.Commit != "" {
+			title, err := templates.Render(ref.Step.Commit, planVars(in))
+			if err != nil {
+				return nil, fmt.Errorf("commit title for %s: %w", ref.Step, err)
+			}
+			message = bump.WithTitle(message, title)
+		}
 		out = append(out, proposal.StepPreview{
 			Phase: string(ref.Phase), Edit: ref.Edit, Run: ref.Step.String(),
 			BeforeEdit: ref.Phase == bump.PreEdit, CommitMessage: message,
@@ -139,6 +146,17 @@ func textVars(in previewInput) map[string]string {
 	}
 }
 
+// planVars are what a plan renders a step's command and its commit's title with:
+// the names the edits' steps make, and the texts' variables, which win.
+func planVars(in previewInput) map[string]string {
+	vars := maps.Clone(in.values)
+	if vars == nil {
+		vars = map[string]string{}
+	}
+	maps.Copy(vars, textVars(in))
+	return vars
+}
+
 // renderedStep is a step with its program's arguments rendered as a run renders
 // them: over the texts' variables and the names the edits' steps make. An argument
 // that cannot be rendered with what the plan knows is left as written.
@@ -146,11 +164,7 @@ func renderedStep(in previewInput, ref bump.StepRef) bump.StepRef {
 	if ref.Step.IsStrategy() || len(ref.Step.Run) == 0 {
 		return ref
 	}
-	vars := maps.Clone(in.values)
-	if vars == nil {
-		vars = map[string]string{}
-	}
-	maps.Copy(vars, textVars(in))
+	vars := planVars(in)
 	run := make([]string, len(ref.Step.Run))
 	for i, arg := range ref.Step.Run {
 		v, err := templates.Render(arg, vars)

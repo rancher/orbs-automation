@@ -817,8 +817,27 @@ type Unit struct {
 
 // WithTitle is a commit message with its first line replaced by title, and the
 // rest of it kept. An empty title leaves the message as it is.
-func WithTitle(message, _ string) string {
-	return message
+func WithTitle(message, title string) string {
+	if title == "" {
+		return message
+	}
+	if i := strings.IndexByte(message, '\n'); i >= 0 {
+		return title + message[i:]
+	}
+	return title
+}
+
+// renderTitle renders a commit's title template with the values of an Edit's
+// context; an empty template is no title.
+func renderTitle(template string, values map[string]string) (string, error) {
+	if template == "" {
+		return "", nil
+	}
+	title, err := templates.Render(template, values)
+	if err != nil {
+		return "", fmt.Errorf("commit %q: %w", template, err)
+	}
+	return title, nil
 }
 
 // Checkpoint is called after each unit has finished, so the caller can act on
@@ -951,7 +970,11 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			}
 			res.Changed = res.Changed || got.Changed
 			res.Changes = append(res.Changes, got.Changes...)
-			return checkpoint(ref.Unit(got.Changes))
+			u := ref.Unit(got.Changes)
+			if u.Title, err = renderTitle(ref.Step.Commit, valuesOf(ref.Edit)); err != nil {
+				return fmt.Errorf("%s: %w", where, err)
+			}
+			return checkpoint(u)
 		}
 		run, err := renderRun(ref.Step.Run, valuesOf(ref.Edit))
 		if err != nil {
@@ -962,7 +985,11 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		if err := runner.Run(ctx, st, env); err != nil {
 			return &StepError{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: run, Err: err}
 		}
-		return checkpoint(StepRef{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Step: st}.Unit(nil))
+		u := StepRef{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Step: st}.Unit(nil)
+		if u.Title, err = renderTitle(ref.Step.Commit, valuesOf(ref.Edit)); err != nil {
+			return fmt.Errorf("%s: %w", where, err)
+		}
+		return checkpoint(u)
 	}
 	for _, ref := range pre {
 		if err := step(ref); err != nil {
@@ -1024,7 +1051,11 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		}
 		res.Changed = res.Changed || got.Changed
 		res.Changes = append(res.Changes, got.Changes...)
-		if err := checkpoint(Unit{Kind: UnitStrategy, Edit: ed.Name(), Strategy: ed.Strategy(), Changes: got.Changes}); err != nil {
+		title, err := renderTitle(ed.StrategyCommit(), valuesOf(ed.Name()))
+		if err != nil {
+			return res, fmt.Errorf("Edit %q: %s: %w", ed.Name(), ed.Strategy(), err)
+		}
+		if err := checkpoint(Unit{Kind: UnitStrategy, Edit: ed.Name(), Strategy: ed.Strategy(), Changes: got.Changes, Title: title}); err != nil {
 			return res, err
 		}
 	}

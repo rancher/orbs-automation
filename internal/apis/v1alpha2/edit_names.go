@@ -50,15 +50,20 @@ func (s *set) editNames() {
 				nameOnce(r, at+".compute.as", c.As, made)
 			case st.Strategy != nil:
 				usesMade(r, at+".strategy.with.", withTemplates(st.Strategy.With), made)
+				usesMade(r, at+".strategy.", map[string]string{"commit": st.Strategy.Commit}, made)
 			default:
 				usesMade(r, at+".run", runTemplates(st.Run), made)
+				usesMade(r, at+".", map[string]string{"commit": st.Commit}, made)
 			}
 		}
 		if e.Spec.Strategy != nil {
 			usesMade(r, "spec.strategy.with.", withTemplates(e.Spec.Strategy.With), made)
+			usesMade(r, "spec.strategy.", map[string]string{"commit": e.Spec.Strategy.Commit}, made)
 		}
 		for i, st := range e.Spec.PostEdit {
-			usesMade(r, fmt.Sprintf("spec.postEdit[%d].run", i), runTemplates(st.Run), made)
+			at := fmt.Sprintf("spec.postEdit[%d]", i)
+			usesMade(r, at+".run", runTemplates(st.Run), made)
+			usesMade(r, at+".", map[string]string{"commit": st.Commit}, made)
 		}
 		for _, name := range refs {
 			if h, _ := s.index[KindHolding][name].(*Holding); h != nil && h.Spec.Holds.Kind == HoldsOwnVersion && !computed[name] {

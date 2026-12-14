@@ -78,6 +78,7 @@ func Run(ctx context.Context, runner bump.StepRunner, in Input) (Output, error) 
 				return fmt.Errorf("the commit message for the %s strategy: %w", u.Strategy, err)
 			}
 		}
+		message = bump.WithTitle(message, u.Title) // the title the config gives, with gero's body
 		hash, err := w.Commit(ctx, workdir.GitCommit{Message: message, Name: in.Name, Email: in.Email, Sign: in.Sign})
 		if errors.Is(err, gitcli.ErrNothingToCommit) {
 			return nil

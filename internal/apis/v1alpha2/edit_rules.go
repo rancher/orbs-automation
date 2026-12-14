@@ -54,6 +54,9 @@ func checkStrategy(r *config.Report, path string, s StrategyRef) {
 	case !strategyName.MatchString(s.Name):
 		r.Errorf(path+".name", "%q is not a name: write it like chartsPackageBump", s.Name)
 	}
+	if s.Commit != "" {
+		checkTitle(r, path+".commit", s.Commit)
+	}
 }
 
 // envName is what the name of an environment variable looks like.
@@ -99,7 +102,31 @@ func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
 		default:
 			checkProgramStep(r, at, st)
 		}
+		checkStepCommit(r, at, st)
 		checkRange(r, at, lines.Range{Since: st.Since, Until: st.Until})
+	}
+}
+
+// checkStepCommit checks a step's commit: a template, given only by a program step;
+// a strategy step's is its strategy's, and a load or a compute makes no commit.
+func checkStepCommit(r *config.Report, at string, st Step) {
+	if st.Commit == "" {
+		return
+	}
+	switch {
+	case st.Load != nil || st.Compute != nil:
+		r.Errorf(at+".commit", "is not given: a load or a compute changes no file, so it makes no commit")
+	case st.Strategy != nil:
+		r.Errorf(at+".commit", "is the strategy's: write it in strategy.commit")
+	default:
+		checkTitle(r, at+".commit", st.Commit)
+	}
+}
+
+// checkTitle checks that a commit's title is a template.
+func checkTitle(r *config.Report, at, title string) {
+	if _, err := templates.Placeholders(title); err != nil {
+		r.Errorf(at, "%v", err)
 	}
 }
 
