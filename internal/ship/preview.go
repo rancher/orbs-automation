@@ -125,7 +125,7 @@ func textVars(in previewInput) map[string]string {
 		"sourceRepo":       in.producer.Slug(),
 		"tag":              in.release.Tag,
 		"version":          in.producer.ReleaseVersion(in.release.Tag),
-		"releaseType":      "",
+		"releaseType":      releaseType(in.release),
 		"branch":           strings.TrimPrefix(in.target.Branch, "release/"),
 		"targetBranch":     in.target.Branch,
 		"consumer":         in.consumer.Slug(),
@@ -135,6 +135,15 @@ func textVars(in previewInput) map[string]string {
 		"from":             joined(in.checks, func(c bump.HoldingCheck) string { return c.Current }),
 		"to":               joined(in.checks, func(c bump.HoldingCheck) string { return c.Want }),
 	}
+}
+
+// releaseType says whether a release is a prerelease or a stable one, as the
+// texts' releaseType has it.
+func releaseType(r Release) string {
+	if r.Stable {
+		return "stable"
+	}
+	return "prerelease"
 }
 
 // stepMessage returns the function that makes the commit message of a step that
