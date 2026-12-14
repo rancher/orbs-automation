@@ -63,6 +63,20 @@ func TestAnUpstreamRCToItsStableKeepsTheBase(t *testing.T) {
 	assert.Contains(t, tree["pkg.yaml"], "version: 110.0.5\n")
 }
 
+func TestTheValuesOfATargetAreWorkedOutWithoutWritingAnything(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, []string{"remove", "bump"},
+		consBase, d("Edit", "bump", "{holding: [cons-chart, cons-base]}", bumpEdit))
+	tree := files{"pkg.yaml": consPackage}
+
+	got, err := route.Values(bg, tree, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc")
+
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"oldBase": "110.0.4", "oldUp": "1.0.0", "chartBase": "110.0.5"}, got, "the names the steps make, and not the release's")
+	assert.Equal(t, consPackage, tree["pkg.yaml"], "nothing is written")
+	assert.Empty(t, order, "no strategy runs")
+}
+
 func TestAComputeStepsRuleIsCheckedWhenTheEngineIsBuilt(t *testing.T) {
 	tests := []struct {
 		name, compute, want string

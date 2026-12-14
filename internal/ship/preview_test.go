@@ -167,6 +167,28 @@ func TestRenderPreviewUsesTheProjectsTitleLabelsAndPrefix(t *testing.T) {
 	assert.Equal(t, []string{"status/auto-created", "team/orbs"}, got.Labels)
 }
 
+func TestRenderPreviewTheTitleMayUseTheValuesTheStepsMake(t *testing.T) {
+	in := previewFixture(t)
+	g := chaintest.Load(t,
+		chaintest.Doc("Project", "charts", "", "  repo: {name: rancher/charts}\n  pullRequests: {title: \"[{branch}] {chartBase}+up{version}\"}\n"),
+		chaintest.Doc("Project", "bro", "", "  repo: {name: rancher/backup-restore-operator}\n"),
+		chaintest.Doc("Stream", "bro", "{project: bro}", "  universal: true\n"),
+		chaintest.Doc("Artifact", "bro-chart", "{stream: bro}", "  kind: file\n  name: rancher-backup-{version}.tgz\n"),
+		chaintest.Doc("Holding", "charts-url", "{project: charts, artifact: bro-chart}", "  at: {file: pkg.yaml, key: url}\n  holds: {kind: release, form: \"{url}\"}\n"),
+		chaintest.Doc("Holding", "charts-base", "{project: charts, artifact: bro-chart}", "  at: {file: pkg.yaml, key: version}\n  holds: {kind: ownVersion}\n"),
+		chaintest.Doc("Edit", "bump", "{holding: [charts-url, charts-base]}", "  preEdit:\n"+
+			"    - {load: {holding: charts-base, as: oldBase}}\n    - {load: {holding: charts-url, as: oldUp}}\n"+
+			"    - {compute: {holding: charts-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n"),
+	)
+	in.consumer = g.Project("charts")
+	in.values = map[string]string{"chartBase": "110.0.5"}
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	assert.Equal(t, "[v2.15] 110.0.5+up0.5.3", got.Title)
+}
+
 func TestRenderPreviewTheUsersPrefixReplacesTheProjectsWhole(t *testing.T) {
 	in := previewFixture(t)
 	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{branchPrefix: "auto/"}`)

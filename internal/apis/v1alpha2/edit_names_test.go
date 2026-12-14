@@ -36,6 +36,32 @@ func TestAnEditWhoseNamesComeBeforeTheyAreUsedIsFine(t *testing.T) {
 	assert.Empty(t, rep.Findings)
 }
 
+func TestAPullRequestTitleMayUseTheNamesTheProjectsEditsMake(t *testing.T) {
+	withTitle := func(title string) []string {
+		docs := editNamesSet(t, "{holding: [h-url, h-base]}", "  preEdit:\n"+loadBase+loadURL+computeBase)
+		docs[0] = doc("Project", "p", "", projectSpec+"  pullRequests: {title: \""+title+"\"}\n")
+		return docs
+	}
+
+	t.Run("a name an Edit of the project makes", func(t *testing.T) {
+		assert.Empty(t, validateSet(t, withTitle("[{branch}] {chartBase}+up{version}")...).Findings)
+	})
+	t.Run("a name nothing makes", func(t *testing.T) {
+		rep := validateSet(t, withTitle("[{branch}] {nope}")...)
+
+		assert.True(t, hasSetError(rep, `Project "p"`, "spec.pullRequests.title", "nope"), "%v", rep.Findings)
+	})
+	t.Run("a name only another project's Edit makes", func(t *testing.T) {
+		docs := withTitle("{chartBase}")
+		docs = append(docs, doc("Project", "other", "", "  repo: {name: acme/other}\n  pullRequests: {title: \"{chartBase}\"}\n"))
+
+		rep := validateSet(t, docs...)
+
+		assert.True(t, hasSetError(rep, `Project "other"`, "spec.pullRequests.title", "chartBase"), "%v", rep.Findings)
+		assert.False(t, hasSetError(rep, `Project "p"`, "spec.pullRequests.title", "chartBase"))
+	})
+}
+
 func TestAnEditsNamesAndHoldingsRules(t *testing.T) {
 	tests := []struct {
 		name, refs, spec, path, want string
