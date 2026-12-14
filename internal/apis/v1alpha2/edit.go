@@ -12,7 +12,11 @@ type Edit struct {
 type EditSpec struct {
 	// Subject is what the change is called in the consumer, such as rancher-backup;
 	// {subject} is the producer's config name when it is not given.
-	Subject  string `yaml:"subject"`
+	Subject string `yaml:"subject"`
+	// Commit is the title of the commit of the Holdings' write, a template over the
+	// Edit's context, in place of the one gero makes. The write is one commit for
+	// the change.
+	Commit   string `yaml:"commit"`
 	PreEdit  []Step `yaml:"preEdit"`
 	PostEdit []Step `yaml:"postEdit"`
 	// Strategy is the action's rule in code, run after the holdings are written;

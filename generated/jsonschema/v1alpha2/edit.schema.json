@@ -100,6 +100,10 @@
           "type": "string",
           "description": "Subject is what the change is called in the consumer, such as rancher-backup;\n{subject} is the producer's config name when it is not given."
         },
+        "commit": {
+          "type": "string",
+          "description": "Commit is the title of the commit of the Holdings' write, a template over the\nEdit's context, in place of the one gero makes. The write is one commit for\nthe change."
+        },
         "preEdit": {
           "items": {
             "$ref": "#/$defs/Step"

@@ -41,6 +41,10 @@ func (e *Edit) Subject() string { return e.Doc.Spec.Subject }
 // Strategy is the named rule that needs code, or empty.
 func (e *Edit) Strategy() string { return e.Doc.Spec.StrategyName() }
 
+// Commit is the title of the commit of the Holdings' write, a template over the
+// context, or empty.
+func (e *Edit) Commit() string { return e.Doc.Spec.Commit }
+
 // StrategyCommit is the title of the strategy's commit, a template over the
 // context, or empty.
 func (e *Edit) StrategyCommit() string {

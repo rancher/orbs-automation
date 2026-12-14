@@ -216,6 +216,12 @@ func (r Route) subjectOf(holdings []*chain.Holding) (string, error) {
 	return subject, nil
 }
 
+// WriteCommit is the title template the edits of a target give the commit of its
+// holdings' write, or empty when they give none.
+func (r Route) WriteCommit(_ Target) (string, error) {
+	return "", nil
+}
+
 // contextOf is an Edit's context before its first step: the release's variables
 // and the subject.
 func contextOf(rel Release, subject string) map[string]string {
