@@ -86,6 +86,40 @@ func TestAStrategyStepRunsInItsPlaceBeforeTheWriteWithItsOwnValues(t *testing.T)
 	assert.Equal(t, Unit{Kind: UnitStrategy, Phase: PreEdit, Edit: "bump", Strategy: "first", Index: 1}, units[1], "the step names its place")
 }
 
+func TestAStrategyStepRunsInItsPlaceAfterTheWrite(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, []string{"after"},
+		d("Edit", "bump", "{holding: cons-image}",
+			"  postEdit:\n    - {run: before}\n    - {strategy: {name: after, with: {tag: \"{tag}\"}}}\n    - {run: last}\n"),
+	)
+	var units []Unit
+
+	_, err := route.Run(bg, files{"build.yaml": consFiles}, &recorder{order: &order}, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[:1]}, "v1.2.0", "abc", "/work", func(_ context.Context, u Unit) error {
+		order = append(order, fmt.Sprintf("unit %s", u.Kind))
+		units = append(units, u)
+		return nil
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"unit edit",
+		"run before", "unit step",
+		"strategy after tag=v1.2.0", "unit strategy",
+		"run last", "unit step",
+	}, order)
+	assert.Equal(t, Unit{Kind: UnitStrategy, Phase: PostEdit, Edit: "bump", Strategy: "after", Index: 1}, units[2], "the step names its place")
+}
+
+func TestAPostEditStrategyStepIsConfiguredWhenTheEngineIsBuilt(t *testing.T) {
+	g := chaintest.Load(t, world(d("Edit", "bump", "{holding: cons-image}", "  postEdit:\n    - {strategy: {name: nope}}\n"))...)
+
+	_, err := NewEngine(Builtin(), g)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `Edit "bump": postEdit[0]`)
+	assert.Contains(t, err.Error(), "nope")
+}
+
 func TestAStrategyStepIsConfiguredWhenTheEngineIsBuilt(t *testing.T) {
 	g := chaintest.Load(t, world(d("Edit", "bump", "{holding: cons-image}", "  preEdit:\n    - {strategy: {name: nope}}\n"))...)
 

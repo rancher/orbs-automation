@@ -30,6 +30,7 @@ func TestAValidEditHasNoFindings(t *testing.T) {
 		"a strategy with values": "  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}\n",
 		"a strategy alone":       "  strategy: {name: chartsPackageBump}\n",
 		"a strategy step before": "  preEdit:\n    - {strategy: {name: chartsRemovePreviousRC, with: {charts: a}}}\n    - {run: [make, prepare]}\n",
+		"a strategy step after":  "  postEdit:\n    - {strategy: {name: setValue, with: {file: f.yaml}}}\n    - {run: [make, charts]}\n",
 		"a load and a compute":   "  preEdit:\n    - {load: {holding: h-base, as: oldBase}}\n    - {compute: {holding: h-base, rule: followUpstream, base: \"{oldBase}\", from: \"{version}\", as: chartBase}}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -50,7 +51,6 @@ func TestEditRules(t *testing.T) {
 		{"a strategy with no name", "  strategy: {with: {package: a}}\n", "spec.strategy.name", "required"},
 		{"a step that runs nothing", "  postEdit:\n    - {since: v2.14}\n", "spec.postEdit[0].run", "required"},
 		{"a step that is a program and a strategy", "  preEdit:\n    - {run: x, strategy: {name: s}}\n", "spec.preEdit[0]", "one or the other"},
-		{"a strategy step after the write", "  postEdit:\n    - {strategy: {name: s}}\n", "spec.postEdit[0].strategy", "preEdit"},
 		{"a strategy step with no name", "  preEdit:\n    - {strategy: {with: {a: b}}}\n", "spec.preEdit[0].strategy.name", "required"},
 		{"a strategy step from a repo", "  preEdit:\n    - {strategy: {name: s}, from: producer}\n", "spec.preEdit[0].from", "program"},
 		{"a step that is a load and a program", "  preEdit:\n    - {run: x, load: {holding: h, as: a}}\n", "spec.preEdit[0]", "one or the other"},
