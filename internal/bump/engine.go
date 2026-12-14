@@ -733,9 +733,9 @@ type StepRef struct {
 // step, or a strategy's.
 func (ref StepRef) Unit(changes []Change) Unit {
 	if ref.Step.IsStrategy() {
-		return Unit{Kind: UnitStrategy, Phase: ref.Phase, Edit: ref.Edit, Strategy: ref.Step.Strategy, Index: ref.Index, Changes: changes}
+		return Unit{Kind: UnitStrategy, Phase: ref.Phase, Edit: ref.Edit, Strategy: ref.Step.Strategy, Index: ref.Index, Changes: changes, JoinNext: ref.Step.JoinNext}
 	}
-	return Unit{Kind: UnitStep, Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run}
+	return Unit{Kind: UnitStep, Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run, JoinNext: ref.Step.JoinNext}
 }
 
 // Steps returns the steps that run for a target and do something a plan names, in

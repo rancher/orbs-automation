@@ -106,6 +106,9 @@ func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
 			checkProgramStep(r, at, st)
 		}
 		checkStepCommit(r, at, st)
+		if st.JoinNext && !pre && i == len(steps)-1 {
+			r.Errorf(at+".joinNext", "has no next commit to join: the last step of postEdit makes its own")
+		}
 		checkRange(r, at, lines.Range{Since: st.Since, Until: st.Until})
 	}
 }
@@ -114,6 +117,14 @@ func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
 // step; a strategy step's is its strategy's, and a load or a compute makes no
 // commit.
 func checkStepCommit(r *config.Report, at string, st Step) {
+	if st.JoinNext {
+		switch {
+		case st.Load != nil || st.Compute != nil:
+			r.Errorf(at+".joinNext", "is not given: a load or a compute changes no file, so it makes no commit to join")
+		case st.CommitTitle != "" || (st.Strategy != nil && st.Strategy.CommitTitle != ""):
+			r.Errorf(at+".commitTitle", "is not given: the step joins the next commit, so it makes none to title")
+		}
+	}
 	if st.CommitTitle == "" {
 		return
 	}

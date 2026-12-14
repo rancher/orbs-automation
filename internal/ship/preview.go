@@ -112,7 +112,7 @@ func stepPreviews(in previewInput) ([]proposal.StepPreview, error) {
 		}
 		out = append(out, proposal.StepPreview{
 			Phase: string(ref.Phase), Edit: ref.Edit, Run: ref.Step.String(),
-			BeforeEdit: ref.Phase == bump.PreEdit, CommitMessage: message,
+			BeforeEdit: ref.Phase == bump.PreEdit, CommitMessage: message, JoinsNext: ref.Step.JoinNext,
 		})
 	}
 	return out, nil

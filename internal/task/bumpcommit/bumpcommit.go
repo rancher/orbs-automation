@@ -65,6 +65,9 @@ func Run(ctx context.Context, runner bump.StepRunner, in Input) (Output, error) 
 	w := in.Work
 	var commits []workdir.CommitInfo
 	after := func(ctx context.Context, u bump.Unit) error {
+		if u.JoinNext {
+			return nil // what the step changed stays in the tree, and the next commit takes it
+		}
 		message := in.Message
 		switch u.Kind {
 		case bump.UnitStep:
