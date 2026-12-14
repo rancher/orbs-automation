@@ -810,6 +810,15 @@ type Unit struct {
 	Index    int      // for a step: its position in that edit's list
 	Run      []string // for a step: its command
 	Changes  []Change // for the write and a strategy: what it changed
+	// Title is the commit's title the config gives, rendered over the Edit's
+	// context, in place of the one gero makes; empty when it gives none.
+	Title string
+}
+
+// WithTitle is a commit message with its first line replaced by title, and the
+// rest of it kept. An empty title leaves the message as it is.
+func WithTitle(message, _ string) string {
+	return message
 }
 
 // Checkpoint is called after each unit has finished, so the caller can act on

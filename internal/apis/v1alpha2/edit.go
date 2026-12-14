@@ -27,6 +27,9 @@ type EditSpec struct {
 type StrategyRef struct {
 	Name string           `yaml:"name"`
 	With map[string]Value `yaml:"with"` // declared by the strategy
+	// Commit is the title of the strategy's commit, a template over the Edit's
+	// context, in place of the one gero makes.
+	Commit string `yaml:"commit"`
 }
 
 // Value is one of a strategy's values: a string, or a list of strings, each a

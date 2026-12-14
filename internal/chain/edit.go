@@ -41,6 +41,15 @@ func (e *Edit) Subject() string { return e.Doc.Spec.Subject }
 // Strategy is the named rule that needs code, or empty.
 func (e *Edit) Strategy() string { return e.Doc.Spec.StrategyName() }
 
+// StrategyCommit is the title of the strategy's commit, a template over the
+// context, or empty.
+func (e *Edit) StrategyCommit() string {
+	if e.Doc.Spec.Strategy == nil {
+		return ""
+	}
+	return e.Doc.Spec.Strategy.Commit
+}
+
 // With is the strategy's own values, each a list of templates.
 func (e *Edit) With() map[string][]string {
 	if e.Doc.Spec.Strategy == nil {
@@ -72,6 +81,7 @@ type Step struct {
 	Rule     string              // the rule of a compute step
 	Inputs   map[string]string   // the rule's own inputs, templates over the context
 	As       string              // the name a load or compute step gives its value
+	Commit   string              // the title of the step's commit, a template over the context, or empty
 	From     string              // where the program comes from: consumer, producer or central; "" is consumer
 	Since    string
 	Until    string
@@ -118,9 +128,9 @@ func (e *Edit) Steps(line string) (pre, post []Step) {
 func stepsOf(steps []v1alpha2.Step) []Step {
 	out := make([]Step, len(steps))
 	for i, st := range steps {
-		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until}
+		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until, Commit: st.Commit}
 		if st.Strategy != nil {
-			out[i].Strategy, out[i].With = st.Strategy.Name, withOf(st.Strategy.With)
+			out[i].Strategy, out[i].With, out[i].Commit = st.Strategy.Name, withOf(st.Strategy.With), st.Strategy.Commit
 		}
 		if st.Load != nil {
 			out[i].Load, out[i].As = st.Load.Holding, st.Load.As
