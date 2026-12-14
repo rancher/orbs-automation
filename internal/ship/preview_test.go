@@ -255,6 +255,22 @@ func TestRenderPreviewAStepsCommitTitleIsItsConfigsRendered(t *testing.T) {
 	assert.Equal(t, "chore(charts): Refresh rancher-backup chart patches for v0.5.3", title)
 }
 
+func TestRenderPreviewTheWritesCommitTakesTheEditsTitle(t *testing.T) {
+	in := previewFixture(t)
+	in.values = map[string]string{"subject": "rancher-backup"}
+	in.commit = "chore(charts): Update {subject} package.yaml for {tag}"
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	title, rest, _ := strings.Cut(got.CommitMessage, "\n")
+	assert.Equal(t, "chore(charts): Update rancher-backup package.yaml for v0.5.3", title)
+	plain, err := renderPreview(previewFixture(t))
+	require.NoError(t, err)
+	_, plainRest, _ := strings.Cut(plain.CommitMessage, "\n")
+	assert.Equal(t, plainRest, rest, "the body is gero's")
+}
+
 func TestRenderPreviewTheUsersPrefixReplacesTheProjectsWhole(t *testing.T) {
 	in := previewFixture(t)
 	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{branchPrefix: "auto/"}`)

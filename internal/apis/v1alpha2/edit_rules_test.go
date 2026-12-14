@@ -67,6 +67,7 @@ func TestEditRules(t *testing.T) {
 		{"an argument with a malformed template", "  postEdit:\n    - {run: [make, \"PACKAGE={x\"]}\n", "spec.postEdit[0].run[1]", "unclosed"},
 		{"a step's commit title with a malformed template", "  postEdit:\n    - {run: x, commitTitle: \"Refresh {x\"}\n", "spec.postEdit[0].commitTitle", "unclosed"},
 		{"a strategy's commit title with a malformed template", "  strategy: {name: s, commitTitle: \"{x\"}\n", "spec.strategy.commitTitle", "unclosed"},
+		{"the write's commit title with a malformed template", "  commitTitle: \"Update {x\"\n  postEdit:\n    - {run: x}\n", "spec.commitTitle", "unclosed"},
 		{"a commit title on a load", "  preEdit:\n    - {load: {holding: h, as: a}, commitTitle: x}\n", "spec.preEdit[0].commitTitle", "no commit"},
 		{"a since that is not a line", "  postEdit:\n    - {run: x, since: 2.14}\n", "spec.postEdit[0].since", "v2.16"},
 		{"an until that is not a line", "  preEdit:\n    - {run: x, until: latest}\n", "spec.preEdit[0].until", "v2.16"},

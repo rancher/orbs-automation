@@ -165,6 +165,45 @@ func TestAUnitsTitleIsItsCommitRenderedOverTheContext(t *testing.T) {
 	}, titles, "a unit with no commit has no title")
 }
 
+func TestTheWritesTitleIsTheEditsCommitTitleRenderedOverItsContext(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, nil,
+		consBase, d("Edit", "bump", "{holding: [cons-chart, cons-base]}", "  subject: rancher-backup\n"+
+			"  commitTitle: \"Update {subject} package.yaml for {tag} to {chartBase}\"\n"+
+			"  preEdit:\n    - {load: {holding: cons-base, as: oldBase}}\n    - {load: {holding: cons-chart, as: oldUp}}\n"+
+			"    - {compute: {holding: cons-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n"))
+	target := Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}
+	var write Unit
+
+	_, err := route.Run(bg, files{"pkg.yaml": consPackage}, &recorder{order: &order}, target, "v1.0.1", "abc", "/work", func(_ context.Context, u Unit) error {
+		if u.Kind == UnitEdit {
+			write = u
+		}
+		return nil
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, "Update rancher-backup package.yaml for v1.0.1 to 110.0.5", write.Title)
+	template, err := route.WriteCommit(target)
+	require.NoError(t, err)
+	assert.Equal(t, "Update {subject} package.yaml for {tag} to {chartBase}", template, "what a plan renders the write's title from")
+}
+
+func TestTheEditsOfOneChangeGiveTheWriteOneTitle(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, []string{"bump"},
+		d("Edit", "one", "{holding: cons-chart}", "  commitTitle: a\n  strategy: {name: bump}\n"),
+		d("Edit", "two", "{holding: cons-chart}", "  commitTitle: b\n  postEdit:\n    - {run: x}\n"))
+	target := Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}
+
+	_, err := route.WriteCommit(target)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "commit title")
+
+	_, err = route.Run(bg, files{"pkg.yaml": consPackage}, &recorder{order: &order}, target, "v1.0.1", "abc", "/work", nil)
+	require.Error(t, err, "a run refuses it too")
+}
+
 func TestAComputeStepsRuleIsCheckedWhenTheEngineIsBuilt(t *testing.T) {
 	tests := []struct {
 		name, compute, want string
