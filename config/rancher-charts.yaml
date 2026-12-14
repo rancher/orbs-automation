@@ -84,17 +84,24 @@ name: charts-bump-rancher-backup
 refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-patch, charts-holds-bro-base]}
 spec:
   subject: rancher-backup  # BRO's chart, as charts calls it
+  commitTitle: "chore(charts): Update {subject} package.yaml for {tag}"
   preEdit:
     - load: {holding: charts-holds-bro-base, as: oldBase}
     - load: {holding: charts-holds-bro-chart, as: oldUpstream}
     - compute: {holding: charts-holds-bro-base, rule: followUpstream, base: "{oldBase}", from: "{oldUpstream}", as: chartBase}
-    - strategy: {name: chartsRemovePreviousRC, with: {charts: ["{subject}", "{subject}-crd"], base: "{oldBase}", upstream: "{oldUpstream}"}}
-  strategy: {name: chartsPackageBump, with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}}
+    - strategy:
+        name: chartsRemovePreviousRC
+        with: {charts: ["{subject}", "{subject}-crd"], base: "{oldBase}", upstream: "{oldUpstream}"}
+        commitTitle: "chore(charts): Remove previous RC {subject} {oldBase}+up{oldUpstream}"
+  strategy:
+    name: chartsPackageBump
+    with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
+    commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"
   postEdit:
-    - run: [make, prepare, "PACKAGE={subject}", USE_CACHE=true]
-    - run: [make, patch, "PACKAGE={subject}", USE_CACHE=true]
-    - run: [make, clean]
-    - run: [make, charts, "PACKAGE={subject}", USE_CACHE=true]
+    - {run: [make, prepare, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
+    - {run: [make, patch, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
+    - {run: [make, clean], commitTitle: "chore(charts): Refresh {subject} chart patches"}
+    - {run: [make, charts, "PACKAGE={subject}", USE_CACHE=true], commitTitle: "chore(charts): Generate {subject} chart assets"}
 ---
 # What charts holds of webhook and remotedialer-proxy: the chart URL in each package file, on the dev branch, until v2.15.
 # The charts path from v2.16 is a different process and is not modelled. No Edit follows these Holdings yet, so gero
