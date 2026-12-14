@@ -30,6 +30,7 @@ func TestAValidEditHasNoFindings(t *testing.T) {
 		"a strategy with values": "  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}\n",
 		"a strategy alone":       "  strategy: {name: chartsPackageBump}\n",
 		"a strategy step before": "  preEdit:\n    - {strategy: {name: chartsRemovePreviousRC, with: {charts: a}}}\n    - {run: [make, prepare]}\n",
+		"a load and a compute":   "  preEdit:\n    - {load: {holding: h-base, as: oldBase}}\n    - {compute: {holding: h-base, rule: followUpstream, base: \"{oldBase}\", from: \"{version}\", as: chartBase}}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			e, rep := loadEdit(t, spec)
@@ -52,6 +53,16 @@ func TestEditRules(t *testing.T) {
 		{"a strategy step after the write", "  postEdit:\n    - {strategy: {name: s}}\n", "spec.postEdit[0].strategy", "preEdit"},
 		{"a strategy step with no name", "  preEdit:\n    - {strategy: {with: {a: b}}}\n", "spec.preEdit[0].strategy.name", "required"},
 		{"a strategy step from a repo", "  preEdit:\n    - {strategy: {name: s}, from: producer}\n", "spec.preEdit[0].from", "program"},
+		{"a step that is a load and a program", "  preEdit:\n    - {run: x, load: {holding: h, as: a}}\n", "spec.preEdit[0]", "one or the other"},
+		{"a load after the write", "  postEdit:\n    - {load: {holding: h, as: a}}\n", "spec.postEdit[0].load", "preEdit"},
+		{"a compute after the write", "  postEdit:\n    - {compute: {holding: h, rule: r, as: a}}\n", "spec.postEdit[0].compute", "preEdit"},
+		{"a load of no holding", "  preEdit:\n    - {load: {as: a}}\n", "spec.preEdit[0].load.holding", "required"},
+		{"a load with no name", "  preEdit:\n    - {load: {holding: h}}\n", "spec.preEdit[0].load.as", "required"},
+		{"a name that is not a name", "  preEdit:\n    - {load: {holding: h, as: chart base}}\n", "spec.preEdit[0].load.as", "name"},
+		{"a compute of no holding", "  preEdit:\n    - {compute: {rule: r, as: a}}\n", "spec.preEdit[0].compute.holding", "required"},
+		{"a compute with no rule", "  preEdit:\n    - {compute: {holding: h, as: a}}\n", "spec.preEdit[0].compute.rule", "required"},
+		{"a compute with no name", "  preEdit:\n    - {compute: {holding: h, rule: r}}\n", "spec.preEdit[0].compute.as", "required"},
+		{"a compute input with a malformed template", "  preEdit:\n    - {compute: {holding: h, rule: r, as: a, base: \"{x\"}}\n", "spec.preEdit[0].compute.base", "unclosed"},
 		{"a step that runs an empty program", "  preEdit:\n    - {run: [\"\"]}\n", "spec.preEdit[0].run", "empty"},
 		{"a since that is not a line", "  postEdit:\n    - {run: x, since: 2.14}\n", "spec.postEdit[0].since", "v2.16"},
 		{"an until that is not a line", "  preEdit:\n    - {run: x, until: latest}\n", "spec.preEdit[0].until", "v2.16"},

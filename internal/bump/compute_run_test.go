@@ -1,0 +1,85 @@
+package bump
+
+import (
+	"context"
+	"fmt"
+	"testing"
+
+	"github.com/rancher/orbs-automation/internal/chain/chaintest"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// consBase is the chart's own base version in cons' package file, kept beside
+// prod's chart.
+var consBase = d("Holding", "cons-base", "{project: cons, artifact: prod-chart}", "  at: {file: pkg.yaml, key: version}\n  holds: {kind: ownVersion, stage: dev}\n")
+
+const (
+	consPackage = "url: https://github.com/acme/prod/releases/download/v1.0.0/prod-1.0.0.tgz\nversion: 110.0.4\n"
+	bumpEdit    = "  preEdit:\n" +
+		"    - {load: {holding: cons-base, as: oldBase}}\n" +
+		"    - {load: {holding: cons-chart, as: oldUp}}\n" +
+		"    - {compute: {holding: cons-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n" +
+		"    - {strategy: {name: remove, with: {base: \"{oldBase}\", up: \"{oldUp}\"}}}\n" +
+		"  strategy: {name: bump, with: {chartBase: \"{chartBase}\", to: \"{version}\"}}\n"
+)
+
+func TestAnEditLoadsComputesAndWritesTheOwnVersionWithWhatItWorkedOut(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, []string{"remove", "bump"},
+		consBase, d("Edit", "bump", "{holding: [cons-chart, cons-base]}", bumpEdit))
+	tree := files{"pkg.yaml": consPackage}
+	var units []Unit
+
+	res, err := route.Run(bg, tree, &recorder{order: &order}, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc", "/work", func(_ context.Context, u Unit) error {
+		order = append(order, fmt.Sprintf("unit %s", u.Kind))
+		units = append(units, u)
+		return nil
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"strategy remove base=110.0.4,up=1.0.0", "unit strategy",
+		"unit edit",
+		"strategy bump chartBase=110.0.5,to=1.0.1", "unit strategy",
+	}, order, "a load and a compute change no file, so they make no unit")
+	assert.Equal(t, "url: https://github.com/acme/prod/releases/download/v1.0.1/prod-1.0.1.tgz\nversion: 110.0.5\n", tree["pkg.yaml"])
+	require.Len(t, units, 3)
+	assert.Len(t, units[1].Changes, 2, "the write is the chart's URL and the base")
+	assert.True(t, res.Changed)
+}
+
+func TestAnUpstreamRCToItsStableKeepsTheBase(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, []string{"remove", "bump"},
+		consBase, d("Edit", "bump", "{holding: [cons-chart, cons-base]}", bumpEdit))
+	tree := files{"pkg.yaml": "url: https://github.com/acme/prod/releases/download/v1.0.1-rc.2/prod-1.0.1-rc.2.tgz\nversion: 110.0.5\n"}
+
+	_, err := route.Run(bg, tree, &recorder{order: &order}, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc", "/work", nil)
+
+	require.NoError(t, err)
+	assert.Contains(t, order, "strategy remove base=110.0.5,up=1.0.1-rc.2")
+	assert.Contains(t, order, "strategy bump chartBase=110.0.5,to=1.0.1")
+	assert.Contains(t, tree["pkg.yaml"], "version: 110.0.5\n")
+}
+
+func TestAComputeStepsRuleIsCheckedWhenTheEngineIsBuilt(t *testing.T) {
+	tests := []struct {
+		name, compute, want string
+	}{
+		{"a rule gero does not have", "{holding: cons-base, rule: nope, as: c}", "nope"},
+		{"an input the rule needs and is not given", "{holding: cons-base, rule: followUpstream, base: \"1.0.0\", as: c}", "from"},
+		{"an input the rule does not take", "{holding: cons-base, rule: followUpstream, base: \"1.0.0\", from: \"1.0.0\", colour: red, as: c}", "colour"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			g := chaintest.Load(t, world(consBase, d("Edit", "bump", "{holding: [cons-chart, cons-base]}", "  preEdit:\n    - {compute: "+tt.compute+"}\n"))...)
+
+			_, err := NewEngine(Builtin(), g)
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), `Edit "bump"`)
+			assert.Contains(t, err.Error(), tt.want)
+		})
+	}
+}

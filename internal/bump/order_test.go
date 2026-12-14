@@ -32,11 +32,13 @@ type recordingApplier struct {
 	order *[]string
 }
 
-func (a recordingApplier) Apply(context.Context, WritableTree, StrategyInput) (Result, error) {
-	keys := slices.Sorted(maps.Keys(a.with))
+// Apply records the values it is given for the target, which are its configured
+// values rendered over the Edit's context.
+func (a recordingApplier) Apply(_ context.Context, _ WritableTree, in StrategyInput) (Result, error) {
+	keys := slices.Sorted(maps.Keys(in.With))
 	var with []string
 	for _, k := range keys {
-		with = append(with, k+"="+a.with[k])
+		with = append(with, k+"="+in.With[k])
 	}
 	*a.order = append(*a.order, "strategy "+a.name+" "+strings.Join(with, ","))
 	return Result{}, nil
