@@ -62,6 +62,28 @@ func TestTheRoutesOutOfAProducerAreOneForEachConsumerAndStream(t *testing.T) {
 	assert.Empty(t, g.Project("hold").RoutesFrom(), "it makes nothing that anything holds")
 }
 
+func TestAVersionTheHolderOwnsIsInNoRouteButIsAHoldingOfIt(t *testing.T) {
+	g := chaintest.Load(t,
+		project("prod", "  repo: {name: acme/prod}\n"),
+		project("hold", "  repo: {name: acme/hold}\n"),
+		stream("prod", "prod", "  universal: true\n"),
+		artifact("img", "prod", "  kind: image\n  name: acme/prod\n"),
+		holding("h-img", "{project: hold, artifact: img}", holdsImage),
+		holding("h-own", "{project: hold, artifact: img}", "  at: {file: pkg.yaml, key: version}\n  holds: {kind: ownVersion}\n"),
+	)
+
+	assert.Equal(t, []string{"hold<-prod/prod: h-img"}, shape(g.Project("prod").RoutesFrom()), "shipping never writes it alone")
+	var own *chain.Holding
+	for _, h := range g.Holdings() {
+		if h.Name() == "h-own" {
+			own = h
+		}
+	}
+	require.NotNil(t, own, "it is a holding of the graph")
+	assert.Equal(t, chain.HoldsOwnVersion, own.Kind())
+	assert.Equal(t, "hold", own.Holder().Name())
+}
+
 func TestTheRoutesIntoAConsumerAreOneForEachProducerAndStream(t *testing.T) {
 	g := routeGraph(t)
 

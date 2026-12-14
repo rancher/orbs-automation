@@ -273,6 +273,7 @@ func TestAHoldingRefsWhatItsKindHolds(t *testing.T) {
 	commit := "  at: {file: f.yaml, key: .a}\n  holds: {kind: commit}\n"
 	branch := "  at: {file: f.yaml, key: .a}\n  holds: {kind: branch}\n"
 	series := "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"v{major}\"}\n"
+	own := "  at: {file: f.yaml, key: .version}\n  holds: {kind: ownVersion}\n"
 	tests := []struct {
 		name, holding, path, want string
 	}{
@@ -287,6 +288,8 @@ func TestAHoldingRefsWhatItsKindHolds(t *testing.T) {
 		{"a commit with an artifact", doc("Holding", "h", "{project: p, from: q, artifact: a}", commit), "refs.artifact", "commit"},
 		{"a branch with no from", doc("Holding", "h", "{project: p}", branch), "refs.from", "required"},
 		{"a branch with an artifact", doc("Holding", "h", "{project: p, from: q, artifact: a}", branch), "refs.artifact", "branch"},
+		{"an own version with no artifact", doc("Holding", "h", "{project: p}", own), "refs.artifact", "required"},
+		{"an own version with a from", doc("Holding", "h", "{project: p, artifact: a, from: q}", own), "refs.from", "ownVersion"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -331,6 +334,7 @@ func TestAHoldingOfTheRightRefsIsFine(t *testing.T) {
 		doc("Artifact", "a", "{stream: s}", artifactSpec),
 		doc("Holding", "hr", "{project: p, artifact: a}", holdingSpec),
 		doc("Holding", "hc", "{project: p, from: q}", "  at: {file: f.yaml, key: .a}\n  holds: {kind: commit}\n"),
+		doc("Holding", "ho", "{project: p, artifact: a}", "  at: {file: f.yaml, key: .version}\n  holds: {kind: ownVersion}\n"),
 	)
 
 	assert.Empty(t, rep.Findings)
