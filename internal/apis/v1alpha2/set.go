@@ -286,7 +286,7 @@ func (s *set) holdingRefs() {
 		kind := h.Spec.Holds.Kind
 		want := "from"
 		switch kind {
-		case HoldsRelease:
+		case HoldsRelease, HoldsOwnVersion:
 			want = "artifact"
 		case HoldsSeries:
 			want = "stream"

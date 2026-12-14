@@ -134,7 +134,8 @@
             "release",
             "commit",
             "branch",
-            "series"
+            "series",
+            "ownVersion"
           ],
           "description": "release, commit, branch or series"
         },
