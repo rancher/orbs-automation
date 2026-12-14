@@ -1,10 +1,13 @@
 package bump
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/rancher/orbs-automation/internal/platform/yamledit"
 )
 
 // StrategyRegistry maps the names strategies claim to their code.
@@ -90,9 +93,42 @@ func (s chartsPackageBump) Configure(with map[string][]string) (Applier, error) 
 
 type packageBump struct{}
 
-// Apply lists the release's chart version in release.yaml.
-func (packageBump) Apply(context.Context, WritableTree, StrategyInput) (Result, error) {
-	return Result{}, nil
+// Apply lists the release's chart version first in release.yaml for each chart,
+// adding a chart's key when it has none. A version already listed is left as it
+// is, so release.yaml lists each version once.
+func (packageBump) Apply(ctx context.Context, dst WritableTree, in StrategyInput) (Result, error) {
+	charts, err := chartList("chartsPackageBump", in.With["charts"])
+	if err != nil {
+		return Result{}, err
+	}
+	version := one(in.With, "chartBase") + "+up" + strings.TrimPrefix(in.Release.Version, "v")
+	data, err := dst.ReadFile(ctx, releaseList)
+	if err != nil {
+		return Result{}, fmt.Errorf("read %s: %w", releaseList, err)
+	}
+	var res Result
+	for _, chart := range charts {
+		out, err := yamledit.ListPrepend(data, chart, version)
+		if err != nil {
+			return Result{}, fmt.Errorf("%s: %w", releaseList, err)
+		}
+		if bytes.Equal(out, data) {
+			continue // listed already
+		}
+		data = out
+		res.Changes = append(res.Changes, Change{
+			Path: releaseList, To: version,
+			Description: fmt.Sprintf("Listed `%s` of `%s` in `%s`", version, chart, releaseList),
+		})
+	}
+	if len(res.Changes) == 0 {
+		return res, nil
+	}
+	if err := dst.WriteFile(ctx, releaseList, data); err != nil {
+		return Result{}, fmt.Errorf("write %s: %w", releaseList, err)
+	}
+	res.Changed = true
+	return res, nil
 }
 
 // chartsTrackingEntry is the rule that tracks a chart release on charts'
