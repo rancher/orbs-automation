@@ -4,13 +4,34 @@ package v1alpha2
 // or a list. It is never split like a shell command line.
 type Command []string
 
-// Step is a program, or a strategy, run around an edit, optionally only for a
-// range of lines. It is one or the other.
+// Step is one thing done around an edit, optionally only for a range of lines: a
+// program, or in preEdit a strategy, a load or a compute. It is one of them.
 type Step struct {
 	Run Command `yaml:"run"`
 	// Strategy is a rule in code run at this point, in a preEdit step only.
 	Strategy *StrategyRef `yaml:"strategy"`
-	Since    string       `yaml:"since"`
-	Until    string       `yaml:"until"`
-	From     string       `yaml:"from"` // where the program comes from
+	// Load puts what a holding holds now into the Edit's context, in preEdit only.
+	Load *LoadStep `yaml:"load"`
+	// Compute works out the value of an ownVersion holding, in preEdit only.
+	Compute *ComputeStep `yaml:"compute"`
+	Since   string       `yaml:"since"`
+	Until   string       `yaml:"until"`
+	From    string       `yaml:"from"` // where the program comes from
+}
+
+// LoadStep names what a holding holds on the branch now.
+type LoadStep struct {
+	Holding string `yaml:"holding"`
+	As      string `yaml:"as"` // the name the value has in the context
+}
+
+// ComputeStep works out the value the action writes to an ownVersion holding,
+// with a named rule over values of the context.
+type ComputeStep struct {
+	Holding string `yaml:"holding"` // the ownVersion holding the value is for
+	Rule    string `yaml:"rule"`
+	As      string `yaml:"as"` // the name the value has in the context
+	// Inputs are the rule's own inputs, written beside the fields above, each a
+	// template over the context.
+	Inputs map[string]string `yaml:",inline"`
 }

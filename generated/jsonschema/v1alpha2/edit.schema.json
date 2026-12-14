@@ -21,6 +21,26 @@
       "type": "object",
       "description": "Acknowledgement says a warning of a rule on this document is expected, so it is not shown as one."
     },
+    "ComputeStep": {
+      "properties": {
+        "holding": {
+          "type": "string",
+          "description": "the ownVersion holding the value is for"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string",
+          "description": "the name the value has in the context"
+        }
+      },
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object",
+      "description": "ComputeStep works out the value the action writes to an ownVersion holding, with a named rule over values of the context."
+    },
     "Edit": {
       "properties": {
         "apiVersion": {
@@ -104,6 +124,20 @@
       "type": "object",
       "description": "EditSpec is the fields of an Edit."
     },
+    "LoadStep": {
+      "properties": {
+        "holding": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string",
+          "description": "the name the value has in the context"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "LoadStep names what a holding holds on the branch now."
+    },
     "Range": {
       "properties": {
         "since": {
@@ -138,6 +172,14 @@
           "$ref": "#/$defs/StrategyRef",
           "description": "Strategy is a rule in code run at this point, in a preEdit step only."
         },
+        "load": {
+          "$ref": "#/$defs/LoadStep",
+          "description": "Load puts what a holding holds now into the Edit's context, in preEdit only."
+        },
+        "compute": {
+          "$ref": "#/$defs/ComputeStep",
+          "description": "Compute works out the value of an ownVersion holding, in preEdit only."
+        },
         "since": {
           "type": "string"
         },
@@ -156,7 +198,7 @@
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "Step is a program, or a strategy, run around an edit, optionally only for a range of lines."
+      "description": "Step is one thing done around an edit, optionally only for a range of lines: a program, or in preEdit a strategy, a load or a compute."
     },
     "StrategyRef": {
       "properties": {

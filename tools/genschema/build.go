@@ -144,6 +144,11 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 	if err := applyHints(defs, appHints); err != nil {
 		return kinds{}, err
 	}
+	// A compute step's rule takes its own inputs, written beside the step's fields,
+	// so any other key of it is a template.
+	if def := defs["ComputeStep"]; def != nil {
+		def.AdditionalProperties = &jsonschema.Schema{Type: "string"}
+	}
 	for _, kind := range kindNames {
 		if err := pinKind(defs, kind); err != nil {
 			return kinds{}, err

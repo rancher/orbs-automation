@@ -40,6 +40,11 @@ type Step struct {
 	Run      []string          // the program or script path, then its arguments
 	Strategy string            // a strategy run at this point instead of a program
 	With     map[string]string // the strategy's own values
+	Load     string            // the holding a load step reads
+	Compute  string            // the ownVersion holding a compute step works out
+	Rule     string            // the rule of a compute step
+	Inputs   map[string]string // the rule's own inputs, templates over the context
+	As       string            // the name a load or compute step gives its value
 	From     string            // where the program comes from: consumer, producer or central; "" is consumer
 	Since    string
 	Until    string
@@ -47,6 +52,12 @@ type Step struct {
 
 // IsStrategy reports whether the step runs a strategy and not a program.
 func (s Step) IsStrategy() bool { return s.Strategy != "" }
+
+// IsLoad reports whether the step puts what a holding holds into the context.
+func (s Step) IsLoad() bool { return s.Load != "" }
+
+// IsCompute reports whether the step works out an ownVersion holding's value.
+func (s Step) IsCompute() bool { return s.Compute != "" }
 
 // String is how the step is named in a plan, a commit and a pull request: its
 // command line, or the strategy it runs.
@@ -83,6 +94,12 @@ func stepsOf(steps []v1alpha2.Step) []Step {
 		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until}
 		if st.Strategy != nil {
 			out[i].Strategy, out[i].With = st.Strategy.Name, st.Strategy.With
+		}
+		if st.Load != nil {
+			out[i].Load, out[i].As = st.Load.Holding, st.Load.As
+		}
+		if st.Compute != nil {
+			out[i].Compute, out[i].Rule, out[i].Inputs, out[i].As = st.Compute.Holding, st.Compute.Rule, st.Compute.Inputs, st.Compute.As
 		}
 	}
 	return out
