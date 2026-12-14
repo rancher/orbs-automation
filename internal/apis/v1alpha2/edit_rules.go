@@ -97,7 +97,7 @@ func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
 		case stepKinds(st) > 1:
 			r.Errorf(at, "is one step: run, strategy, load or compute, one or the other")
 		case st.Strategy != nil:
-			checkStrategyStep(r, at, st, pre)
+			checkStrategyStep(r, at, st)
 		case st.Load != nil:
 			checkLoadStep(r, at, *st.Load, pre)
 		case st.Compute != nil:
@@ -203,12 +203,9 @@ func checkComputeStep(r *config.Report, at string, c ComputeStep, pre bool) {
 	}
 }
 
-// checkStrategyStep checks a step that runs a strategy: in preEdit only, named,
-// and with no repo to run a program from.
-func checkStrategyStep(r *config.Report, at string, st Step, pre bool) {
-	if !pre {
-		r.Errorf(at+".strategy", "is a step of preEdit only: after the write, the Edit's strategy runs")
-	}
+// checkStrategyStep checks a step that runs a strategy: named, and with no repo
+// to run a program from.
+func checkStrategyStep(r *config.Report, at string, st Step) {
 	checkStrategy(r, at+".strategy", *st.Strategy)
 	if st.From != "" {
 		r.Errorf(at+".from", "is where a program comes from, and a strategy is not a program")

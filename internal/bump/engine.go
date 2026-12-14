@@ -65,10 +65,10 @@ type Strategy interface {
 // found, which is also what gero doctor needs.
 type Engine struct {
 	graph        *chain.Graph
-	appliers     map[*chain.Edit]Applier         // the strategy of an edit's action
-	stepAppliers map[*chain.Edit]map[int]Applier // the strategy steps of an edit's preEdit, by index
-	broken       map[*chain.Edit]bool            // an edit with a strategy that could not be configured
-	unusable     map[*chain.Holding]bool         // a holding that cannot be written, or whose edit cannot be built
+	appliers     map[*chain.Edit]Applier             // the strategy of an edit's action
+	stepAppliers map[*chain.Edit]map[stepKey]Applier // the strategy steps of an edit, by phase and index
+	broken       map[*chain.Edit]bool                // an edit with a strategy that could not be configured
+	unusable     map[*chain.Holding]bool             // a holding that cannot be written, or whose edit cannot be built
 }
 
 // NewEngine builds the engine for a config: it configures the strategy of each
@@ -78,7 +78,7 @@ type Engine struct {
 // routes that are fine.
 func NewEngine(strategies *StrategyRegistry, g *chain.Graph) (*Engine, error) {
 	e := &Engine{
-		graph: g, appliers: map[*chain.Edit]Applier{}, stepAppliers: map[*chain.Edit]map[int]Applier{},
+		graph: g, appliers: map[*chain.Edit]Applier{}, stepAppliers: map[*chain.Edit]map[stepKey]Applier{},
 		broken: map[*chain.Edit]bool{}, unusable: map[*chain.Holding]bool{},
 	}
 	var errs []error
@@ -115,8 +115,14 @@ func NewEngine(strategies *StrategyRegistry, g *chain.Graph) (*Engine, error) {
 	return e, errors.Join(errs...)
 }
 
-// configure looks up each strategy of the edit, its action's and its preEdit
-// steps', and configures it with its own values.
+// stepKey is where a step is in an edit: its phase and its position in it.
+type stepKey struct {
+	phase Phase
+	index int
+}
+
+// configure looks up each strategy of the edit, its action's and its steps', and
+// configures it with its own values, and checks each compute step's rule.
 func (e *Engine) configure(strategies *StrategyRegistry, ed *chain.Edit) error {
 	var errs []error
 	if ed.Strategy() != "" {
@@ -127,25 +133,30 @@ func (e *Engine) configure(strategies *StrategyRegistry, ed *chain.Edit) error {
 			e.appliers[ed] = applier
 		}
 	}
-	for i, st := range ed.PreEdit() {
-		if st.IsCompute() {
-			if err := checkRule(st); err != nil {
-				errs = append(errs, fmt.Errorf("Edit %q: preEdit[%d]: %w", ed.Name(), i, err))
+	for _, phase := range []struct {
+		name  Phase
+		steps []chain.Step
+	}{{PreEdit, ed.PreEdit()}, {PostEdit, ed.PostEdit()}} {
+		for i, st := range phase.steps {
+			if st.IsCompute() {
+				if err := checkRule(st); err != nil {
+					errs = append(errs, fmt.Errorf("Edit %q: %s[%d]: %w", ed.Name(), phase.name, i, err))
+				}
+				continue
 			}
-			continue
+			if !st.IsStrategy() {
+				continue
+			}
+			applier, err := configureStrategy(strategies, st.Strategy, st.With)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("Edit %q: %s[%d]: %w", ed.Name(), phase.name, i, err))
+				continue
+			}
+			if e.stepAppliers[ed] == nil {
+				e.stepAppliers[ed] = map[stepKey]Applier{}
+			}
+			e.stepAppliers[ed][stepKey{phase.name, i}] = applier
 		}
-		if !st.IsStrategy() {
-			continue
-		}
-		applier, err := configureStrategy(strategies, st.Strategy, st.With)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("Edit %q: preEdit[%d]: %w", ed.Name(), i, err))
-			continue
-		}
-		if e.stepAppliers[ed] == nil {
-			e.stepAppliers[ed] = map[int]Applier{}
-		}
-		e.stepAppliers[ed][i] = applier
 	}
 	return errors.Join(errs...)
 }
@@ -877,9 +888,14 @@ func (r Route) Ready() error { return r.readyFor(r.Holdings) }
 
 func (r Route) readyFor(holdings []*chain.Holding) error {
 	for _, ed := range chain.EditsOf(holdings) {
-		for _, i := range slices.Sorted(maps.Keys(r.engine.stepAppliers[ed])) {
-			if nb, ok := r.engine.stepAppliers[ed][i].(notBuilt); ok {
-				return fmt.Errorf("Edit %q: preEdit[%d]: %w", ed.Name(), i, nb.NotBuilt())
+		for _, phase := range []struct {
+			name  Phase
+			steps []chain.Step
+		}{{PreEdit, ed.PreEdit()}, {PostEdit, ed.PostEdit()}} {
+			for i := range phase.steps {
+				if nb, ok := r.engine.stepAppliers[ed][stepKey{phase.name, i}].(notBuilt); ok {
+					return fmt.Errorf("Edit %q: %s[%d]: %w", ed.Name(), phase.name, i, nb.NotBuilt())
+				}
 			}
 		}
 		if nb, ok := r.engine.appliers[ed].(notBuilt); ok {
@@ -991,7 +1007,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			if err != nil {
 				return fmt.Errorf("%s: %s: %w", where, ref.Step, err)
 			}
-			got, err := r.engine.stepAppliers[ed][ref.Index].Apply(ctx, tree, StrategyInput{
+			got, err := r.engine.stepAppliers[ed][stepKey{ref.Phase, ref.Index}].Apply(ctx, tree, StrategyInput{
 				Edit: ref.Edit, Producer: r.Producer, Consumer: r.Consumer,
 				Release: newRelease(tag, pattern, r.producerSlug(), commit),
 				Line:    t.Line, Branch: t.Branch, Dir: dir, Runner: withEnv(runner, edits), With: with,
