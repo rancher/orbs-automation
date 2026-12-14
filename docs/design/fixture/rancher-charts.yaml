@@ -52,4 +52,4 @@ apiVersion: gero/v1alpha2
 kind: Edit
 name: charts-bump-rancher-backup
 refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart]}
-spec: {strategy: chartsPackageBump, with: {package: rancher-backup}}
+spec: {strategy: {name: chartsPackageBump, with: {package: rancher-backup}}}

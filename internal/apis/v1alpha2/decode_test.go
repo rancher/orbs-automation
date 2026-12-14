@@ -281,8 +281,7 @@ spec:
   postEdit:
     - {run: scripts/generate-buildconfig, since: v2.16}
     - {run: [go, generate, ./pkg/...], until: v2.15, from: consumer}
-  strategy: chartsPackageBump
-  with: {package: rancher-backup}
+  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}
 `)
 
 	assert.Equal(t, Refs{"holding": {"rancher-holds-shell", "rancher-holds-assets"}}, e.GetRefs())
@@ -292,8 +291,7 @@ spec:
 			{Run: Command{"scripts/generate-buildconfig"}, Since: "v2.16"},
 			{Run: Command{"go", "generate", "./pkg/..."}, Until: "v2.15", From: "consumer"},
 		},
-		Strategy: "chartsPackageBump",
-		With:     map[string]string{"package": "rancher-backup"},
+		Strategy: &StrategyRef{Name: "chartsPackageBump", With: map[string]string{"package": "rancher-backup"}},
 	}, e.Spec)
 }
 

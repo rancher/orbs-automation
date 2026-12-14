@@ -154,7 +154,7 @@ func (f *fakeWorkspace) docs() []string {
 		if l.Strategy != "" || len(l.Pre)+len(l.Post) > 0 {
 			spec := ""
 			if l.Strategy != "" {
-				spec += "  strategy: " + l.Strategy + "\n  with: {package: " + orDefault(l.PackageForTheEdit, "x") + "}\n"
+				spec += "  strategy: {name: " + l.Strategy + ", with: {package: " + orDefault(l.PackageForTheEdit, "x") + "}}\n"
 			}
 			if l.Env != "" {
 				spec += "  env:\n" + l.Env

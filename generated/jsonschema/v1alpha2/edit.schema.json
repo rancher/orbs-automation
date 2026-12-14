@@ -72,7 +72,7 @@
         "name",
         "spec"
       ],
-      "description": "Edit is the extra steps when shipping, beyond writing a holding's form."
+      "description": "Edit is one change on one target: what shipping does beyond writing the forms of its holdings, and in what order."
     },
     "EditSpec": {
       "properties": {
@@ -89,13 +89,8 @@
           "type": "array"
         },
         "strategy": {
-          "type": "string"
-        },
-        "with": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
+          "$ref": "#/$defs/StrategyRef",
+          "description": "Strategy is the action's rule in code, run after the holdings are written;\nnil when the Edit has none."
         },
         "env": {
           "additionalProperties": {
@@ -158,6 +153,23 @@
       "additionalProperties": false,
       "type": "object",
       "description": "Step is a command run around an edit, optionally only for a range of lines."
+    },
+    "StrategyRef": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object",
+          "description": "declared by the strategy"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "StrategyRef names a strategy and gives it its own values."
     }
   },
   "title": "gero gero/v1alpha2 Edit"

@@ -62,7 +62,7 @@ apiVersion: gero/v1alpha2
 kind: Edit
 name: charts-bump-rancher-backup
 refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart]}
-spec: {strategy: chartsPackageBump, with: {package: rancher-backup}}
+spec: {strategy: {name: chartsPackageBump, with: {package: rancher-backup}}}
 ---
 # What charts holds of webhook and remotedialer-proxy: the chart URL in each package file, on the dev branch, until v2.15.
 # The charts path from v2.16 is a different process and is not modelled. No Edit follows these Holdings yet, so gero

@@ -27,8 +27,8 @@ func TestAValidEditHasNoFindings(t *testing.T) {
 		"a step after":           "  postEdit:\n    - {run: scripts/generate-buildconfig}\n",
 		"a step before":          "  preEdit:\n    - {run: [make, prepare]}\n",
 		"a step for some lines":  "  postEdit:\n    - {run: scripts/regen, since: v2.14, until: v2.16}\n",
-		"a strategy with values": "  strategy: chartsPackageBump\n  with: {package: rancher-backup}\n",
-		"a strategy alone":       "  strategy: chartsPackageBump\n",
+		"a strategy with values": "  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}\n",
+		"a strategy alone":       "  strategy: {name: chartsPackageBump}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			e, rep := loadEdit(t, spec)
@@ -43,9 +43,9 @@ func TestEditRules(t *testing.T) {
 	tests := []struct {
 		name, spec, path, want string
 	}{
-		{"nothing to do", "  with: {}\n", "spec", "preEdit, postEdit or strategy"},
-		{"values with no strategy", "  postEdit:\n    - {run: x}\n  with: {package: a}\n", "spec.with", "strategy"},
-		{"a strategy that is not a name", "  strategy: \"bump it\"\n", "spec.strategy", "name"},
+		{"nothing to do", "  env: {}\n", "spec", "preEdit, postEdit or strategy"},
+		{"a strategy that is not a name", "  strategy: {name: \"bump it\"}\n", "spec.strategy.name", "name"},
+		{"a strategy with no name", "  strategy: {with: {package: a}}\n", "spec.strategy.name", "required"},
 		{"a step that runs nothing", "  postEdit:\n    - {since: v2.14}\n", "spec.postEdit[0].run", "required"},
 		{"a step that runs an empty program", "  preEdit:\n    - {run: [\"\"]}\n", "spec.preEdit[0].run", "empty"},
 		{"a since that is not a line", "  postEdit:\n    - {run: x, since: 2.14}\n", "spec.postEdit[0].since", "v2.16"},

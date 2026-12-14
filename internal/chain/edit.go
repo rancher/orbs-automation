@@ -22,10 +22,15 @@ func (e *Edit) Holdings() []*Holding { return e.holdings }
 func (e *Edit) Env() map[string]string { return e.Doc.Spec.Env }
 
 // Strategy is the named rule that needs code, or empty.
-func (e *Edit) Strategy() string { return e.Doc.Spec.Strategy }
+func (e *Edit) Strategy() string { return e.Doc.Spec.StrategyName() }
 
 // With is the strategy's own values.
-func (e *Edit) With() map[string]string { return e.Doc.Spec.With }
+func (e *Edit) With() map[string]string {
+	if e.Doc.Spec.Strategy == nil {
+		return nil
+	}
+	return e.Doc.Spec.Strategy.With
+}
 
 // Step is a program run around the write of an edit, optionally only for a range
 // of lines.

@@ -85,4 +85,4 @@ refs: {holding: [webhook-holds-wrangler-3-8, webhook-holds-wrangler-3-7, webhook
 spec:
   env:
     GOTOOLCHAIN: "{goToolchain}"
-  strategy: goBump
+  strategy: {name: goBump}

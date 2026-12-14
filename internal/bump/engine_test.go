@@ -178,16 +178,16 @@ func TestARouteKnowsTheEditsThatFollowItsHoldingsOnce(t *testing.T) {
 }
 
 func TestNewEngineConfiguresTheStrategyOfEachEdit(t *testing.T) {
-	_, _, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  strategy: chartsPackageBump\n  with: {package: rancher-backup}\n"))
+	_, _, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}\n"))
 
 	require.NoError(t, err, "chartsPackageBump is named in the config and registered, though not built")
 }
 
 func TestNewEngineReportsEachMistakeOfAnEditNamingIt(t *testing.T) {
 	e, g, err := buildEngine(t,
-		d("Edit", "unknown", "{holding: cons-image}", "  strategy: nope\n"),
-		d("Edit", "no-package", "{holding: cons-chart}", "  strategy: chartsPackageBump\n"),
-		d("Edit", "stray", "{holding: other-image}", "  strategy: chartsPackageBump\n  with: {package: x, colour: red}\n"),
+		d("Edit", "unknown", "{holding: cons-image}", "  strategy: {name: nope}\n"),
+		d("Edit", "no-package", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump}\n"),
+		d("Edit", "stray", "{holding: other-image}", "  strategy: {name: chartsPackageBump, with: {package: x, colour: red}}\n"),
 	)
 
 	require.Error(t, err)
@@ -551,7 +551,7 @@ func TestCheckSaysWhatEachHoldingOfTheTargetHolds(t *testing.T) {
 }
 
 func TestAnUnbuiltStrategyStopsARunBeforeAnythingIsWritten(t *testing.T) {
-	e, g, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  strategy: chartsPackageBump\n  with: {package: rancher-backup}\n"))
+	e, g, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}\n"))
 	require.NoError(t, err)
 	route := e.RoutesFrom(g.Project("prod"))[0]
 	tree := files{"build.yaml": consFiles, "pkg.yaml": "url: x\n"}

@@ -66,4 +66,4 @@ apiVersion: gero/v1alpha2
 kind: Edit
 name: pinsvc-bump-go-modules
 refs: {holding: pinsvc-holds-libmain}
-spec: {strategy: goBump}
+spec: {strategy: {name: goBump}}

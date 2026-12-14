@@ -24,7 +24,7 @@ func pinWorld(extra ...string) []string {
 		artifact("la-mod", "la", "  kind: gomod\n  name: github.com/acme/la\n"),
 		chaintest.Doc("Artifact", "wr-mod", "{stream: wr, pins: la-mod}", "  kind: gomod\n  name: github.com/acme/wr\n"),
 		holding("bro-holds-wr", "{project: bro, artifact: wr-mod}", hold),
-		chaintest.Doc("Edit", "bro-bump", "{holding: bro-holds-wr}", "  strategy: goBump\n"),
+		chaintest.Doc("Edit", "bro-bump", "{holding: bro-holds-wr}", "  strategy: {name: goBump}\n"),
 	}
 	return append(docs, extra...)
 }

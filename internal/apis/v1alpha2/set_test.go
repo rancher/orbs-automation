@@ -675,7 +675,7 @@ func TestAGoBumpEditNeedsAHoldingInTheGoModFormat(t *testing.T) {
 	goHolding := doc("Holding", "go-holds", "{project: q, artifact: a}", "  at: {file: go.mod, key: github.com/acme/a, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n")
 	mixedHolding := doc("Holding", "mixed-holds", "{project: q, artifact: a}", "  at:\n    - {file: other.yaml, key: .a}\n    - {file: go.mod, key: github.com/acme/a, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n")
 	edit := func(holdings, strategy string) string {
-		return doc("Edit", "e", "{holding: "+holdings+"}", "  strategy: "+strategy+"\n")
+		return doc("Edit", "e", "{holding: "+holdings+"}", "  strategy: {name: "+strategy+"}\n")
 	}
 
 	t.Run("over a holding in the yaml format", func(t *testing.T) {

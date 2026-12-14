@@ -112,7 +112,7 @@ func TestAnEditFollowsHoldingsAndHasStepsForALine(t *testing.T) {
 		holding("h1", "{project: hold, artifact: img}", holdsImage),
 		holding("h2", "{project: hold, from: prod}", holdsFrom),
 		chaintest.Doc("Edit", "regen", "{holding: [h1, h2]}", "  preEdit:\n    - {run: [make, prep]}\n  postEdit:\n    - {run: gen}\n    - {run: old, until: v2.14}\n    - {run: new, since: v2.16}\n"),
-		chaintest.Doc("Edit", "bump", "{holding: h1}", "  strategy: chartsPackageBump\n  with: {package: x}\n"),
+		chaintest.Doc("Edit", "bump", "{holding: h1}", "  strategy: {name: chartsPackageBump, with: {package: x}}\n"),
 	)...)
 	h1, h2 := g.Holdings()[0], g.Holdings()[1]
 

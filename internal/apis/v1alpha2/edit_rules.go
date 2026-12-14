@@ -33,18 +33,26 @@ func (e *Edit) SetDefaults() {}
 // code that runs it.
 func (e *Edit) Validate(_ config.Context, r *config.Report) {
 	s := e.Spec
-	if len(s.PreEdit) == 0 && len(s.PostEdit) == 0 && s.Strategy == "" {
+	if len(s.PreEdit) == 0 && len(s.PostEdit) == 0 && s.Strategy == nil {
 		r.Errorf("spec", "does nothing: give preEdit, postEdit or strategy")
 	}
-	if s.Strategy != "" && !strategyName.MatchString(s.Strategy) {
-		r.Errorf("spec.strategy", "%q is not a name: write it like chartsPackageBump", s.Strategy)
-	}
-	if len(s.With) > 0 && s.Strategy == "" {
-		r.Errorf("spec.with", "values need a strategy to declare them")
+	if s.Strategy != nil {
+		checkStrategy(r, "spec.strategy", *s.Strategy)
 	}
 	checkSteps(r, "spec.preEdit", s.PreEdit)
 	checkSteps(r, "spec.postEdit", s.PostEdit)
 	checkEnv(r, s.Env)
+}
+
+// checkStrategy checks that a strategy is named, and named like one. Its values
+// are checked by the strategy, when the engine is built.
+func checkStrategy(r *config.Report, path string, s StrategyRef) {
+	switch {
+	case s.Name == "":
+		r.Errorf(path+".name", "required: the strategy to run")
+	case !strategyName.MatchString(s.Name):
+		r.Errorf(path+".name", "%q is not a name: write it like chartsPackageBump", s.Name)
+	}
 }
 
 // envName is what the name of an environment variable looks like.

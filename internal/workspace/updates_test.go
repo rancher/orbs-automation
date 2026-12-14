@@ -57,7 +57,7 @@ func TestBumpAndChainShareOneGraph(t *testing.T) {
 
 func TestBumpReportsWhatDependsOnAStrategy(t *testing.T) {
 	w := bumpWorkspace(t, map[string]string{
-		"edit.yaml": chaintest.Doc("Edit", "bad", "{holding: rancher-holds-scc}", "  strategy: nope\n"),
+		"edit.yaml": chaintest.Doc("Edit", "bad", "{holding: rancher-holds-scc}", "  strategy: {name: nope}\n"),
 	})
 
 	engine, err := w.Bump()

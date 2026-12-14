@@ -1064,7 +1064,7 @@ func (s *set) pinOverlaps() {
 func (s *set) goBumpHoldings() {
 	for _, o := range s.objs {
 		e, ok := o.(*Edit)
-		if !ok || e.Spec.Strategy != StrategyGoBump {
+		if !ok || e.Spec.StrategyName() != StrategyGoBump {
 			continue
 		}
 		found, refd := false, 0

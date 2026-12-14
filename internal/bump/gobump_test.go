@@ -47,7 +47,7 @@ func goBumpRoute(t *testing.T) (Route, Target) {
 	t.Helper()
 	e, g, err := buildEngine(t,
 		d("Holding", "cons-mod", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: pkg/apis/go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
-		d("Edit", "tidy", "{holding: cons-mod}", "  strategy: goBump\n"),
+		d("Edit", "tidy", "{holding: cons-mod}", "  strategy: {name: goBump}\n"),
 	)
 	require.NoError(t, err)
 	var mod *chain.Holding
@@ -135,7 +135,7 @@ func TestGoBumpDoesNotRunWhenTheHoldingChangedNothing(t *testing.T) {
 func TestGoBumpTidiesAModuleOnceWhateverTheNumberOfLocationsInIt(t *testing.T) {
 	e, g, err := buildEngine(t,
 		d("Holding", "cons-two", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: go.mod, key: github.com/acme/other, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
-		d("Edit", "tidy", "{holding: cons-two}", "  strategy: goBump\n"),
+		d("Edit", "tidy", "{holding: cons-two}", "  strategy: {name: goBump}\n"),
 	)
 	require.NoError(t, err)
 	route := e.RoutesFrom(g.Project("prod"))[0]
@@ -157,7 +157,7 @@ func TestGoBumpTidiesAModuleOnceWhateverTheNumberOfLocationsInIt(t *testing.T) {
 func TestGoBumpOnlyTidiesGoModFilesNotOtherFilesTheEditsHoldingsWrite(t *testing.T) {
 	e, g, err := buildEngine(t,
 		d("Holding", "cons-mixed", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: charts/values.yaml, key: .image.tag}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
-		d("Edit", "tidy", "{holding: cons-mixed}", "  strategy: goBump\n"),
+		d("Edit", "tidy", "{holding: cons-mixed}", "  strategy: {name: goBump}\n"),
 	)
 	require.NoError(t, err)
 	route := e.RoutesFrom(g.Project("prod"))[0]
