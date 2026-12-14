@@ -8,7 +8,7 @@ name: rancher-charts
 spec:
   aliases: ["charts"]
   repo: {name: rancher/charts, managedBy: release}
-  pullRequests: {title: "[{branch}] {source} {chartBase}+up{version} {releaseType|replace:prerelease=bump|replace:stable=UnRC}"}
+  pullRequests: {title: "[{branch}] {subject} {chartBase}+up{version} {releaseType|replace:prerelease=bump|replace:stable=UnRC}"}
   branches:
     # dev-v2.16 and release-v2.16 exist from the early phase of v2.16 and mirror staging and production.
     - id: charts-v2
@@ -83,17 +83,18 @@ kind: Edit
 name: charts-bump-rancher-backup
 refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-patch, charts-holds-bro-base]}
 spec:
+  subject: rancher-backup  # BRO's chart, as charts calls it
   preEdit:
     - load: {holding: charts-holds-bro-base, as: oldBase}
     - load: {holding: charts-holds-bro-chart, as: oldUpstream}
     - compute: {holding: charts-holds-bro-base, rule: followUpstream, base: "{oldBase}", from: "{oldUpstream}", as: chartBase}
-    - strategy: {name: chartsRemovePreviousRC, with: {charts: [rancher-backup, rancher-backup-crd], base: "{oldBase}", upstream: "{oldUpstream}"}}
-  strategy: {name: chartsPackageBump, with: {charts: [rancher-backup, rancher-backup-crd], chartBase: "{chartBase}"}}
+    - strategy: {name: chartsRemovePreviousRC, with: {charts: ["{subject}", "{subject}-crd"], base: "{oldBase}", upstream: "{oldUpstream}"}}
+  strategy: {name: chartsPackageBump, with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}}
   postEdit:
-    - run: [make, prepare, PACKAGE=rancher-backup, USE_CACHE=true]
-    - run: [make, patch, PACKAGE=rancher-backup, USE_CACHE=true]
+    - run: [make, prepare, "PACKAGE={subject}", USE_CACHE=true]
+    - run: [make, patch, "PACKAGE={subject}", USE_CACHE=true]
     - run: [make, clean]
-    - run: [make, charts, PACKAGE=rancher-backup, USE_CACHE=true]
+    - run: [make, charts, "PACKAGE={subject}", USE_CACHE=true]
 ---
 # What charts holds of webhook and remotedialer-proxy: the chart URL in each package file, on the dev branch, until v2.15.
 # The charts path from v2.16 is a different process and is not modelled. No Edit follows these Holdings yet, so gero
