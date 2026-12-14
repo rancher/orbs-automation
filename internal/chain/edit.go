@@ -86,6 +86,7 @@ type Step struct {
 	Inputs      map[string]string   // the rule's own inputs, templates over the context
 	As          string              // the name a load or compute step gives its value
 	CommitTitle string              // the title of the step's commit, a template over the context, or empty
+	JoinNext    bool                // the step makes no commit: what it changed goes into the next one
 	From        string              // where the program comes from: consumer, producer or central; "" is consumer
 	Since       string
 	Until       string
@@ -132,7 +133,7 @@ func (e *Edit) Steps(line string) (pre, post []Step) {
 func stepsOf(steps []v1alpha2.Step) []Step {
 	out := make([]Step, len(steps))
 	for i, st := range steps {
-		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until, CommitTitle: st.CommitTitle}
+		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until, CommitTitle: st.CommitTitle, JoinNext: st.JoinNext}
 		if st.Strategy != nil {
 			out[i].Strategy, out[i].With, out[i].CommitTitle = st.Strategy.Name, withOf(st.Strategy.With), st.Strategy.CommitTitle
 		}

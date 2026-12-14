@@ -206,6 +206,10 @@
         "commitTitle": {
           "type": "string",
           "description": "CommitTitle is the title of the commit after a run step, a template over the\nEdit's context, in place of the one gero makes."
+        },
+        "joinNext": {
+          "type": "boolean",
+          "description": "JoinNext makes no commit after the step: what it changed goes into the next\ncommit made."
         }
       },
       "additionalProperties": false,

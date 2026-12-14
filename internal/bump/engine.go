@@ -837,6 +837,9 @@ type Unit struct {
 	// Title is the commit's title the config gives, rendered over the Edit's
 	// context, in place of the one gero makes; empty when it gives none.
 	Title string
+	// JoinNext says the step makes no commit: what it changed goes into the next
+	// commit made.
+	JoinNext bool
 }
 
 // WithTitle is a commit message with its first line replaced by title, and the

@@ -20,6 +20,9 @@ type Step struct {
 	// CommitTitle is the title of the commit after a run step, a template over the
 	// Edit's context, in place of the one gero makes.
 	CommitTitle string `yaml:"commitTitle"`
+	// JoinNext makes no commit after the step: what it changed goes into the next
+	// commit made.
+	JoinNext bool `yaml:"joinNext"`
 }
 
 // LoadStep names what a holding holds on the branch now.
