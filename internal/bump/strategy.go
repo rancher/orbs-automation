@@ -29,6 +29,7 @@ func Builtin() *StrategyRegistry {
 	r.Register(chartsRemovePreviousRC{})
 	r.Register(chartsTrackingEntry{})
 	r.Register(goBump{})
+	r.Register(setValue{})
 	return r
 }
 
