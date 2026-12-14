@@ -16,6 +16,9 @@ const (
 	HoldsCommit  = "commit"
 	HoldsBranch  = "branch"
 	HoldsSeries  = "series"
+	// HoldsOwnVersion is a version of the holder's own, kept beside the releases of
+	// the artifact it refs, and written only by the compute step that names it.
+	HoldsOwnVersion = "ownVersion"
 
 	FormatYAML       = "yaml"
 	FormatDockerfile = "dockerfile"

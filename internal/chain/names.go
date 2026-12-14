@@ -10,7 +10,10 @@ const (
 	HoldsRelease = "release"
 	HoldsSeries  = "series"
 	HoldsBranch  = "branch"
-	AcceptAll    = "all"
+	// HoldsOwnVersion is a version of the holder's own, kept beside an artifact's
+	// releases.
+	HoldsOwnVersion = "ownVersion"
+	AcceptAll       = "all"
 
 	RegistryDockerHub       = "dockerhub"
 	RegistryPrimeStaging    = "prime-staging"
