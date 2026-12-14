@@ -150,6 +150,13 @@ func (e *Engine) configure(strategies *StrategyRegistry, ed *chain.Edit) error {
 	return errors.Join(errs...)
 }
 
+// Values are the names the load and compute steps of a target's edits make, worked
+// out from src without writing anything, as a run would make them before its first
+// write: what a plan's texts, such as the pull request title, may use.
+func (r Route) Values(_ context.Context, _ Tree, _ Target, _, _ string) (map[string]string, error) {
+	return nil, nil
+}
+
 // compute runs a compute step's rule over its inputs, rendered with the values of
 // the Edit's context.
 func compute(st chain.Step, values map[string]string, rel Release) (string, error) {

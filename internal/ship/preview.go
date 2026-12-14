@@ -25,6 +25,7 @@ type previewInput struct {
 	pins       []Companion         // the releases of pinned modules this bump takes with it, which the body says why
 	env        map[string]string   // what the steps run in, which the body says
 	userPrefix string              // the user's branchPrefix setting, which replaces the project's whole
+	values     map[string]string   // the names the edits' load and compute steps make, which the title may use
 }
 
 // renderPreview fills the texts. The branch name is a prefix, then the key
