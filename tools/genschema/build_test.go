@@ -86,7 +86,8 @@ func TestAFieldWithAFixedSetOfValuesListsThem(t *testing.T) {
 }
 
 func TestATypeThatDecodesItselfIsDescribedByTheFormsItReads(t *testing.T) {
-	doc := built(t)["v1alpha2/project.schema.json"]
+	docs := built(t)
+	doc := docs["v1alpha2/project.schema.json"]
 	line := dig(t, doc, "$defs", "BranchBlock", "properties", "lines", "items", "oneOf").([]any)
 	require.Len(t, line, 2, "a line id, or a line and its branch")
 	assert.Equal(t, "string", dig(t, line[0], "type"))
@@ -100,7 +101,7 @@ func TestATypeThatDecodesItselfIsDescribedByTheFormsItReads(t *testing.T) {
 	assert.Equal(t, "object", dig(t, refs, "type"))
 	assert.NotNil(t, dig(t, refs, "additionalProperties", "oneOf"), "a name or a list of names")
 
-	value := dig(t, built(t)["v1alpha2/edit.schema.json"], "$defs", "StrategyRef", "properties", "with", "additionalProperties", "oneOf").([]any)
+	value := dig(t, docs["v1alpha2/edit.schema.json"], "$defs", "StrategyRef", "properties", "with", "additionalProperties", "oneOf").([]any)
 	require.Len(t, value, 2, "a strategy's value is a string or a list of strings")
 	assert.Equal(t, "string", dig(t, value[0], "type"))
 	assert.Equal(t, "array", dig(t, value[1], "type"))

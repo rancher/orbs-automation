@@ -22,17 +22,21 @@ const releaseList = "release.yaml"
 // release.yaml. It runs only when the upstream the branch holds is an RC of the
 // same version as the release, as the team's push to charts does.
 //
-// `with`: charts, the charts to remove the RC of, separated by commas; base and
-// upstream, the chart's base version and the upstream's version the branch holds
-// before the edit (the names of load steps, such as "{oldBase}").
+// `with`: charts, the charts to remove the RC of, a chart or a list of them; base
+// and upstream, the chart's base version and the upstream's version the branch
+// holds before the edit (the names of load steps, such as "{oldBase}").
 type chartsRemovePreviousRC struct{}
 
 // Name is how config refers to the strategy.
 func (chartsRemovePreviousRC) Name() string { return "chartsRemovePreviousRC" }
 
-// Configure checks `with`: charts, base and upstream, and nothing else.
+// Configure checks `with`: charts, and base and upstream as one value each, and
+// nothing else.
 func (s chartsRemovePreviousRC) Configure(with map[string][]string) (Applier, error) {
 	if err := takesOnly(s.Name(), with, "charts", "base", "upstream"); err != nil {
+		return nil, err
+	}
+	if err := oneEach(s.Name(), with, "base", "upstream"); err != nil {
 		return nil, err
 	}
 	if _, err := chartList(s.Name(), with["charts"]); err != nil {
@@ -44,10 +48,10 @@ func (s chartsRemovePreviousRC) Configure(with map[string][]string) (Applier, er
 type removePreviousRC struct{}
 
 // Apply removes the previous RC, the base and upstream held before the edit
-// joined as charts writes a version (110.0.5+up11.0.6-rc.1), of each chart.
-// charts' make remove of a version it does not have fails, and the team's tooling
-// goes on when it does, so a failure here is not an error either: the version is
-// taken out of release.yaml all the same.
+// joined as charts writes a version (110.0.5+up11.0.6-rc.1), of each chart that
+// release.yaml lists it for: release.yaml says which versions the branch adds, so
+// a chart whose RC is not in it has nothing to remove. A make remove that fails
+// for one it lists stops the run, and release.yaml is left as it was.
 func (removePreviousRC) Apply(ctx context.Context, dst WritableTree, in StrategyInput) (Result, error) {
 	charts, err := chartList("chartsRemovePreviousRC", in.With["charts"])
 	if err != nil {
@@ -69,28 +73,31 @@ func (removePreviousRC) Apply(ctx context.Context, dst WritableTree, in Strategy
 		return Result{}, errors.New("chartsRemovePreviousRC has no way to run make remove")
 	}
 	previous := base + "+up" + strings.TrimPrefix(upstream, "v")
-	var res Result
-	for _, chart := range charts {
-		run := []string{"make", "remove", "CHART=" + chart, "VERSION=" + previous}
-		_ = in.Runner.Run(ctx, chain.Step{Run: run}, StepEnv{Dir: in.Dir}) // a version charts does not have is not an error
-		res.Changes = append(res.Changes, Change{Description: fmt.Sprintf("Ran `%s`", strings.Join(run, " "))})
-	}
 	data, err := dst.ReadFile(ctx, releaseList)
 	if err != nil {
 		return Result{}, fmt.Errorf("read %s: %w", releaseList, err)
 	}
+	var res Result
 	for _, chart := range charts {
-		out, removed, err := yamledit.ListRemove(data, chart, previous)
+		out, listed, err := yamledit.ListRemove(data, chart, previous)
 		if err != nil {
 			return Result{}, fmt.Errorf("%s: %w", releaseList, err)
 		}
-		if removed {
-			data = out
-			res.Changes = append(res.Changes, Change{
-				Path: releaseList, From: previous,
-				Description: fmt.Sprintf("Removed `%s` of `%s` from `%s`", previous, chart, releaseList),
-			})
+		if !listed {
+			continue // nothing of this chart to remove
 		}
+		run := []string{"make", "remove", "CHART=" + chart, "VERSION=" + previous}
+		if err := in.Runner.Run(ctx, chain.Step{Run: run}, StepEnv{Dir: in.Dir}); err != nil {
+			return Result{}, fmt.Errorf("%s: %w", strings.Join(run, " "), err)
+		}
+		data = out
+		res.Changes = append(res.Changes,
+			Change{Description: fmt.Sprintf("Ran `%s`", strings.Join(run, " "))},
+			Change{Path: releaseList, From: previous, Description: fmt.Sprintf("Removed `%s` of `%s` from `%s`", previous, chart, releaseList)},
+		)
+	}
+	if len(res.Changes) == 0 {
+		return res, nil
 	}
 	if err := dst.WriteFile(ctx, releaseList, data); err != nil {
 		return Result{}, fmt.Errorf("write %s: %w", releaseList, err)
@@ -115,16 +122,24 @@ func takesOnly(strategy string, with map[string][]string, names ...string) error
 	return errors.Join(errs...)
 }
 
-// chartList reads the charts of a strategy's `with`, separated by commas.
+// chartList reads the charts of a strategy's `with`, a chart or a list of them.
 func chartList(strategy string, value []string) ([]string, error) {
-	text := strings.Join(value, ",")
-	var charts []string
-	for _, chart := range strings.Split(text, ",") {
-		chart = strings.TrimSpace(chart)
-		if chart == "" {
-			return nil, fmt.Errorf("%s: with.charts %q has an empty chart: write the charts separated by commas", strategy, text)
+	for i, chart := range value {
+		if strings.TrimSpace(chart) == "" {
+			return nil, fmt.Errorf("%s: with.charts[%d] is empty: each item is a chart's name", strategy, i)
 		}
-		charts = append(charts, chart)
 	}
-	return charts, nil
+	return value, nil
+}
+
+// oneEach checks that each of the names is one string in a strategy's `with`,
+// and not a list.
+func oneEach(strategy string, with map[string][]string, names ...string) error {
+	var errs []error
+	for _, name := range names {
+		if len(with[name]) != 1 {
+			errs = append(errs, fmt.Errorf("%s: with.%s is one value, not a list", strategy, name))
+		}
+	}
+	return errors.Join(errs...)
 }
