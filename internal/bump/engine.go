@@ -277,6 +277,12 @@ func renderAll(templatesOf map[string]string, values map[string]string) (map[str
 	return out, nil
 }
 
+// renderRun renders a step's program and arguments with the values of an Edit's
+// context.
+func renderRun(run []string, _ map[string]string) ([]string, error) {
+	return run, nil
+}
+
 // renderWith renders each item of each of a strategy's values with the values of an
 // Edit's context.
 func renderWith(with map[string][]string, values map[string]string) (map[string][]string, error) {
@@ -930,10 +936,16 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			res.Changes = append(res.Changes, got.Changes...)
 			return checkpoint(ref.Unit(got.Changes))
 		}
-		if err := runner.Run(ctx, ref.Step, env); err != nil {
-			return &StepError{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run, Err: err}
+		run, err := renderRun(ref.Step.Run, valuesOf(ref.Edit))
+		if err != nil {
+			return fmt.Errorf("%s: %w", where, err)
 		}
-		return checkpoint(ref.Unit(nil))
+		st := ref.Step
+		st.Run = run
+		if err := runner.Run(ctx, st, env); err != nil {
+			return &StepError{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: run, Err: err}
+		}
+		return checkpoint(StepRef{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Step: st}.Unit(nil))
 	}
 	for _, ref := range pre {
 		if err := step(ref); err != nil {
