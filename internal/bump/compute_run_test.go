@@ -145,9 +145,9 @@ func TestAUnitsTitleIsItsCommitRenderedOverTheContext(t *testing.T) {
 		consBase, d("Edit", "bump", "{holding: [cons-chart, cons-base]}", "  subject: rancher-backup\n"+
 			"  preEdit:\n    - {load: {holding: cons-base, as: oldBase}}\n    - {load: {holding: cons-chart, as: oldUp}}\n"+
 			"    - {compute: {holding: cons-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n"+
-			"    - {strategy: {name: remove, commit: \"Remove previous RC {subject} {oldBase}+up{oldUp}\"}}\n"+
-			"  strategy: {name: bump, commit: \"List {subject} {chartBase}+up{version}\"}\n"+
-			"  postEdit:\n    - {run: [make, clean], commit: \"Refresh {subject}\"}\n    - {run: [make, charts]}\n"))
+			"    - {strategy: {name: remove, commitTitle: \"Remove previous RC {subject} {oldBase}+up{oldUp}\"}}\n"+
+			"  strategy: {name: bump, commitTitle: \"List {subject} {chartBase}+up{version}\"}\n"+
+			"  postEdit:\n    - {run: [make, clean], commitTitle: \"Refresh {subject}\"}\n    - {run: [make, charts]}\n"))
 	titles := map[string]string{}
 
 	_, err := route.Run(bg, files{"pkg.yaml": consPackage}, &recorder{order: &order}, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc", "/work", func(_ context.Context, u Unit) error {

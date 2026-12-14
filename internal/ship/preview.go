@@ -96,8 +96,8 @@ func stepPreviews(in previewInput) ([]proposal.StepPreview, error) {
 		if err != nil {
 			return nil, fmt.Errorf("commit message for %s: %w", ref.Step, err)
 		}
-		if ref.Step.Commit != "" {
-			title, err := templates.Render(ref.Step.Commit, planVars(in))
+		if ref.Step.CommitTitle != "" {
+			title, err := templates.Render(ref.Step.CommitTitle, planVars(in))
 			if err != nil {
 				return nil, fmt.Errorf("commit title for %s: %w", ref.Step, err)
 			}

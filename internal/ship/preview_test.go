@@ -245,7 +245,7 @@ func TestRenderPreviewNamesAStepWithItsArgumentsRendered(t *testing.T) {
 func TestRenderPreviewAStepsCommitTitleIsItsConfigsRendered(t *testing.T) {
 	in := previewFixture(t)
 	in.values = map[string]string{"subject": "rancher-backup"}
-	in.steps = []bump.StepRef{{Phase: bump.PostEdit, Edit: "bump", Step: chain.Step{Run: []string{"make", "clean"}, Commit: "chore(charts): Refresh {subject} chart patches for {tag}"}}}
+	in.steps = []bump.StepRef{{Phase: bump.PostEdit, Edit: "bump", Step: chain.Step{Run: []string{"make", "clean"}, CommitTitle: "chore(charts): Refresh {subject} chart patches for {tag}"}}}
 
 	got, err := renderPreview(in)
 

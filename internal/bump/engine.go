@@ -977,7 +977,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			res.Changed = res.Changed || got.Changed
 			res.Changes = append(res.Changes, got.Changes...)
 			u := ref.Unit(got.Changes)
-			if u.Title, err = renderTitle(ref.Step.Commit, valuesOf(ref.Edit)); err != nil {
+			if u.Title, err = renderTitle(ref.Step.CommitTitle, valuesOf(ref.Edit)); err != nil {
 				return fmt.Errorf("%s: %w", where, err)
 			}
 			return checkpoint(u)
@@ -992,7 +992,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			return &StepError{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: run, Err: err}
 		}
 		u := StepRef{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Step: st}.Unit(nil)
-		if u.Title, err = renderTitle(ref.Step.Commit, valuesOf(ref.Edit)); err != nil {
+		if u.Title, err = renderTitle(ref.Step.CommitTitle, valuesOf(ref.Edit)); err != nil {
 			return fmt.Errorf("%s: %w", where, err)
 		}
 		return checkpoint(u)
@@ -1057,7 +1057,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		}
 		res.Changed = res.Changed || got.Changed
 		res.Changes = append(res.Changes, got.Changes...)
-		title, err := renderTitle(ed.StrategyCommit(), valuesOf(ed.Name()))
+		title, err := renderTitle(ed.StrategyCommitTitle(), valuesOf(ed.Name()))
 		if err != nil {
 			return res, fmt.Errorf("Edit %q: %s: %w", ed.Name(), ed.Strategy(), err)
 		}

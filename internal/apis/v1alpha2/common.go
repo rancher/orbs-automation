@@ -17,9 +17,9 @@ type Step struct {
 	Since   string       `yaml:"since"`
 	Until   string       `yaml:"until"`
 	From    string       `yaml:"from"` // where the program comes from
-	// Commit is the title of the commit after a run step, a template over the
+	// CommitTitle is the title of the commit after a run step, a template over the
 	// Edit's context, in place of the one gero makes.
-	Commit string `yaml:"commit"`
+	CommitTitle string `yaml:"commitTitle"`
 }
 
 // LoadStep names what a holding holds on the branch now.

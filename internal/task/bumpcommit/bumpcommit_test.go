@@ -121,8 +121,8 @@ func steps(phase string, list []chain.Step) string {
 	b.WriteString("  " + phase + ":\n")
 	for _, st := range list {
 		commit := ""
-		if st.Commit != "" {
-			commit = fmt.Sprintf(", commit: %q", st.Commit)
+		if st.CommitTitle != "" {
+			commit = fmt.Sprintf(", commitTitle: %q", st.CommitTitle)
 		}
 		fmt.Fprintf(&b, "    - {run: [%s]%s}\n", strings.Join(st.Run, ", "), commit)
 	}
@@ -213,7 +213,7 @@ func TestRunCommitsTheEditAndThenWhatEachStepMade(t *testing.T) {
 func TestRunAStepsCommitTakesTheTitleItsConfigGivesAndKeepsTheBody(t *testing.T) {
 	g := &fakeGit{}
 	titled := step("make", "docs")
-	titled.Commit = "chore: Refresh the docs of {subject} for {tag}"
+	titled.CommitTitle = "chore: Refresh the docs of {subject} for {tag}"
 	in := input(work(t, g), invocation(t, nil, []chain.Step{step("go", "generate"), titled}))
 	in.StepMessage = stepMessage
 

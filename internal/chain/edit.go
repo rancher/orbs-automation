@@ -41,17 +41,17 @@ func (e *Edit) Subject() string { return e.Doc.Spec.Subject }
 // Strategy is the named rule that needs code, or empty.
 func (e *Edit) Strategy() string { return e.Doc.Spec.StrategyName() }
 
-// Commit is the title of the commit of the Holdings' write, a template over the
-// context, or empty.
-func (e *Edit) Commit() string { return e.Doc.Spec.Commit }
+// CommitTitle is the title of the commit of the Holdings' write, a template over
+// the context, or empty.
+func (e *Edit) CommitTitle() string { return e.Doc.Spec.CommitTitle }
 
-// StrategyCommit is the title of the strategy's commit, a template over the
+// StrategyCommitTitle is the title of the strategy's commit, a template over the
 // context, or empty.
-func (e *Edit) StrategyCommit() string {
+func (e *Edit) StrategyCommitTitle() string {
 	if e.Doc.Spec.Strategy == nil {
 		return ""
 	}
-	return e.Doc.Spec.Strategy.Commit
+	return e.Doc.Spec.Strategy.CommitTitle
 }
 
 // With is the strategy's own values, each a list of templates.
@@ -77,18 +77,18 @@ func withOf(with map[string]v1alpha2.Value) map[string][]string {
 // Step is a program, or a strategy, run around the write of an edit, optionally
 // only for a range of lines.
 type Step struct {
-	Run      []string            // the program or script path, then its arguments
-	Strategy string              // a strategy run at this point instead of a program
-	With     map[string][]string // the strategy's own values, each a list of templates
-	Load     string              // the holding a load step reads
-	Compute  string              // the ownVersion holding a compute step works out
-	Rule     string              // the rule of a compute step
-	Inputs   map[string]string   // the rule's own inputs, templates over the context
-	As       string              // the name a load or compute step gives its value
-	Commit   string              // the title of the step's commit, a template over the context, or empty
-	From     string              // where the program comes from: consumer, producer or central; "" is consumer
-	Since    string
-	Until    string
+	Run         []string            // the program or script path, then its arguments
+	Strategy    string              // a strategy run at this point instead of a program
+	With        map[string][]string // the strategy's own values, each a list of templates
+	Load        string              // the holding a load step reads
+	Compute     string              // the ownVersion holding a compute step works out
+	Rule        string              // the rule of a compute step
+	Inputs      map[string]string   // the rule's own inputs, templates over the context
+	As          string              // the name a load or compute step gives its value
+	CommitTitle string              // the title of the step's commit, a template over the context, or empty
+	From        string              // where the program comes from: consumer, producer or central; "" is consumer
+	Since       string
+	Until       string
 }
 
 // IsStrategy reports whether the step runs a strategy and not a program.
@@ -132,9 +132,9 @@ func (e *Edit) Steps(line string) (pre, post []Step) {
 func stepsOf(steps []v1alpha2.Step) []Step {
 	out := make([]Step, len(steps))
 	for i, st := range steps {
-		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until, Commit: st.Commit}
+		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until, CommitTitle: st.CommitTitle}
 		if st.Strategy != nil {
-			out[i].Strategy, out[i].With, out[i].Commit = st.Strategy.Name, withOf(st.Strategy.With), st.Strategy.Commit
+			out[i].Strategy, out[i].With, out[i].CommitTitle = st.Strategy.Name, withOf(st.Strategy.With), st.Strategy.CommitTitle
 		}
 		if st.Load != nil {
 			out[i].Load, out[i].As = st.Load.Holding, st.Load.As

@@ -54,8 +54,8 @@ func checkStrategy(r *config.Report, path string, s StrategyRef) {
 	case !strategyName.MatchString(s.Name):
 		r.Errorf(path+".name", "%q is not a name: write it like chartsPackageBump", s.Name)
 	}
-	if s.Commit != "" {
-		checkTitle(r, path+".commit", s.Commit)
+	if s.CommitTitle != "" {
+		checkTitle(r, path+".commitTitle", s.CommitTitle)
 	}
 }
 
@@ -107,19 +107,20 @@ func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
 	}
 }
 
-// checkStepCommit checks a step's commit: a template, given only by a program step;
-// a strategy step's is its strategy's, and a load or a compute makes no commit.
+// checkStepCommit checks a step's commitTitle: a template, given only by a program
+// step; a strategy step's is its strategy's, and a load or a compute makes no
+// commit.
 func checkStepCommit(r *config.Report, at string, st Step) {
-	if st.Commit == "" {
+	if st.CommitTitle == "" {
 		return
 	}
 	switch {
 	case st.Load != nil || st.Compute != nil:
-		r.Errorf(at+".commit", "is not given: a load or a compute changes no file, so it makes no commit")
+		r.Errorf(at+".commitTitle", "is not given: a load or a compute changes no file, so it makes no commit")
 	case st.Strategy != nil:
-		r.Errorf(at+".commit", "is the strategy's: write it in strategy.commit")
+		r.Errorf(at+".commitTitle", "is the strategy's: write it in strategy.commitTitle")
 	default:
-		checkTitle(r, at+".commit", st.Commit)
+		checkTitle(r, at+".commitTitle", st.CommitTitle)
 	}
 }
 

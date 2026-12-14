@@ -100,9 +100,9 @@
           "type": "string",
           "description": "Subject is what the change is called in the consumer, such as rancher-backup;\n{subject} is the producer's config name when it is not given."
         },
-        "commit": {
+        "commitTitle": {
           "type": "string",
-          "description": "Commit is the title of the commit of the Holdings' write, a template over the\nEdit's context, in place of the one gero makes. The write is one commit for\nthe change."
+          "description": "CommitTitle is the title of the commit of the Holdings' write, a template over\nthe Edit's context, in place of the one gero makes. The write is one commit\nfor the change."
         },
         "preEdit": {
           "items": {
@@ -203,9 +203,9 @@
           ],
           "description": "where the program comes from"
         },
-        "commit": {
+        "commitTitle": {
           "type": "string",
-          "description": "Commit is the title of the commit after a run step, a template over the\nEdit's context, in place of the one gero makes."
+          "description": "CommitTitle is the title of the commit after a run step, a template over the\nEdit's context, in place of the one gero makes."
         }
       },
       "additionalProperties": false,
@@ -234,9 +234,9 @@
           "type": "object",
           "description": "declared by the strategy"
         },
-        "commit": {
+        "commitTitle": {
           "type": "string",
-          "description": "Commit is the title of the strategy's commit, a template over the Edit's\ncontext, in place of the one gero makes."
+          "description": "CommitTitle is the title of the strategy's commit, a template over the\nEdit's context, in place of the one gero makes."
         }
       },
       "additionalProperties": false,
