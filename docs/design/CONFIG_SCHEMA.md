@@ -134,8 +134,8 @@ One change on one target: what shipping does beyond writing the forms, and in wh
 | `subject` | text | what the change is called in the consumer (`rancher-backup`); `{subject}` in the context is this, or the producer's config name when it is not given. The Edits of one change that give one give the same |
 | `commitTitle` | template | the title of the commit of the Holdings' write, in place of the one `gero` makes; the body is `gero`'s. The write is one commit for the change, so the Edits of one change that give one give the same |
 | `preEdit` | list of steps | run in the order written, before anything is written; a step is one of the kinds below |
-| `strategy` | `{name, with, commitTitle}` | the action's rule in code, run after the Edit's Holdings are written. `name` is a strategy gero has (`chartsPackageBump`, `chartsTrackingEntry`, `goBump`); `with` is a map of its own values, declared by the strategy, each a template over the context; `commitTitle` is the title of its commit, in place of the one `gero` makes |
-| `postEdit` | list of `run` steps | run in the order written, after the action |
+| `strategy` | `{name, with, commitTitle}` | the action's rule in code, run after the Edit's Holdings are written. `name` is a strategy gero has (`chartsPackageBump`, `chartsRemovePreviousRC`, `chartsTrackingEntry`, `goBump`, `setValue`); `with` is a map of its own values, declared by the strategy, each a template over the context; `commitTitle` is the title of its commit, in place of the one `gero` makes |
+| `postEdit` | list of `run` and `strategy` steps | run in the order written, after the action |
 | `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line`, `branch` and the context. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
 
 A step:
@@ -145,7 +145,9 @@ A step:
 | `run` | `{run, since, until, from, commitTitle, joinNext}` | runs a program, or a list of arguments, each a template over the context (`PACKAGE={subject}`; a literal brace is written twice); `since` and `until` select lines, `from` where the program comes from |
 | `load` | `{load: {holding, as}}` | puts the value the Holding holds on the branch now into the context as `as`: the version of the release a release Holding holds, or the text of an `ownVersion` Holding. In `preEdit` only |
 | `compute` | `{compute: {holding, rule, …, as}}` | works out a value with a named rule from values of the context, puts it in the context as `as`, and is the value the action writes to `holding`, an `ownVersion` Holding of the Edit. The rule's own inputs are templates over the context. In `preEdit` only |
-| `strategy` | `{strategy: {name, with, commitTitle}, joinNext}` | runs a rule in code at that point, with its `with` values. In `preEdit` only |
+| `strategy` | `{strategy: {name, with, commitTitle}, joinNext}` | runs a rule in code at that point, with its `with` values |
+
+**`setValue`** is a strategy that sets one value in a file, for a value that is no Holding (nothing depends on it, so nothing should report it or sync it by itself), such as the app version in charts' patch of a chart: `with: {file, format, key, value}`, each a template over the context. `format` and `key` are those of a Holding's location (`yaml`, `dockerfile`, `gomod` or `regex`, with the same rules: a regex matches in exactly one place). The file's other text is left as it was. A value already there changes nothing.
 
 A step that changes files makes a commit after it. **`commitTitle`** (a template over the context) is that commit's title in place of the one `gero` makes, and the body is `gero`'s; a strategy step gives it in its `strategy`. **`joinNext: true`** makes no commit after the step: what it changed goes into the next commit made, whether a step's, the write's or a strategy's. The last step of `postEdit` has no next commit and does not join; a step that joins gives no `commitTitle`, as it makes none.
 

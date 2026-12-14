@@ -82,20 +82,19 @@ Everything that varies by project, file or line is config, and code holds only t
 
 The bump of one line is one Edit, in the order of its three parts ([CONFIG_UNITS](../design/CONFIG_UNITS.md#o4-what-is-the-shape-of-an-edit)):
 
-| # | Part | Where | How |
-|---|---|---|---|
-| 1 | The base version and the release the package holds now | `preEdit` | Two `load` steps: the base version's Holding (`ownVersion`) and the chart URL's Holding |
-| 2 | The new base version | `preEdit` | A `compute` step with the rule `followUpstream`, for the base version's Holding: kept when the upstream's version less its prerelease is unchanged (an RC to an RC, or an RC to its stable); else the part of the base that matches the part of the upstream that moved goes up by one, and the parts after it go to 0. A new major of the upstream is a new line, so the major goes up |
-| 3 | The previous RC of the same upstream version | `preEdit` | The strategy step `chartsRemovePreviousRC`, given the old base and upstream: for the chart and each chart that moves with it, charts' `make remove`, and the version taken out of `release.yaml`. Only when the version held is an RC of the same base |
-| 4 | The chart URLs in the package file (the chart and its CRD chart) | the action | Release Holdings, written from the release |
-| 5 | The app version in the chart's patch file (`generated-changes/patch/Chart.yaml.patch`) | the action | A release Holding with `format: regex`, so the patch still applies |
-| 6 | The base version (`version` in the package file) | the action | The `ownVersion` Holding, written with step 2's result |
-| 7 | The new version in `release.yaml` | the action | The strategy `chartsPackageBump`, after the Holdings: `{base}+up{upstream}` is put first in the list of the chart and of each chart that moves with it. `make charts` does not read `release.yaml`, so it may come before the regeneration |
-| 8 | Regenerating the chart (`make prepare`, `make patch`, `make clean`, `make charts`) | `postEdit` | `run` steps. They need charts' build tools where `gero` runs, on a workstation or in CI; a tool that is missing fails the step with its own error, and nothing is committed |
-| — | The pull request title (`[{branch}] {package} {base}+up{version} {action}`) | config | charts' `pullRequests.title`, with step 2's name for the base; `{action}` is `bump` for an RC and `UnRC` for a stable, from the strategy |
-| — | A commit for each part, the pull request's branch and body | the engine | As for every Edit |
+| # | Part | Where | How | The team's script |
+|---|---|---|---|---|
+| 1 | The base version and the release the package holds now | `preEdit` | Two `load` steps: the base version's Holding (`ownVersion`) and the chart URL's Holding | read in `remove-previous-rc` and `update-package-yaml` |
+| 2 | The new base version | `preEdit` | A `compute` step with the rule `followUpstream`, for the base version's Holding: kept when the upstream's version less its prerelease is unchanged (an RC to an RC, or an RC to its stable); else the part of the base that matches the part of the upstream that moved goes up by one, and the parts after it go to 0. A new major of the upstream is a new line, so the major goes up | `update-package-yaml` |
+| 3 | The previous RC of the same upstream version | `preEdit` | The strategy step `chartsRemovePreviousRC`, given the old base and upstream: for each chart whose RC `release.yaml` lists, charts' `make remove`, and the version taken out of `release.yaml` | `remove-previous-rc` |
+| 4 | The chart URLs and the base version in the package file | the action | The release Holdings of the chart and its CRD chart, written from the release, and the `ownVersion` Holding, written with step 2's result | `update-package-yaml` |
+| 5 | The new version in `release.yaml` | the action | The strategy `chartsPackageBump`, after the Holdings: `{base}+up{upstream}` is put first in the list of the chart and of each chart that moves with it. Only `make validate` reads `release.yaml`, so it may come before the regeneration | `update-release-yaml`, run last |
+| 6 | The app version in the chart's patch file (`generated-changes/patch/Chart.yaml.patch`) | `postEdit` | A `setValue` step (`format: regex`), so the patch still applies; it is no Holding, as nothing depends on it, and it is its own commit | `update-patches`, before `make prepare` |
+| 7 | Regenerating the chart (`make prepare`, `make patch`, `make clean`, then `make charts`) | `postEdit` | `run` steps, the first three one commit. They need charts' build tools where `gero` runs, on a workstation or in CI; a tool that is missing fails the step with its own error, and nothing is committed | `update-patches`, `generate-assets` |
+| — | The pull request title (`[{branch}] {subject} {chartBase}+up{version} {releaseType\|…}`) | config | charts' `pullRequests.title`, with the Edit's subject and step 2's name for the base; `{releaseType}` respelled `bump` for an RC and `UnRC` for a stable | `create-pr` |
+| — | A commit for each part, with the titles of the team's script; the pull request's branch and body | the engine | As for every Edit | each script |
 
-The strategies' `with` names the package and the charts that move with it (`rancher-backup` and `rancher-backup-crd`), and the values of the context they use.
+The Edit's `subject` names the chart (`rancher-backup`), and the strategies' and steps' values use it with the values of the context.
 
 ### Not in the bump
 
