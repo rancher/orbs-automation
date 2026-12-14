@@ -1,0 +1,79 @@
+package bump
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/rancher/orbs-automation/internal/chain/chaintest"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// recordingStrategy is a strategy that writes nothing and records, in order, that
+// it ran and the values it was configured with.
+type recordingStrategy struct {
+	name  string
+	order *[]string
+}
+
+func (s recordingStrategy) Name() string { return s.name }
+
+func (s recordingStrategy) Configure(with map[string]string) (Applier, error) {
+	return recordingApplier{name: s.name, with: with, order: s.order}, nil
+}
+
+type recordingApplier struct {
+	name  string
+	with  map[string]string
+	order *[]string
+}
+
+func (a recordingApplier) Apply(context.Context, WritableTree, StrategyInput) (Result, error) {
+	keys := slices.Sorted(maps.Keys(a.with))
+	var with []string
+	for _, k := range keys {
+		with = append(with, k+"="+a.with[k])
+	}
+	*a.order = append(*a.order, "strategy "+a.name+" "+strings.Join(with, ","))
+	return Result{}, nil
+}
+
+// orderEngine builds the engine over the test world and the extra documents, with
+// the built-in strategies and the recording ones named.
+func orderEngine(t *testing.T, order *[]string, strategies []string, extra ...string) (*Engine, Route) {
+	t.Helper()
+	g := chaintest.Load(t, world(extra...)...)
+	reg := Builtin()
+	for _, name := range strategies {
+		reg.Register(recordingStrategy{name: name, order: order})
+	}
+	e, err := NewEngine(reg, g)
+	require.NoError(t, err)
+	return e, e.RoutesFrom(g.Project("prod"))[0]
+}
+
+func TestAnEditRunsItsPreEditStepsThenWritesThenItsStrategyThenItsPostEditSteps(t *testing.T) {
+	var order []string
+	_, route := orderEngine(t, &order, []string{"record"},
+		d("Edit", "bump", "{holding: cons-image}", "  preEdit:\n    - {run: before}\n  strategy: {name: record, with: {k: v}}\n  postEdit:\n    - {run: after}\n"),
+	)
+	tree := files{"build.yaml": consFiles}
+	rec := &recorder{order: &order}
+
+	_, err := route.Run(bg, tree, rec, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[:1]}, "v1.2.0", "abc", "/work", func(_ context.Context, u Unit) error {
+		order = append(order, fmt.Sprintf("unit %s", u.Kind))
+		return nil
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"run before", "unit step",
+		"unit edit",
+		"strategy record k=v", "unit strategy",
+		"run after", "unit step",
+	}, order)
+}
