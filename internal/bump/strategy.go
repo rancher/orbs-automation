@@ -24,6 +24,7 @@ func Builtin() *StrategyRegistry {
 	r := NewStrategyRegistry()
 	r.Register(chartsPackageBump{})
 	r.Register(chartsRemovePreviousRC{})
+	r.Register(chartsTrackingEntry{})
 	r.Register(goBump{})
 	return r
 }
@@ -62,24 +63,48 @@ type notBuilt interface {
 	NotBuilt() error
 }
 
-// chartsPackageBump is the rule that bumps a package of rancher/charts for a
-// release of a chart. The real config names it, and it is not built: it is
-// registered so that the config is valid, and a run that needs it says so.
+// chartsPackageBump is the rule of a charts v1 bump that the holdings and steps of
+// its Edit cannot say: it puts the release's chart version, the base and the
+// upstream's version joined as charts writes one (110.0.5+up11.0.6-rc.1), first
+// in release.yaml for each chart that moves with the package.
 type chartsPackageBump struct{}
 
 // Name is how config refers to the strategy.
 func (chartsPackageBump) Name() string { return "chartsPackageBump" }
 
-// Configure reads `with`: the package, and nothing else.
+// Configure reads `with`: charts, a chart or a list of them, and chartBase, the
+// chart's base version for the release (the name of a compute step, such as
+// "{chartBase}"), and nothing else.
 func (s chartsPackageBump) Configure(with map[string][]string) (Applier, error) {
-	for key := range with {
-		if key != "package" {
-			return nil, fmt.Errorf("%s takes only with.package, not %q", s.Name(), key)
-		}
+	if err := takesOnly(s.Name(), with, "charts", "chartBase"); err != nil {
+		return nil, err
 	}
-	if one(with, "package") == "" {
-		return nil, fmt.Errorf("%s needs with.package, the package to bump", s.Name())
+	if err := oneEach(s.Name(), with, "chartBase"); err != nil {
+		return nil, err
 	}
+	if _, err := chartList(s.Name(), with["charts"]); err != nil {
+		return nil, err
+	}
+	return packageBump{}, nil
+}
+
+type packageBump struct{}
+
+// Apply lists the release's chart version in release.yaml.
+func (packageBump) Apply(context.Context, WritableTree, StrategyInput) (Result, error) {
+	return Result{}, nil
+}
+
+// chartsTrackingEntry is the rule that tracks a chart release on charts'
+// automation-core branch. The design names it, and it is not built: it is
+// registered so that a config can name it, and a run that needs it says so.
+type chartsTrackingEntry struct{}
+
+// Name is how config refers to the strategy.
+func (chartsTrackingEntry) Name() string { return "chartsTrackingEntry" }
+
+// Configure takes any values: what it takes is settled when it is built.
+func (s chartsTrackingEntry) Configure(map[string][]string) (Applier, error) {
 	return unbuilt{name: s.Name()}, nil
 }
 

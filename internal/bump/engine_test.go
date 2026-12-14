@@ -178,23 +178,23 @@ func TestARouteKnowsTheEditsThatFollowItsHoldingsOnce(t *testing.T) {
 }
 
 func TestNewEngineConfiguresTheStrategyOfEachEdit(t *testing.T) {
-	_, _, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}\n"))
+	_, _, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump, with: {charts: [rancher-backup, rancher-backup-crd], chartBase: \"110.0.5\"}}\n"))
 
-	require.NoError(t, err, "chartsPackageBump is named in the config and registered, though not built")
+	require.NoError(t, err, "chartsPackageBump is configured with its values")
 }
 
 func TestNewEngineReportsEachMistakeOfAnEditNamingIt(t *testing.T) {
 	e, g, err := buildEngine(t,
 		d("Edit", "unknown", "{holding: cons-image}", "  strategy: {name: nope}\n"),
-		d("Edit", "no-package", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump}\n"),
-		d("Edit", "stray", "{holding: other-image}", "  strategy: {name: chartsPackageBump, with: {package: x, colour: red}}\n"),
+		d("Edit", "no-charts", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump, with: {chartBase: \"110.0.5\"}}\n"),
+		d("Edit", "stray", "{holding: other-image}", "  strategy: {name: chartsPackageBump, with: {charts: x, chartBase: y, colour: red}}\n"),
 	)
 
 	require.Error(t, err)
 	text := err.Error()
 	assert.Contains(t, text, `Edit "unknown": strategy "nope" is not known: use one of chartsPackageBump`)
-	assert.Contains(t, text, `Edit "no-package"`)
-	assert.Contains(t, text, "package")
+	assert.Contains(t, text, `Edit "no-charts"`)
+	assert.Contains(t, text, "charts")
 	assert.Contains(t, text, `Edit "stray"`)
 	assert.Contains(t, text, "colour")
 	assert.Empty(t, e.RoutesFrom(g.Project("prod")), "a route whose edit cannot be built is left out")
@@ -551,14 +551,14 @@ func TestCheckSaysWhatEachHoldingOfTheTargetHolds(t *testing.T) {
 }
 
 func TestAnUnbuiltStrategyStopsARunBeforeAnythingIsWritten(t *testing.T) {
-	e, g, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}\n"))
+	e, g, err := buildEngine(t, d("Edit", "track", "{holding: cons-chart}", "  strategy: {name: chartsTrackingEntry}\n"))
 	require.NoError(t, err)
 	route := e.RoutesFrom(g.Project("prod"))[0]
 	tree := files{"build.yaml": consFiles, "pkg.yaml": "url: x\n"}
 	var order []string
 
 	require.ErrorIs(t, route.Ready(), ErrNotBuilt)
-	assert.ErrorContains(t, route.Ready(), "chartsPackageBump")
+	assert.ErrorContains(t, route.Ready(), "chartsTrackingEntry")
 	_, err = route.Run(bg, tree, &recorder{order: &order}, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings}, "v1.2.0", "abc", "/w", nil)
 
 	require.ErrorIs(t, err, ErrNotBuilt)
@@ -592,7 +592,7 @@ func TestTheRegistryFindsStrategiesByName(t *testing.T) {
 	_, err = r.Get("c")
 	assert.ErrorContains(t, err, `strategy "c" is not known: use one of a, b`)
 	assert.Panics(t, func() { r.Register(namedStrategy{"a"}) })
-	assert.Equal(t, []string{"chartsPackageBump", "chartsRemovePreviousRC", "goBump"}, Builtin().Names())
+	assert.Equal(t, []string{"chartsPackageBump", "chartsRemovePreviousRC", "chartsTrackingEntry", "goBump"}, Builtin().Names())
 }
 
 func TestTargetsOnALineOfTheConsumerAreItsBranchesForEachStage(t *testing.T) {
