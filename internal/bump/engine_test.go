@@ -576,7 +576,7 @@ func TestAReadyRouteHasNoError(t *testing.T) {
 type namedStrategy struct{ name string }
 
 func (s namedStrategy) Name() string { return s.name }
-func (s namedStrategy) Configure(map[string]string) (Applier, error) {
+func (s namedStrategy) Configure(map[string][]string) (Applier, error) {
 	return nil, nil
 }
 

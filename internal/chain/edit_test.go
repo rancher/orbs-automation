@@ -30,7 +30,7 @@ func TestAStepIsNamedByItsCommandOrItsStrategy(t *testing.T) {
 
 	require.Len(t, pre, 2)
 	assert.True(t, pre[0].IsStrategy())
-	assert.Equal(t, map[string]string{"a": "b"}, pre[0].With)
+	assert.Equal(t, map[string][]string{"a": {"b"}}, pre[0].With)
 	assert.Equal(t, "strategy removeIt", pre[0].String())
 	assert.Equal(t, "make prepare", pre[1].String())
 }

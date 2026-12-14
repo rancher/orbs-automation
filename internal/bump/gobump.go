@@ -23,7 +23,7 @@ type goBump struct{}
 func (goBump) Name() string { return "goBump" }
 
 // Configure takes nothing: a value in `with` is a typo.
-func (s goBump) Configure(with map[string]string) (Applier, error) {
+func (s goBump) Configure(with map[string][]string) (Applier, error) {
 	if len(with) > 0 {
 		return nil, fmt.Errorf("%s takes no with values", s.Name())
 	}

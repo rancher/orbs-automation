@@ -27,6 +27,15 @@ func (c *Command) UnmarshalYAML(node *yaml.Node) error {
 	return errors.New("run must be a string or a list of strings")
 }
 
+// UnmarshalYAML reads a string as a value of one string.
+func (v *Value) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind != yaml.ScalarNode {
+		return errors.New("a with value must be a string")
+	}
+	*v = Value{node.Value}
+	return nil
+}
+
 // UnmarshalYAML reads a string as one branch, and a mapping as a branch for each
 // stage.
 func (b *Branch) UnmarshalYAML(node *yaml.Node) error {

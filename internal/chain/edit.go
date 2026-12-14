@@ -37,26 +37,38 @@ func (e *Edit) Env() map[string]string { return e.Doc.Spec.Env }
 // Strategy is the named rule that needs code, or empty.
 func (e *Edit) Strategy() string { return e.Doc.Spec.StrategyName() }
 
-// With is the strategy's own values.
-func (e *Edit) With() map[string]string {
+// With is the strategy's own values, each a list of templates.
+func (e *Edit) With() map[string][]string {
 	if e.Doc.Spec.Strategy == nil {
 		return nil
 	}
-	return e.Doc.Spec.Strategy.With
+	return withOf(e.Doc.Spec.Strategy.With)
+}
+
+// withOf is a strategy's values as lists of templates.
+func withOf(with map[string]v1alpha2.Value) map[string][]string {
+	if with == nil {
+		return nil
+	}
+	out := make(map[string][]string, len(with))
+	for key, value := range with {
+		out[key] = []string(value)
+	}
+	return out
 }
 
 // Step is a program, or a strategy, run around the write of an edit, optionally
 // only for a range of lines.
 type Step struct {
-	Run      []string          // the program or script path, then its arguments
-	Strategy string            // a strategy run at this point instead of a program
-	With     map[string]string // the strategy's own values
-	Load     string            // the holding a load step reads
-	Compute  string            // the ownVersion holding a compute step works out
-	Rule     string            // the rule of a compute step
-	Inputs   map[string]string // the rule's own inputs, templates over the context
-	As       string            // the name a load or compute step gives its value
-	From     string            // where the program comes from: consumer, producer or central; "" is consumer
+	Run      []string            // the program or script path, then its arguments
+	Strategy string              // a strategy run at this point instead of a program
+	With     map[string][]string // the strategy's own values, each a list of templates
+	Load     string              // the holding a load step reads
+	Compute  string              // the ownVersion holding a compute step works out
+	Rule     string              // the rule of a compute step
+	Inputs   map[string]string   // the rule's own inputs, templates over the context
+	As       string              // the name a load or compute step gives its value
+	From     string              // where the program comes from: consumer, producer or central; "" is consumer
 	Since    string
 	Until    string
 }
@@ -104,7 +116,7 @@ func stepsOf(steps []v1alpha2.Step) []Step {
 	for i, st := range steps {
 		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until}
 		if st.Strategy != nil {
-			out[i].Strategy, out[i].With = st.Strategy.Name, st.Strategy.With
+			out[i].Strategy, out[i].With = st.Strategy.Name, withOf(st.Strategy.With)
 		}
 		if st.Load != nil {
 			out[i].Load, out[i].As = st.Load.Holding, st.Load.As

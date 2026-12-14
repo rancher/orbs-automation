@@ -291,7 +291,7 @@ spec:
 			{Run: Command{"scripts/generate-buildconfig"}, Since: "v2.16"},
 			{Run: Command{"go", "generate", "./pkg/..."}, Until: "v2.15", From: "consumer"},
 		},
-		Strategy: &StrategyRef{Name: "chartsPackageBump", With: map[string]string{"package": "rancher-backup"}},
+		Strategy: &StrategyRef{Name: "chartsPackageBump", With: map[string]Value{"package": {"rancher-backup"}}},
 	}, e.Spec)
 }
 

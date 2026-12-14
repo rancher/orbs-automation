@@ -124,7 +124,7 @@ func TestAnEditFollowsHoldingsAndHasStepsForALine(t *testing.T) {
 
 	bump := h1.Edits()[1]
 	assert.Equal(t, "chartsPackageBump", bump.Strategy())
-	assert.Equal(t, map[string]string{"package": "x"}, bump.With())
+	assert.Equal(t, map[string][]string{"package": {"x"}}, bump.With())
 
 	pre, post := h1.Edits()[0].Steps("v2.15")
 	require.Len(t, pre, 1)

@@ -20,9 +20,18 @@ func (c *commands) Run(_ context.Context, step chain.Step, env StepEnv) error {
 
 const removeWith = "rancher-backup,rancher-backup-crd"
 
+// ones is a strategy's values, each written as one string.
+func ones(with map[string]string) map[string][]string {
+	out := make(map[string][]string, len(with))
+	for k, v := range with {
+		out[k] = []string{v}
+	}
+	return out
+}
+
 func removeRC(t *testing.T) Applier {
 	t.Helper()
-	a, err := chartsRemovePreviousRC{}.Configure(map[string]string{"charts": removeWith, "base": "{oldBase}", "upstream": "{oldUp}"})
+	a, err := chartsRemovePreviousRC{}.Configure(ones(map[string]string{"charts": removeWith, "base": "{oldBase}", "upstream": "{oldUp}"}))
 	require.NoError(t, err)
 	return a
 }
@@ -40,7 +49,7 @@ func TestRemovingThePreviousRCOfTheSameVersion(t *testing.T) {
 
 			res, err := removeRC(t).Apply(bg, tree, StrategyInput{
 				Release: Release{Version: release}, Dir: "/work", Runner: run,
-				With: map[string]string{"charts": removeWith, "base": "110.0.5", "upstream": "11.0.6-rc.1"},
+				With: ones(map[string]string{"charts": removeWith, "base": "110.0.5", "upstream": "11.0.6-rc.1"}),
 			})
 
 			require.NoError(t, err)
@@ -66,7 +75,7 @@ func TestNothingIsRemovedWhenTheHeldUpstreamIsNoRCOfTheRelease(t *testing.T) {
 
 			res, err := removeRC(t).Apply(bg, tree, StrategyInput{
 				Release: Release{Version: tt.release}, Dir: "/work", Runner: run,
-				With: map[string]string{"charts": removeWith, "base": "110.0.4", "upstream": tt.held},
+				With: ones(map[string]string{"charts": removeWith, "base": "110.0.4", "upstream": tt.held}),
 			})
 
 			require.NoError(t, err)
@@ -91,7 +100,7 @@ func TestChartsRemovePreviousRCTakesItsValues(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := chartsRemovePreviousRC{}.Configure(tt.with)
+			_, err := chartsRemovePreviousRC{}.Configure(ones(tt.with))
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tt.want)

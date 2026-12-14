@@ -22,23 +22,22 @@ type recordingStrategy struct {
 
 func (s recordingStrategy) Name() string { return s.name }
 
-func (s recordingStrategy) Configure(with map[string]string) (Applier, error) {
-	return recordingApplier{name: s.name, with: with, order: s.order}, nil
+func (s recordingStrategy) Configure(map[string][]string) (Applier, error) {
+	return recordingApplier{name: s.name, order: s.order}, nil
 }
 
 type recordingApplier struct {
 	name  string
-	with  map[string]string
 	order *[]string
 }
 
 // Apply records the values it is given for the target, which are its configured
-// values rendered over the Edit's context.
+// values rendered over the Edit's context; the items of a list are joined by |.
 func (a recordingApplier) Apply(_ context.Context, _ WritableTree, in StrategyInput) (Result, error) {
 	keys := slices.Sorted(maps.Keys(in.With))
 	var with []string
 	for _, k := range keys {
-		with = append(with, k+"="+in.With[k])
+		with = append(with, k+"="+strings.Join(in.With[k], "|"))
 	}
 	*a.order = append(*a.order, "strategy "+a.name+" "+strings.Join(with, ","))
 	return Result{}, nil

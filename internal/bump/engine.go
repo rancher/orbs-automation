@@ -40,9 +40,9 @@ type StrategyInput struct {
 	// Changes is what the holdings of the edit wrote for this target, before the
 	// strategy runs.
 	Changes []Change
-	// With is the strategy's own values for this target, rendered over the Edit's
-	// context.
-	With map[string]string
+	// With is the strategy's own values for this target, each rendered over the
+	// Edit's context. A value written as a string is a list of one.
+	With map[string][]string
 }
 
 // Applier is a strategy configured for one edit: the extra change a named rule
@@ -57,7 +57,7 @@ type Strategy interface {
 	Name() string
 	// Configure checks the edit's `with` values and returns the Applier they
 	// configure. It is where a typo in `with` is found, when the config loads.
-	Configure(with map[string]string) (Applier, error)
+	Configure(with map[string][]string) (Applier, error)
 }
 
 // Engine knows the routes of the config and each edit's strategy, configured.
@@ -244,6 +244,27 @@ func renderAll(templatesOf map[string]string, values map[string]string) (map[str
 	return out, nil
 }
 
+// renderWith renders each item of each of a strategy's values with the values of an
+// Edit's context.
+func renderWith(with map[string][]string, values map[string]string) (map[string][]string, error) {
+	if with == nil {
+		return nil, nil
+	}
+	out := make(map[string][]string, len(with))
+	for _, key := range slices.Sorted(maps.Keys(with)) {
+		items := make([]string, len(with[key]))
+		for i, item := range with[key] {
+			v, err := templates.Render(item, values)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", key, err)
+			}
+			items[i] = v
+		}
+		out[key] = items
+	}
+	return out, nil
+}
+
 // checkRule checks that a compute step's rule exists and that the step gives it
 // the inputs it takes, and no others.
 func checkRule(st chain.Step) error {
@@ -266,7 +287,7 @@ func checkRule(st chain.Step) error {
 }
 
 // configureStrategy finds a strategy by its name and configures it.
-func configureStrategy(strategies *StrategyRegistry, name string, with map[string]string) (Applier, error) {
+func configureStrategy(strategies *StrategyRegistry, name string, with map[string][]string) (Applier, error) {
 	strategy, err := strategies.Get(name)
 	if err != nil {
 		return nil, err
@@ -856,7 +877,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			}
 			return nil
 		case ref.Step.IsStrategy():
-			with, err := renderAll(ref.Step.With, valuesOf(ref.Edit))
+			with, err := renderWith(ref.Step.With, valuesOf(ref.Edit))
 			if err != nil {
 				return fmt.Errorf("%s: %s: %w", where, ref.Step, err)
 			}
@@ -922,7 +943,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		if applier == nil {
 			continue
 		}
-		with, err := renderAll(ed.With(), valuesOf(ed.Name()))
+		with, err := renderWith(ed.With(), valuesOf(ed.Name()))
 		if err != nil {
 			return res, fmt.Errorf("Edit %q: %s: %w", ed.Name(), ed.Strategy(), err)
 		}

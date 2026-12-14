@@ -71,16 +71,25 @@ type chartsPackageBump struct{}
 func (chartsPackageBump) Name() string { return "chartsPackageBump" }
 
 // Configure reads `with`: the package, and nothing else.
-func (s chartsPackageBump) Configure(with map[string]string) (Applier, error) {
+func (s chartsPackageBump) Configure(with map[string][]string) (Applier, error) {
 	for key := range with {
 		if key != "package" {
 			return nil, fmt.Errorf("%s takes only with.package, not %q", s.Name(), key)
 		}
 	}
-	if with["package"] == "" {
+	if one(with, "package") == "" {
 		return nil, fmt.Errorf("%s needs with.package, the package to bump", s.Name())
 	}
 	return unbuilt{name: s.Name()}, nil
+}
+
+// one is a strategy's value that is one string, or empty when it is not given or
+// is a list of more than one.
+func one(with map[string][]string, key string) string {
+	if len(with[key]) != 1 {
+		return ""
+	}
+	return with[key][0]
 }
 
 type unbuilt struct{ name string }

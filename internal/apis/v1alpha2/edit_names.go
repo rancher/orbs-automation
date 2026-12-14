@@ -45,11 +45,11 @@ func (s *set) editNames() {
 				usesMade(r, at+".compute.", c.Inputs, made)
 				nameOnce(r, at+".compute.as", c.As, made)
 			case st.Strategy != nil:
-				usesMade(r, at+".strategy.with.", st.Strategy.With, made)
+				usesMade(r, at+".strategy.with.", withTemplates(st.Strategy.With), made)
 			}
 		}
 		if e.Spec.Strategy != nil {
-			usesMade(r, "spec.strategy.with.", e.Spec.Strategy.With, made)
+			usesMade(r, "spec.strategy.with.", withTemplates(e.Spec.Strategy.With), made)
 		}
 		for _, name := range refs {
 			if h, _ := s.index[KindHolding][name].(*Holding); h != nil && h.Spec.Holds.Kind == HoldsOwnVersion && !computed[name] {
@@ -134,6 +134,22 @@ func nameOnce(r *config.Report, at, name string, made map[string]bool) {
 		r.Errorf(at, "%q is made twice: each value of the Edit has one name", name)
 	}
 	made[name] = true
+}
+
+// withTemplates is each template of a strategy's values by where it is: the key
+// for a value of one string, and the key with the index for each item of a list.
+func withTemplates(with map[string]Value) map[string]string {
+	out := map[string]string{}
+	for key, value := range with {
+		if len(value) == 1 {
+			out[key] = value[0]
+			continue
+		}
+		for i, item := range value {
+			out[fmt.Sprintf("%s[%d]", key, i)] = item
+		}
+	}
+	return out
 }
 
 // usesMade reports each template that uses a name which is neither a variable of

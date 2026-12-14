@@ -22,9 +22,13 @@ type EditSpec struct {
 
 // StrategyRef names a strategy and gives it its own values.
 type StrategyRef struct {
-	Name string            `yaml:"name"`
-	With map[string]string `yaml:"with"` // declared by the strategy
+	Name string           `yaml:"name"`
+	With map[string]Value `yaml:"with"` // declared by the strategy
 }
+
+// Value is one of a strategy's values: a string, or a list of strings, each a
+// template over the Edit's context. A string is a list of one.
+type Value []string
 
 // StrategyName is the name of the Edit's strategy, or empty.
 func (s EditSpec) StrategyName() string {

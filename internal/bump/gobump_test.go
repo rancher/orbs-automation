@@ -191,7 +191,7 @@ func TestGoBumpAFailedTidyStopsTheRunNamingTheEditAndTheModule(t *testing.T) {
 }
 
 func TestGoBumpTakesNoValues(t *testing.T) {
-	_, err := goBump{}.Configure(map[string]string{"package": "x"})
+	_, err := goBump{}.Configure(map[string][]string{"package": {"x"}})
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "goBump")

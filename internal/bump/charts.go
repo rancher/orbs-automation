@@ -31,7 +31,7 @@ type chartsRemovePreviousRC struct{}
 func (chartsRemovePreviousRC) Name() string { return "chartsRemovePreviousRC" }
 
 // Configure checks `with`: charts, base and upstream, and nothing else.
-func (s chartsRemovePreviousRC) Configure(with map[string]string) (Applier, error) {
+func (s chartsRemovePreviousRC) Configure(with map[string][]string) (Applier, error) {
 	if err := takesOnly(s.Name(), with, "charts", "base", "upstream"); err != nil {
 		return nil, err
 	}
@@ -53,9 +53,10 @@ func (removePreviousRC) Apply(ctx context.Context, dst WritableTree, in Strategy
 	if err != nil {
 		return Result{}, err
 	}
-	held, ok := semver.Parse(in.With["upstream"])
+	upstream, base := one(in.With, "upstream"), one(in.With, "base")
+	held, ok := semver.Parse(upstream)
 	if !ok {
-		return Result{}, fmt.Errorf("the upstream held, %q, is not a version", in.With["upstream"])
+		return Result{}, fmt.Errorf("the upstream held, %q, is not a version", upstream)
 	}
 	release, ok := semver.Parse(in.Release.Version)
 	if !ok {
@@ -67,7 +68,7 @@ func (removePreviousRC) Apply(ctx context.Context, dst WritableTree, in Strategy
 	if in.Runner == nil {
 		return Result{}, errors.New("chartsRemovePreviousRC has no way to run make remove")
 	}
-	previous := in.With["base"] + "+up" + strings.TrimPrefix(in.With["upstream"], "v")
+	previous := base + "+up" + strings.TrimPrefix(upstream, "v")
 	var res Result
 	for _, chart := range charts {
 		run := []string{"make", "remove", "CHART=" + chart, "VERSION=" + previous}
@@ -99,7 +100,7 @@ func (removePreviousRC) Apply(ctx context.Context, dst WritableTree, in Strategy
 }
 
 // takesOnly checks that a strategy's `with` has each of the names and no other.
-func takesOnly(strategy string, with map[string]string, names ...string) error {
+func takesOnly(strategy string, with map[string][]string, names ...string) error {
 	var errs []error
 	for _, name := range names {
 		if _, ok := with[name]; !ok {
@@ -115,7 +116,8 @@ func takesOnly(strategy string, with map[string]string, names ...string) error {
 }
 
 // chartList reads the charts of a strategy's `with`, separated by commas.
-func chartList(strategy, text string) ([]string, error) {
+func chartList(strategy string, value []string) ([]string, error) {
+	text := strings.Join(value, ",")
 	var charts []string
 	for _, chart := range strings.Split(text, ",") {
 		chart = strings.TrimSpace(chart)
