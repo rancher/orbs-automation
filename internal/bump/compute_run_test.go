@@ -3,6 +3,7 @@ package bump
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/rancher/orbs-automation/internal/chain/chaintest"
@@ -130,6 +131,38 @@ func TestAStepsArgumentsAreRenderedOverTheContext(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"run make prepare PACKAGE=rancher-backup", "run echo 110.0.5+up1.0.1 {literal}"}, order)
+}
+
+func TestWithTitleReplacesTheFirstLineAndKeepsTheRest(t *testing.T) {
+	assert.Equal(t, "chore: Refresh\n\nAutomation: gero ship", WithTitle("Run `make clean`\n\nAutomation: gero ship", "chore: Refresh"))
+	assert.Equal(t, "chore: Refresh", WithTitle("Run `make clean`", "chore: Refresh"))
+	assert.Equal(t, "Run `make clean`\n\nbody", WithTitle("Run `make clean`\n\nbody", ""), "no title leaves the message")
+}
+
+func TestAUnitsTitleIsItsCommitRenderedOverTheContext(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, []string{"remove", "bump"},
+		consBase, d("Edit", "bump", "{holding: [cons-chart, cons-base]}", "  subject: rancher-backup\n"+
+			"  preEdit:\n    - {load: {holding: cons-base, as: oldBase}}\n    - {load: {holding: cons-chart, as: oldUp}}\n"+
+			"    - {compute: {holding: cons-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n"+
+			"    - {strategy: {name: remove, commit: \"Remove previous RC {subject} {oldBase}+up{oldUp}\"}}\n"+
+			"  strategy: {name: bump, commit: \"List {subject} {chartBase}+up{version}\"}\n"+
+			"  postEdit:\n    - {run: [make, clean], commit: \"Refresh {subject}\"}\n    - {run: [make, charts]}\n"))
+	titles := map[string]string{}
+
+	_, err := route.Run(bg, files{"pkg.yaml": consPackage}, &recorder{order: &order}, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc", "/work", func(_ context.Context, u Unit) error {
+		titles[string(u.Kind)+" "+u.Strategy+strings.Join(u.Run, " ")] = u.Title
+		return nil
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{
+		"strategy remove":  "Remove previous RC rancher-backup 110.0.4+up1.0.0",
+		"edit ":            "",
+		"strategy bump":    "List rancher-backup 110.0.5+up1.0.1",
+		"step make clean":  "Refresh rancher-backup",
+		"step make charts": "",
+	}, titles, "a unit with no commit has no title")
 }
 
 func TestAComputeStepsRuleIsCheckedWhenTheEngineIsBuilt(t *testing.T) {

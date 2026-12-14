@@ -1,6 +1,7 @@
 package ship
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/rancher/orbs-automation/internal/bump"
@@ -239,6 +240,19 @@ func TestRenderPreviewNamesAStepWithItsArgumentsRendered(t *testing.T) {
 	assert.Contains(t, got.Body, "Ran `make prepare PACKAGE=rancher-backup V=110.0.5+up0.5.3`")
 	require.Len(t, got.Steps, 1)
 	assert.Equal(t, "make prepare PACKAGE=rancher-backup V=110.0.5+up0.5.3", got.Steps[0].Run)
+}
+
+func TestRenderPreviewAStepsCommitTitleIsItsConfigsRendered(t *testing.T) {
+	in := previewFixture(t)
+	in.values = map[string]string{"subject": "rancher-backup"}
+	in.steps = []bump.StepRef{{Phase: bump.PostEdit, Edit: "bump", Step: chain.Step{Run: []string{"make", "clean"}, Commit: "chore(charts): Refresh {subject} chart patches for {tag}"}}}
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	require.Len(t, got.Steps, 1)
+	title, _, _ := strings.Cut(got.Steps[0].CommitMessage, "\n")
+	assert.Equal(t, "chore(charts): Refresh rancher-backup chart patches for v0.5.3", title)
 }
 
 func TestRenderPreviewTheUsersPrefixReplacesTheProjectsWhole(t *testing.T) {

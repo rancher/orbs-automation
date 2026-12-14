@@ -120,7 +120,11 @@ func steps(phase string, list []chain.Step) string {
 	var b strings.Builder
 	b.WriteString("  " + phase + ":\n")
 	for _, st := range list {
-		fmt.Fprintf(&b, "    - {run: [%s]}\n", strings.Join(st.Run, ", "))
+		commit := ""
+		if st.Commit != "" {
+			commit = fmt.Sprintf(", commit: %q", st.Commit)
+		}
+		fmt.Fprintf(&b, "    - {run: [%s]%s}\n", strings.Join(st.Run, ", "), commit)
 	}
 	return b.String()
 }
@@ -204,6 +208,22 @@ func TestRunCommitsTheEditAndThenWhatEachStepMade(t *testing.T) {
 	assert.Equal(t, "Run `make docs`\n\nAutomation: gero ship", g.commits[2].Message)
 	assert.Equal(t, []string{"Update to v0.5.3", "Run `go generate`", "Run `make docs`"}, subjects(out.Commits))
 	assert.Equal(t, "commit3", out.Tip())
+}
+
+func TestRunAStepsCommitTakesTheTitleItsConfigGivesAndKeepsTheBody(t *testing.T) {
+	g := &fakeGit{}
+	titled := step("make", "docs")
+	titled.Commit = "chore: Refresh the docs of {subject} for {tag}"
+	in := input(work(t, g), invocation(t, nil, []chain.Step{step("go", "generate"), titled}))
+	in.StepMessage = stepMessage
+
+	out, err := Run(bg, &fakeRunner{}, in)
+
+	require.NoError(t, err)
+	require.Len(t, g.commits, 3)
+	assert.Equal(t, "Run `go generate`\n\nAutomation: gero ship", g.commits[1].Message, "a step with no commit keeps gero's title")
+	assert.Equal(t, "chore: Refresh the docs of scc-operator for v0.5.3\n\nAutomation: gero ship", g.commits[2].Message)
+	assert.Equal(t, "chore: Refresh the docs of scc-operator for v0.5.3", out.Commits[2].Subject)
 }
 
 func TestRunWithoutAStepMessageAStepsCommitSaysWhatRan(t *testing.T) {
