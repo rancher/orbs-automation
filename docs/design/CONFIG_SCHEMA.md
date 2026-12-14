@@ -98,7 +98,7 @@ A named rule for where a piece of information lives in a repo, and what it holds
 | Key | Target | Rules |
 |---|---|---|
 | `project` | Project | required: the repo whose file it is |
-| `artifact` | Artifact | for `holds.kind: release` |
+| `artifact` | Artifact | for `holds.kind: release` or `ownVersion` |
 | `from` | Project | for `holds.kind: commit` or `branch`: the project whose commit or branch it holds **(provisional)** |
 | `stream` | Stream | for `holds.kind: series`: the stream whose series for the holder's line it holds **(provisional)** |
 
@@ -117,7 +117,7 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 
 | Field | Type | Default | Rules |
 |---|---|---|---|
-| `kind` | `release`, `commit`, `branch` or `series` | required | a `series` holds not a release but the series a stream has for the holder's line (`lines[].series`), written in the `form`, for a file that another tool reads to pick the newest release of that series. It is exact about what it says: the expected text for a line is the form rendered over that line's series. It is read whatever follows it, and written only when an Edit follows it: without one `gero` reports a difference and writes nothing. It has no `stage` or `accept`, and a stream that is `universal` or has no series for a line has nothing to hold **(provisional)** |
+| `kind` | `release`, `commit`, `branch`, `series` or `ownVersion` | required | an `ownVersion` holds not a release but a version of the holder's own, kept beside the artifact's releases (charts' package `version`). It is read as it is and never compared with releases, has no `form` and no `accept`, and is written only with the result of the one `compute` step of the Edit that names it ([CONFIG_UNITS](CONFIG_UNITS.md#o17-how-is-a-version-the-holder-owns-held)). A `series` holds not a release but the series a stream has for the holder's line (`lines[].series`), written in the `form`, for a file that another tool reads to pick the newest release of that series. It is exact about what it says: the expected text for a line is the form rendered over that line's series. It is read whatever follows it, and written only when an Edit follows it: without one `gero` reports a difference and writes nothing. It has no `stage` or `accept`, and a stream that is `universal` or has no series for a line has nothing to hold **(provisional)** |
 | `form` | template | `{tag}` for a release, required for a series | for `release` and `series`; how the text is written; variables `image`, `tag`, `prefix`, `bareTag`, `version`, `url`, `file`, `sourceRepo`, `commit`, `base`, `upstream`; only modifiers that can be undone |
 | `lines` | `{since, until}` | every line the holder and the producer both list | |
 | `stage` | stage name | none | the stage branch of the holder where the holding is found |
@@ -125,20 +125,37 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 | `stages` | list of stage names | none | for `commit` or `branch`: which stages of the producer are read; the key uses `{stage}` |
 | `accept` | `stable` or `all` | `stable` | which releases the holding takes; an RC to a `stable` holding needs an explicit request |
 
-## Edit **(provisional shape)**
+## Edit
 
-Extra steps when shipping, beyond writing the form. `refs`: `holding`, a list (required).
+One change on one target: what shipping does beyond writing the forms, and in what order ([CONFIG_UNITS](CONFIG_UNITS.md#o4-what-is-the-shape-of-an-edit)). `refs`: `holding`, a list (required): the Holdings it reads and writes.
 
 | Field | Type | Rules |
 |---|---|---|
-| `preEdit`, `postEdit` | list of steps | a step is `run` (a program, or a list of arguments), `since`, `until`, `from` |
-| `strategy` | name | a named rule that needs code (`chartsPackageBump`, `chartsTrackingEntry`, `goBump`); `goBump` needs a holding with a `gomod` location; `chartsTrackingEntry` needs holdings with `holds.branch`, and sets each chart's entry to the chart version the package bump of the same release makes for the line, with the prerelease of its upstream removed |
-| `with` | map | the strategy's own values, declared by the strategy; `goBump` declares none |
-| `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line` and `branch`. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
+| `preEdit` | list of steps | run in the order written, before anything is written; a step is one of the kinds below |
+| `strategy` | `{name, with}` | the action's rule in code, run after the Edit's Holdings are written. `name` is a strategy gero has (`chartsPackageBump`, `chartsTrackingEntry`, `goBump`); `with` is a map of its own values, declared by the strategy, each a template over the context |
+| `postEdit` | list of `run` steps | run in the order written, after the action |
+| `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line`, `branch` and the context. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
+
+A step:
+
+| Kind | Written | Does |
+|---|---|---|
+| `run` | `{run, since, until, from}` | runs a program, or a list of arguments; `since` and `until` select lines, `from` where the program comes from |
+| `load` | `{load: {holding, as}}` | puts the value the Holding holds on the branch now into the context as `as`: the version of the release a release Holding holds, or the text of an `ownVersion` Holding. In `preEdit` only |
+| `compute` | `{compute: {holding, rule, …, as}}` | works out a value with a named rule from values of the context, puts it in the context as `as`, and is the value the action writes to `holding`, an `ownVersion` Holding of the Edit. The rule's own inputs are templates over the context. In `preEdit` only |
+| `strategy` | `{strategy: {name, with}}` | runs a rule in code at that point, with its `with` values. In `preEdit` only |
+
+**The order is fixed:** `preEdit` in the order written; then the action, which writes every Holding of the Edit (a release Holding from the release through its `form`, an `ownVersion` Holding with its `compute` step's result) and then runs `strategy`; then `postEdit` in the order written. Nothing runs outside these.
+
+**The context** is the release's variables (the variables of `holds.form`) and the names the steps produce. A name is used only after the step that produces it: by a later step, a `with` value, an `env` value or the pull request title.
+
+Rules: `goBump` needs a holding with a `gomod` location; `chartsTrackingEntry` needs holdings with `holds.branch`. A rule of `compute`, and a strategy, declare the inputs and `with` values they take.
+
+**Rules of `compute`:** `followUpstream` takes `base` (the holder's version now) and `from` (the upstream's version the branch holds now), and works out the base for the release shipped: kept when the release's version less its prerelease equals `from`'s; else the part of the base that matches the part of the upstream that moved goes up by one and the parts after it go to 0.
 
 **`{goToolchain}`** is the Go toolchain the target branch pins, read from `go.mod` at the root of the branch: its `toolchain` line (`go1.26.10`); else its `go` line when that has a patch (`go 1.26.3` is `go1.26.3`); else, for `go 1.26`, the newest patch of that minor in the Go release list. A branch with no go.mod has none. A variable is only worked out when an `env` value uses it. It reads the root `go.mod` only; how a repo with several modules could name another is sketched in [MULTI_MODULE](MULTI_MODULE.md). A step run with `GOTOOLCHAIN=go1.26.10` is run by that Go whatever the engineer's own is, which is what keeps generated files from drifting between branches that pin different Go versions.
 
-Commits are the engine's, not a field: shipping commits after the Holding writes and after each step or strategy phase, and skips a commit when a step changed nothing. `goBump` over a `gomod` Holding is two commits, the `require` change and `go mod tidy`.
+Commits are the engine's, not a field: shipping commits after each step, after the Holding writes and after the strategy, and skips a commit when nothing changed. `goBump` over a `gomod` Holding is two commits, the `require` change and `go mod tidy`.
 
 ## Templates, formats and paths
 
@@ -211,6 +228,8 @@ There is no `External` kind: a third-party repo is a Project with `repo.external
 * The locations of one Holding should hold the same version for a line; a difference is a warning (a repo's nested modules out of step). A project's locations at the same file and key, in one Holding or several, do not overlap in lines; a `gomod` or `file` name is unique within a stream, not a project (the same module, or the same file of a release, is one Artifact for each minor)
 * A project with lines in a `perLine` or `stageBranches` block that holds an artifact (matched by its image name or module path) which the `finalDestination` also holds (a project is not compared with itself) should hold the same stream for each of those lines; a difference is a warning. A `single` block is not compared
 * An Artifact that `pins` is `gomod`, and so is each one it pins; none pins itself, and the pins have no cycle. A pin makes a virtual Holding of the pinned Artifact for each Holding of the pinning one ([CONFIG_UNITS](CONFIG_UNITS.md#o12-how-do-two-packages-say-their-versions-go-together)), and it is an error when an explicit Holding, or another pin's, is at the same file and key of the same project on overlapping lines
+* An Edit's names: every name a step input, a `with` value, an `env` value or the pull request title uses is a release variable or the `as` of an earlier `preEdit` step; an `as` is not produced twice in one Edit
+* Every `ownVersion` Holding an Edit refs is the `holding` of exactly one of its `compute` steps, and a `compute` step's `holding` is an `ownVersion` Holding the Edit refs; a `load`'s `holding` is one the Edit refs
 * A `gomod` Artifact's `name` is a module path; a Holding with `format: gomod` holds a `gomod` Artifact; a `goBump` Edit has at least one such Holding
 * A step run `from: producer` needs a producer whose `managedBy` names at least one team: not unset, not `shared`, and not external, since no team could run it. Whether the active team owns the producer is known only when a command runs: a producer it does not own has its `from: producer` steps skipped
 * A lifecycle date raises a warning, never an error ([CONSTRAINTS](CONSTRAINTS.md))
