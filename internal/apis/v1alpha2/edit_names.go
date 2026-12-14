@@ -50,10 +50,15 @@ func (s *set) editNames() {
 				nameOnce(r, at+".compute.as", c.As, made)
 			case st.Strategy != nil:
 				usesMade(r, at+".strategy.with.", withTemplates(st.Strategy.With), made)
+			default:
+				usesMade(r, at+".run", runTemplates(st.Run), made)
 			}
 		}
 		if e.Spec.Strategy != nil {
 			usesMade(r, "spec.strategy.with.", withTemplates(e.Spec.Strategy.With), made)
+		}
+		for i, st := range e.Spec.PostEdit {
+			usesMade(r, fmt.Sprintf("spec.postEdit[%d].run", i), runTemplates(st.Run), made)
 		}
 		for _, name := range refs {
 			if h, _ := s.index[KindHolding][name].(*Holding); h != nil && h.Spec.Holds.Kind == HoldsOwnVersion && !computed[name] {
@@ -154,6 +159,15 @@ func withTemplates(with map[string]Value) map[string]string {
 		for i, item := range value {
 			out[fmt.Sprintf("%s[%d]", key, i)] = item
 		}
+	}
+	return out
+}
+
+// runTemplates is each argument of a step's program by its index, as [i].
+func runTemplates(run Command) map[string]string {
+	out := map[string]string{}
+	for i, arg := range run {
+		out[fmt.Sprintf("[%d]", i)] = arg
 	}
 	return out
 }

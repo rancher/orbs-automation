@@ -182,6 +182,11 @@ func checkProgramStep(r *config.Report, at string, st Step) {
 	case st.Run[0] == "":
 		r.Errorf(at+".run", "the program is empty")
 	}
+	for i, arg := range st.Run {
+		if _, err := templates.Placeholders(arg); err != nil {
+			r.Errorf(fmt.Sprintf("%s.run[%d]", at, i), "%v: a literal brace is written twice", err)
+		}
+	}
 	if st.From != "" {
 		oneOf(r, at+".from", st.From, FromConsumer, FromProducer, FromCentral)
 	}

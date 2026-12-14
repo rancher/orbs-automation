@@ -279,8 +279,16 @@ func renderAll(templatesOf map[string]string, values map[string]string) (map[str
 
 // renderRun renders a step's program and arguments with the values of an Edit's
 // context.
-func renderRun(run []string, _ map[string]string) ([]string, error) {
-	return run, nil
+func renderRun(run []string, values map[string]string) ([]string, error) {
+	out := make([]string, len(run))
+	for i, arg := range run {
+		v, err := templates.Render(arg, values)
+		if err != nil {
+			return nil, fmt.Errorf("run[%d] %q: %w", i, arg, err)
+		}
+		out[i] = v
+	}
+	return out, nil
 }
 
 // renderWith renders each item of each of a strategy's values with the values of an

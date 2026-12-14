@@ -90,6 +90,7 @@ func renderPreview(in previewInput) (proposal.Preview, error) {
 func stepPreviews(in previewInput) ([]proposal.StepPreview, error) {
 	var out []proposal.StepPreview
 	for _, ref := range in.steps {
+		ref = renderedStep(in, ref)
 		message, err := stepMessage(in)(ref.Unit(nil))
 		if err != nil {
 			return nil, fmt.Errorf("commit message for %s: %w", ref.Step, err)
@@ -136,6 +137,30 @@ func textVars(in previewInput) map[string]string {
 		"from":             joined(in.checks, func(c bump.HoldingCheck) string { return c.Current }),
 		"to":               joined(in.checks, func(c bump.HoldingCheck) string { return c.Want }),
 	}
+}
+
+// renderedStep is a step with its program's arguments rendered as a run renders
+// them: over the texts' variables and the names the edits' steps make. An argument
+// that cannot be rendered with what the plan knows is left as written.
+func renderedStep(in previewInput, ref bump.StepRef) bump.StepRef {
+	if ref.Step.IsStrategy() || len(ref.Step.Run) == 0 {
+		return ref
+	}
+	vars := maps.Clone(in.values)
+	if vars == nil {
+		vars = map[string]string{}
+	}
+	maps.Copy(vars, textVars(in))
+	run := make([]string, len(ref.Step.Run))
+	for i, arg := range ref.Step.Run {
+		v, err := templates.Render(arg, vars)
+		if err != nil {
+			v = arg
+		}
+		run[i] = v
+	}
+	ref.Step.Run = run
+	return ref
 }
 
 // releaseType says whether a release is a prerelease or a stable one, as the
@@ -215,7 +240,7 @@ func changes(in previewInput) string {
 		}
 	}
 	for _, ref := range in.steps {
-		lines = append(lines, "- Ran `"+ref.Step.String()+"`")
+		lines = append(lines, "- Ran `"+renderedStep(in, ref).Step.String()+"`")
 	}
 	if len(in.env) > 0 {
 		pairs := make([]string, 0, len(in.env))
@@ -228,7 +253,7 @@ func changes(in previewInput) string {
 		lines = append(lines, "- `"+c.Module+"` goes to "+c.Tag+", which "+c.RequiredBy+" requires")
 	}
 	for _, ref := range in.skipped {
-		lines = append(lines, "- Skipped `"+ref.Step.String()+"`: it runs from "+in.producer.Slug()+", "+managedByWords(in.producer)+", so this PR may be incomplete")
+		lines = append(lines, "- Skipped `"+renderedStep(in, ref).Step.String()+"`: it runs from "+in.producer.Slug()+", "+managedByWords(in.producer)+", so this PR may be incomplete")
 	}
 	return strings.Join(lines, "\n")
 }
