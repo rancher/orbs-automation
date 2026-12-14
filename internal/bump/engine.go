@@ -168,27 +168,60 @@ func (r Route) Values(ctx context.Context, src Tree, t Target, tag, commit strin
 	for _, ed := range chain.EditsOf(holdings) {
 		byName[ed.Name()] = ed
 	}
+	subject, err := r.subjectOf(holdings)
+	if err != nil {
+		return nil, err
+	}
 	pre, _ := r.allSteps(t)
 	contexts := map[string]map[string]string{} // each edit's context, as a run has it
-	var out map[string]string
+	out := map[string]string{subjectName: subject}
 	for _, ref := range pre {
 		if !ref.Step.IsLoad() && !ref.Step.IsCompute() {
 			continue
 		}
 		if contexts[ref.Edit] == nil {
-			contexts[ref.Edit] = releaseVars(rel)
+			contexts[ref.Edit] = contextOf(rel, subject)
 		}
 		value, _, err := stepValue(ctx, src, t, byName[ref.Edit], ref.Step, contexts[ref.Edit], rel)
 		if err != nil {
 			return nil, fmt.Errorf("%s[%d] of Edit %q: %w", ref.Phase, ref.Index, ref.Edit, err)
 		}
 		contexts[ref.Edit][ref.Step.As] = value
-		if out == nil {
-			out = map[string]string{}
-		}
 		out[ref.Step.As] = value
 	}
 	return out, nil
+}
+
+// subjectName is the name of what a change is called in an Edit's context.
+const subjectName = "subject"
+
+// subjectOf is what the change of a target's holdings is called: the subject its
+// edits give, or the producer's config name when they give none. Two edits of the
+// change that give different ones are an error.
+func (r Route) subjectOf(holdings []*chain.Holding) (string, error) {
+	subject, from := "", ""
+	for _, ed := range chain.EditsOf(holdings) {
+		s := ed.Subject()
+		switch {
+		case s == "":
+		case subject == "":
+			subject, from = s, ed.Name()
+		case s != subject:
+			return "", fmt.Errorf("Edits %q and %q of one change give different subjects, %q and %q: give one", from, ed.Name(), subject, s)
+		}
+	}
+	if subject == "" && r.Producer != nil {
+		subject = r.Producer.Name()
+	}
+	return subject, nil
+}
+
+// contextOf is an Edit's context before its first step: the release's variables
+// and the subject.
+func contextOf(rel Release, subject string) map[string]string {
+	vars := releaseVars(rel)
+	vars[subjectName] = subject
+	return vars
 }
 
 // stepValue does a load or a compute step of an edit for a target in tree, with the
@@ -854,10 +887,14 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			return Result{}, err
 		}
 	}
-	values := map[string]map[string]string{} // each edit's context: the release's variables and what its steps made
+	subject, err := r.subjectOf(holdings)
+	if err != nil {
+		return Result{}, err
+	}
+	values := map[string]map[string]string{} // each edit's context: the release's variables, the subject and what its steps made
 	valuesOf := func(edit string) map[string]string {
 		if values[edit] == nil {
-			values[edit] = releaseVars(rel)
+			values[edit] = contextOf(rel, subject)
 		}
 		return values[edit]
 	}

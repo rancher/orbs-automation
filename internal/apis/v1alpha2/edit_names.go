@@ -10,6 +10,10 @@ import (
 	"github.com/rancher/orbs-automation/internal/platform/templates"
 )
 
+// SubjectName is the name of what a change is called in an Edit's context: the
+// Edit's subject, or the producer's config name.
+const SubjectName = "subject"
+
 // editNames checks the values an Edit's steps name and the holdings they read and
 // work out: a load or compute step names a holding the Edit refs; a compute step's
 // holding is an ownVersion, worked out once; every ownVersion the Edit refs is
@@ -130,6 +134,8 @@ func nameOnce(r *config.Report, at, name string, made map[string]bool) {
 		return
 	case slices.Contains(formVars, name):
 		r.Errorf(at, "%q is a variable of the release: give the value another name", name)
+	case name == SubjectName:
+		r.Errorf(at, "%q is what the change is called, the Edit's subject: give the value another name", name)
 	case made[name]:
 		r.Errorf(at, "%q is made twice: each value of the Edit has one name", name)
 	}
@@ -161,7 +167,7 @@ func usesMade(r *config.Report, at string, values map[string]string, made map[st
 			continue // a malformed template is reported where the document is checked alone
 		}
 		for _, name := range names {
-			if !slices.Contains(formVars, name) && !made[name] {
+			if !slices.Contains(formVars, name) && name != SubjectName && !made[name] {
 				r.Errorf(at+key, "uses {%s}, which no step before it makes and is no variable of the release", name)
 			}
 		}
