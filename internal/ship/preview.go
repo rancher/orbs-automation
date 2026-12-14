@@ -84,12 +84,12 @@ func renderPreview(in previewInput) (proposal.Preview, error) {
 func stepPreviews(in previewInput) ([]proposal.StepPreview, error) {
 	var out []proposal.StepPreview
 	for _, ref := range in.steps {
-		message, err := stepMessage(in)(bump.Unit{Kind: bump.UnitStep, Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run})
+		message, err := stepMessage(in)(ref.Unit(nil))
 		if err != nil {
-			return nil, fmt.Errorf("commit message for %s: %w", strings.Join(ref.Step.Run, " "), err)
+			return nil, fmt.Errorf("commit message for %s: %w", ref.Step, err)
 		}
 		out = append(out, proposal.StepPreview{
-			Phase: string(ref.Phase), Edit: ref.Edit, Run: strings.Join(ref.Step.Run, " "),
+			Phase: string(ref.Phase), Edit: ref.Edit, Run: ref.Step.String(),
 			BeforeEdit: ref.Phase == bump.PreEdit, CommitMessage: message,
 		})
 	}
@@ -198,7 +198,7 @@ func changes(in previewInput) string {
 		}
 	}
 	for _, ref := range in.steps {
-		lines = append(lines, "- Ran `"+strings.Join(ref.Step.Run, " ")+"`")
+		lines = append(lines, "- Ran `"+ref.Step.String()+"`")
 	}
 	if len(in.env) > 0 {
 		pairs := make([]string, 0, len(in.env))
@@ -211,7 +211,7 @@ func changes(in previewInput) string {
 		lines = append(lines, "- `"+c.Module+"` goes to "+c.Tag+", which "+c.RequiredBy+" requires")
 	}
 	for _, ref := range in.skipped {
-		lines = append(lines, "- Skipped `"+strings.Join(ref.Step.Run, " ")+"`: it runs from "+in.producer.Slug()+", "+managedByWords(in.producer)+", so this PR may be incomplete")
+		lines = append(lines, "- Skipped `"+ref.Step.String()+"`: it runs from "+in.producer.Slug()+", "+managedByWords(in.producer)+", so this PR may be incomplete")
 	}
 	return strings.Join(lines, "\n")
 }

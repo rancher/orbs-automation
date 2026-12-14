@@ -42,9 +42,10 @@ func (a recordingApplier) Apply(context.Context, WritableTree, StrategyInput) (R
 	return Result{}, nil
 }
 
-// orderEngine builds the engine over the test world and the extra documents, with
-// the built-in strategies and the recording ones named.
-func orderEngine(t *testing.T, order *[]string, strategies []string, extra ...string) (*Engine, Route) {
+// orderRoute builds the engine over the test world and the extra documents, with
+// the built-in strategies and the recording ones named, and returns the route from
+// prod.
+func orderRoute(t *testing.T, order *[]string, strategies []string, extra ...string) Route {
 	t.Helper()
 	g := chaintest.Load(t, world(extra...)...)
 	reg := Builtin()
@@ -53,12 +54,12 @@ func orderEngine(t *testing.T, order *[]string, strategies []string, extra ...st
 	}
 	e, err := NewEngine(reg, g)
 	require.NoError(t, err)
-	return e, e.RoutesFrom(g.Project("prod"))[0]
+	return e.RoutesFrom(g.Project("prod"))[0]
 }
 
 func TestAStrategyStepRunsInItsPlaceBeforeTheWriteWithItsOwnValues(t *testing.T) {
 	var order []string
-	_, route := orderEngine(t, &order, []string{"first", "action"},
+	route := orderRoute(t, &order, []string{"first", "action"},
 		d("Edit", "bump", "{holding: cons-image}",
 			"  preEdit:\n    - {run: before}\n    - {strategy: {name: first, with: {a: \"1\"}}}\n    - {run: between}\n  strategy: {name: action}\n"),
 	)
@@ -96,7 +97,7 @@ func TestAStrategyStepIsConfiguredWhenTheEngineIsBuilt(t *testing.T) {
 
 func TestAnEditRunsItsPreEditStepsThenWritesThenItsStrategyThenItsPostEditSteps(t *testing.T) {
 	var order []string
-	_, route := orderEngine(t, &order, []string{"record"},
+	route := orderRoute(t, &order, []string{"record"},
 		d("Edit", "bump", "{holding: cons-image}", "  preEdit:\n    - {run: before}\n  strategy: {name: record, with: {k: v}}\n  postEdit:\n    - {run: after}\n"),
 	)
 	tree := files{"build.yaml": consFiles}

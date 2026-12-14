@@ -376,7 +376,7 @@ func syncPreview(in Input, holder *chain.Project, b Branch) (proposal.Preview, e
 		changes = append(changes, "- "+r.Change+" ("+sourceOf(r)+")")
 	}
 	for _, ref := range steps {
-		changes = append(changes, "- Ran `"+strings.Join(ref.Step.Run, " ")+"`")
+		changes = append(changes, "- Ran `"+ref.Step.String()+"`")
 	}
 	noun := "1 change"
 	if n := len(holdings); n > 1 || len(linesOf) > 1 {
@@ -413,12 +413,12 @@ func syncPreview(in Input, holder *chain.Project, b Branch) (proposal.Preview, e
 	}
 	var stepPreviews []proposal.StepPreview
 	for _, ref := range steps {
-		message, err := syncStepMessage(vars)(bump.Unit{Kind: bump.UnitStep, Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run})
+		message, err := syncStepMessage(vars)(ref.Unit(nil))
 		if err != nil {
 			return proposal.Preview{}, err
 		}
 		stepPreviews = append(stepPreviews, proposal.StepPreview{
-			Phase: string(ref.Phase), Edit: ref.Edit, Run: strings.Join(ref.Step.Run, " "),
+			Phase: string(ref.Phase), Edit: ref.Edit, Run: ref.Step.String(),
 			BeforeEdit: ref.Phase == bump.PreEdit, CommitMessage: message,
 		})
 	}

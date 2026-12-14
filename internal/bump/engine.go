@@ -61,9 +61,11 @@ type Strategy interface {
 // Building it is where the mistakes that depend on a strategy or a format are
 // found, which is also what gero doctor needs.
 type Engine struct {
-	graph    *chain.Graph
-	appliers map[*chain.Edit]Applier
-	unusable map[*chain.Holding]bool // a holding that cannot be written, or whose edit cannot be built
+	graph        *chain.Graph
+	appliers     map[*chain.Edit]Applier         // the strategy of an edit's action
+	stepAppliers map[*chain.Edit]map[int]Applier // the strategy steps of an edit's preEdit, by index
+	broken       map[*chain.Edit]bool            // an edit with a strategy that could not be configured
+	unusable     map[*chain.Holding]bool         // a holding that cannot be written, or whose edit cannot be built
 }
 
 // NewEngine builds the engine for a config: it configures the strategy of each
@@ -72,7 +74,10 @@ type Engine struct {
 // holding, as one joined error. The engine is returned either way, holding the
 // routes that are fine.
 func NewEngine(strategies *StrategyRegistry, g *chain.Graph) (*Engine, error) {
-	e := &Engine{graph: g, appliers: map[*chain.Edit]Applier{}, unusable: map[*chain.Holding]bool{}}
+	e := &Engine{
+		graph: g, appliers: map[*chain.Edit]Applier{}, stepAppliers: map[*chain.Edit]map[int]Applier{},
+		broken: map[*chain.Edit]bool{}, unusable: map[*chain.Holding]bool{},
+	}
 	var errs []error
 	seen := map[*chain.Edit]bool{}
 	for _, h := range g.Holdings() {
@@ -91,9 +96,10 @@ func NewEngine(strategies *StrategyRegistry, g *chain.Graph) (*Engine, error) {
 				seen[ed] = true
 				if err := e.configure(strategies, ed); err != nil {
 					errs = append(errs, err)
+					e.broken[ed] = true
 				}
 			}
-			if _, bad := e.appliers[ed]; ed.Strategy() != "" && !bad {
+			if e.broken[ed] {
 				e.unusable[h] = true
 			}
 		}
@@ -106,21 +112,42 @@ func NewEngine(strategies *StrategyRegistry, g *chain.Graph) (*Engine, error) {
 	return e, errors.Join(errs...)
 }
 
-// configure looks the edit's strategy up and configures it with the edit's values.
+// configure looks up each strategy of the edit, its action's and its preEdit
+// steps', and configures it with its own values.
 func (e *Engine) configure(strategies *StrategyRegistry, ed *chain.Edit) error {
-	if ed.Strategy() == "" {
-		return nil
+	var errs []error
+	if ed.Strategy() != "" {
+		applier, err := configureStrategy(strategies, ed.Strategy(), ed.With())
+		if err != nil {
+			errs = append(errs, fmt.Errorf("Edit %q: %w", ed.Name(), err))
+		} else {
+			e.appliers[ed] = applier
+		}
 	}
-	strategy, err := strategies.Get(ed.Strategy())
+	for i, st := range ed.PreEdit() {
+		if !st.IsStrategy() {
+			continue
+		}
+		applier, err := configureStrategy(strategies, st.Strategy, st.With)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("Edit %q: preEdit[%d]: %w", ed.Name(), i, err))
+			continue
+		}
+		if e.stepAppliers[ed] == nil {
+			e.stepAppliers[ed] = map[int]Applier{}
+		}
+		e.stepAppliers[ed][i] = applier
+	}
+	return errors.Join(errs...)
+}
+
+// configureStrategy finds a strategy by its name and configures it.
+func configureStrategy(strategies *StrategyRegistry, name string, with map[string]string) (Applier, error) {
+	strategy, err := strategies.Get(name)
 	if err != nil {
-		return fmt.Errorf("Edit %q: %w", ed.Name(), err)
+		return nil, err
 	}
-	applier, err := strategy.Configure(ed.With())
-	if err != nil {
-		return fmt.Errorf("Edit %q: %w", ed.Name(), err)
-	}
-	e.appliers[ed] = applier
-	return nil
+	return strategy.Configure(with)
 }
 
 // ErrNoEdit is returned for a pulled holding that no Edit follows: nothing writes a
@@ -486,6 +513,15 @@ type StepRef struct {
 	Step  chain.Step
 }
 
+// Unit is the unit the step is when it has run, with what it changed: a program's
+// step, or a strategy's.
+func (ref StepRef) Unit(changes []Change) Unit {
+	if ref.Step.IsStrategy() {
+		return Unit{Kind: UnitStrategy, Phase: ref.Phase, Edit: ref.Edit, Strategy: ref.Step.Strategy, Index: ref.Index, Changes: changes}
+	}
+	return Unit{Kind: UnitStep, Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run}
+}
+
 // Steps returns the steps that run for a target, in the order they run: the
 // edits' pre-edit steps before the write and their post-edit steps after it. Only
 // steps whose range holds the target's line run; a branch in no line gets every
@@ -519,7 +555,7 @@ func (r Route) split(t Target) (ran, skipped []StepRef) {
 	collect := func(phase Phase, name string, steps []chain.Step) []StepRef {
 		var out []StepRef
 		for i, st := range steps {
-			if st.AppliesTo(t.Line) && !st.IsStrategy() { // a strategy step is not run yet
+			if st.AppliesTo(t.Line) {
 				out = append(out, StepRef{Phase: phase, Edit: name, Index: i, Step: st})
 			}
 		}
@@ -585,6 +621,11 @@ func (r Route) Ready() error { return r.readyFor(r.Holdings) }
 
 func (r Route) readyFor(holdings []*chain.Holding) error {
 	for _, ed := range chain.EditsOf(holdings) {
+		for _, i := range slices.Sorted(maps.Keys(r.engine.stepAppliers[ed])) {
+			if nb, ok := r.engine.stepAppliers[ed][i].(notBuilt); ok {
+				return fmt.Errorf("Edit %q: preEdit[%d]: %w", ed.Name(), i, nb.NotBuilt())
+			}
+		}
 		if nb, ok := r.engine.appliers[ed].(notBuilt); ok {
 			return fmt.Errorf("Edit %q: %w", ed.Name(), nb.NotBuilt())
 		}
@@ -616,12 +657,12 @@ func (r Route) Check(ctx context.Context, src Tree, t Target, tag, commit string
 	return out, nil
 }
 
-// Run runs the lifecycle of the target in dir: the pre-edit steps, the write of
-// each holding, the strategies, then the post-edit steps, calling after (when it
-// is not nil) once each has finished. A step that fails stops the run, as a
-// *StepError; if it is a post-edit step the write has been made, and Result says
-// what changed. A strategy that is declared and not built stops the run before
-// anything is done.
+// Run runs the lifecycle of the target in dir: the pre-edit steps (programs and
+// strategies, in the order written), the write of each holding, the strategies of
+// the edits, then the post-edit steps, calling after (when it is not nil) once
+// each has finished. A program step that fails stops the run, as a *StepError; if
+// it is a post-edit step the write has been made, and Result says what changed. A
+// strategy that is declared and not built stops the run before anything is done.
 func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t Target, tag, commit, dir string, after Checkpoint) (Result, error) {
 	holdings := r.holdingsOf(t)
 	if err := r.readyFor(holdings); err != nil {
@@ -648,18 +689,36 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		}
 		return after(ctx, u)
 	}
+	var res Result
+	byName := map[string]*chain.Edit{}
+	for _, ed := range chain.EditsOf(holdings) {
+		byName[ed.Name()] = ed
+	}
 	step := func(ref StepRef) error {
+		if ref.Step.IsStrategy() {
+			got, err := r.engine.stepAppliers[byName[ref.Edit]][ref.Index].Apply(ctx, tree, StrategyInput{
+				Edit: ref.Edit, Producer: r.Producer, Consumer: r.Consumer,
+				Release: newRelease(tag, pattern, r.producerSlug(), commit),
+				Line:    t.Line, Branch: t.Branch, Dir: dir, Runner: withEnv(runner, edits),
+			})
+			if err != nil {
+				return fmt.Errorf("%s[%d] of Edit %q: %s: %w", ref.Phase, ref.Index, ref.Edit, ref.Step, err)
+			}
+			res.Changed = res.Changed || got.Changed
+			res.Changes = append(res.Changes, got.Changes...)
+			return checkpoint(ref.Unit(got.Changes))
+		}
 		if err := runner.Run(ctx, ref.Step, env); err != nil {
 			return &StepError{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run, Err: err}
 		}
-		return checkpoint(Unit{Kind: UnitStep, Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run})
+		return checkpoint(ref.Unit(nil))
 	}
 	for _, ref := range pre {
 		if err := step(ref); err != nil {
-			return Result{}, err
+			return res, err
 		}
 	}
-	var res Result
+	var wrote []Change                       // what the holdings wrote
 	written := map[*chain.Holding][]Change{} // what each holding wrote
 	for _, h := range holdings {
 		rel, err := t.releaseOf(r.Producer, r.pull, h, tag, commit)
@@ -672,9 +731,10 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		}
 		res.Changed = res.Changed || got.Changed
 		res.Changes = append(res.Changes, got.Changes...)
+		wrote = append(wrote, got.Changes...)
 		written[h] = got.Changes
 	}
-	if err := checkpoint(Unit{Kind: UnitEdit, Changes: res.Changes}); err != nil {
+	if err := checkpoint(Unit{Kind: UnitEdit, Changes: wrote}); err != nil {
 		return res, err
 	}
 	for _, ed := range chain.EditsOf(holdings) {

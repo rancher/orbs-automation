@@ -50,7 +50,12 @@ func (s Step) IsStrategy() bool { return s.Strategy != "" }
 
 // String is how the step is named in a plan, a commit and a pull request: its
 // command line, or the strategy it runs.
-func (s Step) String() string { return strings.Join(s.Run, " ") }
+func (s Step) String() string {
+	if s.IsStrategy() {
+		return "strategy " + s.Strategy
+	}
+	return strings.Join(s.Run, " ")
+}
 
 // FromProducer reports whether the step's program comes from the producer's repo.
 func (s Step) FromProducer() bool { return s.From == v1alpha2.FromProducer }
