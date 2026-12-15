@@ -376,7 +376,7 @@ func goBumpScene(t *testing.T) scene {
 		chaintest.Doc("Artifact", "lib-image", "{stream: lib}", "  kind: image\n  name: acme/lib\n"),
 		chaintest.Doc("Project", "svc", "", "  repo: {name: acme/svc}\n"),
 		chaintest.Doc("Holding", "svc-holds-lib", "{project: svc, artifact: lib-image}", "  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
-		chaintest.Doc("Edit", "tidy", "{holding: svc-holds-lib}", "  strategy: {name: goBump}\n"),
+		chaintest.Doc("Edit", "tidy", "{holding: svc-holds-lib}", "  action: {name: goBump}\n"),
 	}
 	g := chaintest.Load(t, docs...)
 	engine, err := bump.NewEngine(bump.Builtin(), g)

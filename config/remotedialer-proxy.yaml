@@ -86,4 +86,4 @@ refs: {holding: [rdp-holds-wrangler-3-8, rdp-holds-wrangler-3-7, rdp-holds-wrang
 spec:
   env:
     GOTOOLCHAIN: "{goToolchain}"
-  strategy: {name: goBump}
+  action: {name: goBump}

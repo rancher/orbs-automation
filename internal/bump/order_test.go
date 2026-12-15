@@ -62,7 +62,7 @@ func TestAStrategyStepRunsInItsPlaceBeforeTheWriteWithItsOwnValues(t *testing.T)
 	var order []string
 	route := orderRoute(t, &order, []string{"first", "action"},
 		d("Edit", "bump", "{holding: cons-image}",
-			"  preEdit:\n    - {run: before}\n    - {strategy: {name: first, with: {a: \"1\"}}}\n    - {run: between}\n  strategy: {name: action}\n"),
+			"  preEdit:\n    - {run: before}\n    - {strategy: {name: first, with: {a: \"1\"}}}\n    - {run: between}\n  action: {name: action}\n"),
 	)
 	tree := files{"build.yaml": consFiles}
 	rec := &recorder{order: &order}
@@ -133,7 +133,7 @@ func TestAStrategyStepIsConfiguredWhenTheEngineIsBuilt(t *testing.T) {
 func TestAnEditRunsItsPreEditStepsThenWritesThenItsStrategyThenItsPostEditSteps(t *testing.T) {
 	var order []string
 	route := orderRoute(t, &order, []string{"record"},
-		d("Edit", "bump", "{holding: cons-image}", "  preEdit:\n    - {run: before}\n  strategy: {name: record, with: {k: v}}\n  postEdit:\n    - {run: after}\n"),
+		d("Edit", "bump", "{holding: cons-image}", "  preEdit:\n    - {run: before}\n  action: {name: record, with: {k: v}}\n  postEdit:\n    - {run: after}\n"),
 	)
 	tree := files{"build.yaml": consFiles}
 	rec := &recorder{order: &order}

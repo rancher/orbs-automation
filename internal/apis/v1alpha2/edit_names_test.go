@@ -31,7 +31,7 @@ func TestAnEditWhoseNamesComeBeforeTheyAreUsedIsFine(t *testing.T) {
 	rep := validateSet(t, editNamesSet(t, "{holding: [h-url, h-base]}",
 		"  preEdit:\n"+loadBase+loadURL+computeBase+
 			"    - {strategy: {name: removeIt, with: {base: \"{oldBase}\", tag: \"{tag}\", charts: [\"{subject}\", \"{subject}-crd\"]}}}\n"+
-			"  strategy: {name: bumpIt, with: {chartBase: \"{chartBase}\", version: \"{version}\"}}\n"+
+			"  action: {name: bumpIt, with: {chartBase: \"{chartBase}\", version: \"{version}\"}}\n"+
 			"  postEdit:\n    - {run: [make, prepare, \"PACKAGE={subject}\", \"BASE={chartBase}\"]}\n")...)
 
 	assert.Empty(t, rep.Findings)
@@ -74,7 +74,7 @@ func TestAnEditsNamesAndHoldingsRules(t *testing.T) {
 			"  preEdit:\n    - {compute: {holding: h-url, rule: r, as: c}}\n" + computeBase,
 			"spec.preEdit[0].compute.holding", "ownVersion"},
 		{"an ownVersion that nothing computes", "{holding: [h-url, h-base]}",
-			"  strategy: {name: s}\n",
+			"  action: {name: s}\n",
 			"refs.holding", "h-base"},
 		{"an ownVersion computed twice", "{holding: [h-url, h-base]}",
 			"  preEdit:\n" + loadBase + loadURL + computeBase + "    - {compute: {holding: h-base, rule: r, as: again}}\n",
@@ -83,11 +83,11 @@ func TestAnEditsNamesAndHoldingsRules(t *testing.T) {
 			"  preEdit:\n    - {compute: {holding: h-base, rule: r, base: \"{oldBase}\", as: c}}\n" + loadBase,
 			"spec.preEdit[0].compute.base", "oldBase"},
 		{"a strategy value with a name nothing makes", "{holding: [h-url]}",
-			"  strategy: {name: s, with: {chartBase: \"{nope}\"}}\n",
-			"spec.strategy.with.chartBase", "nope"},
+			"  action: {name: s, with: {chartBase: \"{nope}\"}}\n",
+			"spec.action.with.chartBase", "nope"},
 		{"an item of a strategy's list with a name nothing makes", "{holding: [h-url]}",
-			"  strategy: {name: s, with: {charts: [a, \"{nope}\"]}}\n",
-			"spec.strategy.with.charts[1]", "nope"},
+			"  action: {name: s, with: {charts: [a, \"{nope}\"]}}\n",
+			"spec.action.with.charts[1]", "nope"},
 		{"a step's strategy value with a name made after it", "{holding: [h-url]}",
 			"  preEdit:\n    - {strategy: {name: s, with: {up: \"{oldUp}\"}}}\n" + loadURL,
 			"spec.preEdit[0].strategy.with.up", "oldUp"},
@@ -104,8 +104,8 @@ func TestAnEditsNamesAndHoldingsRules(t *testing.T) {
 			"  postEdit:\n    - {run: x, commitTitle: \"Refresh {nope}\"}\n",
 			"spec.postEdit[0].commitTitle", "nope"},
 		{"a strategy's commit with a name nothing makes", "{holding: [h-url]}",
-			"  strategy: {name: s, commitTitle: \"List {nope}\"}\n",
-			"spec.strategy.commitTitle", "nope"},
+			"  action: {name: s, commitTitle: \"List {nope}\"}\n",
+			"spec.action.commitTitle", "nope"},
 		{"the write's commit title with a name nothing makes", "{holding: [h-url]}",
 			"  commitTitle: \"Update {nope}\"\n  postEdit:\n    - {run: x}\n",
 			"spec.commitTitle", "nope"},

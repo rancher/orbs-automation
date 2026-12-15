@@ -112,6 +112,6 @@ refs: {holding: [bro-holds-wrangler-3-8, bro-holds-wrangler-3-7, bro-holds-wrang
 spec:
   env:
     GOTOOLCHAIN: "{goToolchain}"
-  strategy: {name: goBump}
+  action: {name: goBump}
   postEdit:
     - {run: [go, generate]}

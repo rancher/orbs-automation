@@ -178,16 +178,16 @@ func TestARouteKnowsTheEditsThatFollowItsHoldingsOnce(t *testing.T) {
 }
 
 func TestNewEngineConfiguresTheStrategyOfEachEdit(t *testing.T) {
-	_, _, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump, with: {charts: [rancher-backup, rancher-backup-crd], chartBase: \"110.0.5\"}}\n"))
+	_, _, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  action: {name: chartsPackageBump, with: {charts: [rancher-backup, rancher-backup-crd], chartBase: \"110.0.5\"}}\n"))
 
 	require.NoError(t, err, "chartsPackageBump is configured with its values")
 }
 
 func TestNewEngineReportsEachMistakeOfAnEditNamingIt(t *testing.T) {
 	e, g, err := buildEngine(t,
-		d("Edit", "unknown", "{holding: cons-image}", "  strategy: {name: nope}\n"),
-		d("Edit", "no-charts", "{holding: cons-chart}", "  strategy: {name: chartsPackageBump, with: {chartBase: \"110.0.5\"}}\n"),
-		d("Edit", "stray", "{holding: other-image}", "  strategy: {name: chartsPackageBump, with: {charts: x, chartBase: y, colour: red}}\n"),
+		d("Edit", "unknown", "{holding: cons-image}", "  action: {name: nope}\n"),
+		d("Edit", "no-charts", "{holding: cons-chart}", "  action: {name: chartsPackageBump, with: {chartBase: \"110.0.5\"}}\n"),
+		d("Edit", "stray", "{holding: other-image}", "  action: {name: chartsPackageBump, with: {charts: x, chartBase: y, colour: red}}\n"),
 	)
 
 	require.Error(t, err)
@@ -551,7 +551,7 @@ func TestCheckSaysWhatEachHoldingOfTheTargetHolds(t *testing.T) {
 }
 
 func TestAnUnbuiltStrategyStopsARunBeforeAnythingIsWritten(t *testing.T) {
-	e, g, err := buildEngine(t, d("Edit", "track", "{holding: cons-chart}", "  strategy: {name: chartsTrackingEntry}\n"))
+	e, g, err := buildEngine(t, d("Edit", "track", "{holding: cons-chart}", "  action: {name: chartsTrackingEntry}\n"))
 	require.NoError(t, err)
 	route := e.RoutesFrom(g.Project("prod"))[0]
 	tree := files{"build.yaml": consFiles, "pkg.yaml": "url: x\n"}

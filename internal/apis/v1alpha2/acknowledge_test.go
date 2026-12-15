@@ -167,7 +167,7 @@ func TestEveryKindTakesAnAcknowledgeList(t *testing.T) {
 		"Stream":   docAck("Stream", "s", "{project: p}", ack, streamSpec),
 		"Artifact": docAck("Artifact", "a", "{stream: s}", ack, artifactSpec),
 		"Holding":  docAck("Holding", "h", "{project: p, artifact: a}", ack, holdingSpec),
-		"Edit":     docAck("Edit", "e", "{holding: h}", ack, "  strategy: {name: chartsPackageBump}\n"),
+		"Edit":     docAck("Edit", "e", "{holding: h}", ack, "  action: {name: chartsPackageBump}\n"),
 	} {
 		t.Run(kind, func(t *testing.T) {
 			objs, rep := decodeReport(t, d)

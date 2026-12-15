@@ -34,11 +34,11 @@ func (e *Edit) SetDefaults() {}
 // code that runs it.
 func (e *Edit) Validate(_ config.Context, r *config.Report) {
 	s := e.Spec
-	if len(s.PreEdit) == 0 && len(s.PostEdit) == 0 && s.Strategy == nil {
-		r.Errorf("spec", "does nothing: give preEdit, postEdit or strategy")
+	if len(s.PreEdit) == 0 && len(s.PostEdit) == 0 && s.Action == nil {
+		r.Errorf("spec", "does nothing: give preEdit, postEdit or action")
 	}
-	if s.Strategy != nil {
-		checkStrategy(r, "spec.strategy", *s.Strategy)
+	if s.Action != nil {
+		checkStrategy(r, "spec.action", *s.Action)
 	}
 	checkSteps(r, "spec.preEdit", s.PreEdit, true)
 	checkSteps(r, "spec.postEdit", s.PostEdit, false)

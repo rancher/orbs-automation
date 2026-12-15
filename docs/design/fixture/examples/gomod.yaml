@@ -40,4 +40,4 @@ refs: {holding: assets-holds-helmtools}
 spec:
   env:
     GOTOOLCHAIN: "{goToolchain}"   # go mod tidy runs in the Go the branch pins, whatever the engineer's own is
-  strategy: {name: goBump}
+  action: {name: goBump}

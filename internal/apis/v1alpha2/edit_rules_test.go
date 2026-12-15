@@ -27,8 +27,8 @@ func TestAValidEditHasNoFindings(t *testing.T) {
 		"a step after":           "  postEdit:\n    - {run: scripts/generate-buildconfig}\n",
 		"a step before":          "  preEdit:\n    - {run: [make, prepare]}\n",
 		"a step for some lines":  "  postEdit:\n    - {run: scripts/regen, since: v2.14, until: v2.16}\n",
-		"a strategy with values": "  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}\n",
-		"a strategy alone":       "  strategy: {name: chartsPackageBump}\n",
+		"a strategy with values": "  action: {name: chartsPackageBump, with: {package: rancher-backup}}\n",
+		"a strategy alone":       "  action: {name: chartsPackageBump}\n",
 		"a strategy step before": "  preEdit:\n    - {strategy: {name: chartsRemovePreviousRC, with: {charts: a}}}\n    - {run: [make, prepare]}\n",
 		"a strategy step after":  "  postEdit:\n    - {strategy: {name: setValue, with: {file: f.yaml}}}\n    - {run: [make, charts]}\n",
 		"a load and a compute":   "  preEdit:\n    - {load: {holding: h-base, as: oldBase}}\n    - {compute: {holding: h-base, rule: followUpstream, base: \"{oldBase}\", from: \"{version}\", as: chartBase}}\n",
@@ -46,9 +46,9 @@ func TestEditRules(t *testing.T) {
 	tests := []struct {
 		name, spec, path, want string
 	}{
-		{"nothing to do", "  env: {}\n", "spec", "preEdit, postEdit or strategy"},
-		{"a strategy that is not a name", "  strategy: {name: \"bump it\"}\n", "spec.strategy.name", "name"},
-		{"a strategy with no name", "  strategy: {with: {package: a}}\n", "spec.strategy.name", "required"},
+		{"nothing to do", "  env: {}\n", "spec", "preEdit, postEdit or action"},
+		{"a strategy that is not a name", "  action: {name: \"bump it\"}\n", "spec.action.name", "name"},
+		{"a strategy with no name", "  action: {with: {package: a}}\n", "spec.action.name", "required"},
 		{"a step that runs nothing", "  postEdit:\n    - {since: v2.14}\n", "spec.postEdit[0].run", "required"},
 		{"a step that is a program and a strategy", "  preEdit:\n    - {run: x, strategy: {name: s}}\n", "spec.preEdit[0]", "one or the other"},
 		{"a strategy step with no name", "  preEdit:\n    - {strategy: {with: {a: b}}}\n", "spec.preEdit[0].strategy.name", "required"},
@@ -66,7 +66,7 @@ func TestEditRules(t *testing.T) {
 		{"a step that runs an empty program", "  preEdit:\n    - {run: [\"\"]}\n", "spec.preEdit[0].run", "empty"},
 		{"an argument with a malformed template", "  postEdit:\n    - {run: [make, \"PACKAGE={x\"]}\n", "spec.postEdit[0].run[1]", "unclosed"},
 		{"a step's commit title with a malformed template", "  postEdit:\n    - {run: x, commitTitle: \"Refresh {x\"}\n", "spec.postEdit[0].commitTitle", "unclosed"},
-		{"a strategy's commit title with a malformed template", "  strategy: {name: s, commitTitle: \"{x\"}\n", "spec.strategy.commitTitle", "unclosed"},
+		{"a strategy's commit title with a malformed template", "  action: {name: s, commitTitle: \"{x\"}\n", "spec.action.commitTitle", "unclosed"},
 		{"the last postEdit step joining the next", "  postEdit:\n    - {run: x}\n    - {run: y, joinNext: true}\n", "spec.postEdit[1].joinNext", "next"},
 		{"a step that joins and gives a title", "  postEdit:\n    - {run: x, joinNext: true, commitTitle: t}\n    - {run: y}\n", "spec.postEdit[0].commitTitle", "joins"},
 		{"a load that joins", "  preEdit:\n    - {load: {holding: h, as: a}, joinNext: true}\n", "spec.preEdit[0].joinNext", "no commit"},

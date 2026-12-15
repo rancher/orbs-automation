@@ -19,9 +19,9 @@ type EditSpec struct {
 	CommitTitle string `yaml:"commitTitle"`
 	PreEdit     []Step `yaml:"preEdit"`
 	PostEdit    []Step `yaml:"postEdit"`
-	// Strategy is the action's rule in code, run after the holdings are written;
-	// nil when the Edit has none.
-	Strategy *StrategyRef `yaml:"strategy"`
+	// Action is the Edit's action: the strategy that runs after the holdings are
+	// written, its name, values and commit title; nil when the Edit has none.
+	Action *StrategyRef `yaml:"action"`
 	// Env is the environment every step and strategy of the Edit runs in for one
 	// target: names to templates (templates.EnvVars).
 	Env map[string]string `yaml:"env"`
@@ -42,8 +42,8 @@ type Value []string
 
 // StrategyName is the name of the Edit's strategy, or empty.
 func (s EditSpec) StrategyName() string {
-	if s.Strategy == nil {
+	if s.Action == nil {
 		return ""
 	}
-	return s.Strategy.Name
+	return s.Action.Name
 }

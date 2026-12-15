@@ -116,9 +116,9 @@
           },
           "type": "array"
         },
-        "strategy": {
+        "action": {
           "$ref": "#/$defs/StrategyRef",
-          "description": "Strategy is the action's rule in code, run after the holdings are written;\nnil when the Edit has none."
+          "description": "Action is the Edit's action: the strategy that runs after the holdings are\nwritten, its name, values and commit title; nil when the Edit has none."
         },
         "env": {
           "additionalProperties": {

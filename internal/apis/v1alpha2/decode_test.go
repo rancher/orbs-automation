@@ -281,7 +281,7 @@ spec:
   postEdit:
     - {run: scripts/generate-buildconfig, since: v2.16}
     - {run: [go, generate, ./pkg/...], until: v2.15, from: consumer}
-  strategy: {name: chartsPackageBump, with: {package: rancher-backup}}
+  action: {name: chartsPackageBump, with: {package: rancher-backup}}
 `)
 
 	assert.Equal(t, Refs{"holding": {"rancher-holds-shell", "rancher-holds-assets"}}, e.GetRefs())
@@ -291,7 +291,7 @@ spec:
 			{Run: Command{"scripts/generate-buildconfig"}, Since: "v2.16"},
 			{Run: Command{"go", "generate", "./pkg/..."}, Until: "v2.15", From: "consumer"},
 		},
-		Strategy: &StrategyRef{Name: "chartsPackageBump", With: map[string]Value{"package": {"rancher-backup"}}},
+		Action: &StrategyRef{Name: "chartsPackageBump", With: map[string]Value{"package": {"rancher-backup"}}},
 	}, e.Spec)
 }
 
@@ -302,13 +302,13 @@ kind: Edit
 name: e
 refs: {holding: [h]}
 spec:
-  strategy: {name: s, with: {package: rancher-backup, charts: [rancher-backup, rancher-backup-crd]}}
+  action: {name: s, with: {package: rancher-backup, charts: [rancher-backup, rancher-backup-crd]}}
 `)
 
 	assert.Equal(t, map[string]Value{
 		"package": {"rancher-backup"},
 		"charts":  {"rancher-backup", "rancher-backup-crd"},
-	}, e.Spec.Strategy.With)
+	}, e.Spec.Action.With)
 }
 
 func TestAStrategyValueIsNoMappingAndNoListOfThem(t *testing.T) {
@@ -317,7 +317,7 @@ func TestAStrategyValueIsNoMappingAndNoListOfThem(t *testing.T) {
 		"a list with a mapping": "{charts: [a, {b: c}]}",
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, rep := decodeReport(t, "apiVersion: gero/v1alpha2\nkind: Edit\nname: e\nrefs: {holding: [h]}\nspec:\n  strategy: {name: s, with: "+with+"}\n")
+			_, rep := decodeReport(t, "apiVersion: gero/v1alpha2\nkind: Edit\nname: e\nrefs: {holding: [h]}\nspec:\n  action: {name: s, with: "+with+"}\n")
 
 			require.Error(t, rep.Err())
 			assert.Contains(t, rep.Err().Error(), "string or a list of strings")

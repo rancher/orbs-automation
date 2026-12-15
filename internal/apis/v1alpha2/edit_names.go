@@ -57,9 +57,9 @@ func (s *set) editNames() {
 			}
 		}
 		usesMade(r, "spec.", map[string]string{"commitTitle": e.Spec.CommitTitle}, made) // the write comes after preEdit
-		if e.Spec.Strategy != nil {
-			usesMade(r, "spec.strategy.with.", withTemplates(e.Spec.Strategy.With), made)
-			usesMade(r, "spec.strategy.", map[string]string{"commitTitle": e.Spec.Strategy.CommitTitle}, made)
+		if e.Spec.Action != nil {
+			usesMade(r, "spec.action.with.", withTemplates(e.Spec.Action.With), made)
+			usesMade(r, "spec.action.", map[string]string{"commitTitle": e.Spec.Action.CommitTitle}, made)
 		}
 		for i, st := range e.Spec.PostEdit {
 			at := fmt.Sprintf("spec.postEdit[%d]", i)

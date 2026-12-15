@@ -134,7 +134,7 @@ One change on one target: what shipping does beyond writing the forms, and in wh
 | `subject` | text | what the change is called in the consumer (`rancher-backup`); `{subject}` in the context is this, or the producer's config name when it is not given. The Edits of one change that give one give the same |
 | `commitTitle` | template | the title of the commit of the Holdings' write, in place of the one `gero` makes; the body is `gero`'s. The write is one commit for the change, so the Edits of one change that give one give the same |
 | `preEdit` | list of steps | run in the order written, before anything is written; a step is one of the kinds below |
-| `strategy` | `{name, with, commitTitle}` | the action's rule in code, run after the Edit's Holdings are written. `name` is a strategy gero has (`chartsPackageBump`, `chartsRemovePreviousRC`, `chartsTrackingEntry`, `goBump`, `setValue`); `with` is a map of its own values, declared by the strategy, each a template over the context; `commitTitle` is the title of its commit, in place of the one `gero` makes |
+| `action` | `{name, with, commitTitle}` | the action's strategy, run after the Edit's Holdings are written. `name` is a strategy gero has (`chartsPackageBump`, `chartsRemovePreviousRC`, `chartsTrackingEntry`, `goBump`, `setValue`); `with` is a map of its own values, declared by the strategy, each a template over the context; `commitTitle` is the title of its commit, in place of the one `gero` makes |
 | `postEdit` | list of `run` and `strategy` steps | run in the order written, after the action |
 | `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line`, `branch` and the context. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
 
@@ -151,7 +151,7 @@ A step:
 
 A step that changes files makes a commit after it. **`commitTitle`** (a template over the context) is that commit's title in place of the one `gero` makes, and the body is `gero`'s; a strategy step gives it in its `strategy`. **`joinNext: true`** makes no commit after the step: what it changed goes into the next commit made, whether a step's, the write's or a strategy's. The last step of `postEdit` has no next commit and does not join; a step that joins gives no `commitTitle`, as it makes none.
 
-**The order is fixed:** `preEdit` in the order written; then the action, which writes every Holding of the Edit (a release Holding from the release through its `form`, an `ownVersion` Holding with its `compute` step's result) and then runs `strategy`; then `postEdit` in the order written. Nothing runs outside these.
+**The order is fixed:** `preEdit` in the order written; then the action, which writes every Holding of the Edit (a release Holding from the release through its `form`, an `ownVersion` Holding with its `compute` step's result) and then runs the strategy of `action`; then `postEdit` in the order written. Nothing runs outside these.
 
 **The context** is the release's variables (the variables of `holds.form`), `{subject}`, and the names the steps produce. A name is used only after the step that produces it: by a later step, a `with` value, an `env` value, a step's `run` arguments or the pull request title. `{subject}` is there from the first step.
 

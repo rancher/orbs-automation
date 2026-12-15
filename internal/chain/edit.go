@@ -48,18 +48,18 @@ func (e *Edit) CommitTitle() string { return e.Doc.Spec.CommitTitle }
 // StrategyCommitTitle is the title of the strategy's commit, a template over the
 // context, or empty.
 func (e *Edit) StrategyCommitTitle() string {
-	if e.Doc.Spec.Strategy == nil {
+	if e.Doc.Spec.Action == nil {
 		return ""
 	}
-	return e.Doc.Spec.Strategy.CommitTitle
+	return e.Doc.Spec.Action.CommitTitle
 }
 
 // With is the strategy's own values, each a list of templates.
 func (e *Edit) With() map[string][]string {
-	if e.Doc.Spec.Strategy == nil {
+	if e.Doc.Spec.Action == nil {
 		return nil
 	}
-	return withOf(e.Doc.Spec.Strategy.With)
+	return withOf(e.Doc.Spec.Action.With)
 }
 
 // withOf is a strategy's values as lists of templates.

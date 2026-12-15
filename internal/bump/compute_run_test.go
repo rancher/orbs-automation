@@ -22,7 +22,7 @@ const (
 		"    - {load: {holding: cons-chart, as: oldUp}}\n" +
 		"    - {compute: {holding: cons-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n" +
 		"    - {strategy: {name: remove, with: {base: \"{oldBase}\", up: \"{oldUp}\"}}}\n" +
-		"  strategy: {name: bump, with: {chartBase: \"{chartBase}\", to: \"{version}\"}}\n"
+		"  action: {name: bump, with: {chartBase: \"{chartBase}\", to: \"{version}\"}}\n"
 )
 
 func TestAnEditLoadsComputesAndWritesTheOwnVersionWithWhatItWorkedOut(t *testing.T) {
@@ -86,7 +86,7 @@ func TestTheSubjectIsTheEditsElseTheProducersName(t *testing.T) {
 	t.Run("an Edit that gives one", func(t *testing.T) {
 		var order []string
 		route := orderRoute(t, &order, []string{"bump"},
-			d("Edit", "bump", "{holding: cons-chart}", "  subject: rancher-backup\n  strategy: {name: bump, with: {charts: [\"{subject}\", \"{subject}-crd\"]}}\n"))
+			d("Edit", "bump", "{holding: cons-chart}", "  subject: rancher-backup\n  action: {name: bump, with: {charts: [\"{subject}\", \"{subject}-crd\"]}}\n"))
 
 		values, err := route.Values(bg, files{"pkg.yaml": consPackage}, target(route), "v1.0.1", "abc")
 		require.NoError(t, err)
@@ -99,7 +99,7 @@ func TestTheSubjectIsTheEditsElseTheProducersName(t *testing.T) {
 	t.Run("an Edit that gives none", func(t *testing.T) {
 		var order []string
 		route := orderRoute(t, &order, []string{"bump"},
-			d("Edit", "bump", "{holding: cons-chart}", "  strategy: {name: bump, with: {name: \"{subject}\"}}\n"))
+			d("Edit", "bump", "{holding: cons-chart}", "  action: {name: bump, with: {name: \"{subject}\"}}\n"))
 
 		values, err := route.Values(bg, files{"pkg.yaml": consPackage}, target(route), "v1.0.1", "abc")
 		require.NoError(t, err)
@@ -108,7 +108,7 @@ func TestTheSubjectIsTheEditsElseTheProducersName(t *testing.T) {
 	t.Run("two Edits of one change that give different ones", func(t *testing.T) {
 		var order []string
 		route := orderRoute(t, &order, []string{"bump"},
-			d("Edit", "one", "{holding: cons-chart}", "  subject: a\n  strategy: {name: bump}\n"),
+			d("Edit", "one", "{holding: cons-chart}", "  subject: a\n  action: {name: bump}\n"),
 			d("Edit", "two", "{holding: cons-chart}", "  subject: b\n  postEdit:\n    - {run: x}\n"))
 
 		_, err := route.Values(bg, files{"pkg.yaml": consPackage}, target(route), "v1.0.1", "abc")
@@ -146,7 +146,7 @@ func TestAUnitsTitleIsItsCommitRenderedOverTheContext(t *testing.T) {
 			"  preEdit:\n    - {load: {holding: cons-base, as: oldBase}}\n    - {load: {holding: cons-chart, as: oldUp}}\n"+
 			"    - {compute: {holding: cons-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n"+
 			"    - {strategy: {name: remove, commitTitle: \"Remove previous RC {subject} {oldBase}+up{oldUp}\"}}\n"+
-			"  strategy: {name: bump, commitTitle: \"List {subject} {chartBase}+up{version}\"}\n"+
+			"  action: {name: bump, commitTitle: \"List {subject} {chartBase}+up{version}\"}\n"+
 			"  postEdit:\n    - {run: [make, clean], commitTitle: \"Refresh {subject}\"}\n    - {run: [make, charts]}\n"))
 	titles := map[string]string{}
 
@@ -192,7 +192,7 @@ func TestTheWritesTitleIsTheEditsCommitTitleRenderedOverItsContext(t *testing.T)
 func TestTheEditsOfOneChangeGiveTheWriteOneTitle(t *testing.T) {
 	var order []string
 	route := orderRoute(t, &order, []string{"bump"},
-		d("Edit", "one", "{holding: cons-chart}", "  commitTitle: a\n  strategy: {name: bump}\n"),
+		d("Edit", "one", "{holding: cons-chart}", "  commitTitle: a\n  action: {name: bump}\n"),
 		d("Edit", "two", "{holding: cons-chart}", "  commitTitle: b\n  postEdit:\n    - {run: x}\n"))
 	target := Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}
 

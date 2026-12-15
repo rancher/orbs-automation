@@ -160,7 +160,7 @@ func withEdits(t *testing.T) string {
 		chaintest.Doc("Edit", "app-steps", "{holding: [app-holds-lib-module, app-holds-lib-image]}",
 			"  preEdit:\n    - {run: scripts/prepare}\n  postEdit:\n    - {run: scripts/generate}\n    - {run: scripts/tidy}\n"),
 		chaintest.Doc("Edit", "app-bump", "{holding: [app-holds-lib-module]}",
-			"  strategy: {name: chartsPackageBump, with: {package: lib}}\n"),
+			"  action: {name: chartsPackageBump, with: {package: lib}}\n"),
 	)
 	out, err := graph(fakeWorkspace{g: g}, all)
 	require.NoError(t, err)
@@ -219,7 +219,7 @@ func pinned(t *testing.T) *chain.Graph {
 		chaintest.Doc("Artifact", "wrangler-module", "{stream: wrangler, pins: lasso-module}", "  kind: gomod\n  name: github.com/rancher/wrangler/v3\n"),
 		chaintest.Doc("Holding", "rancher-holds-wrangler", "{project: rancher, artifact: wrangler-module}",
 			"  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all, lines: {since: v2.15}}\n"),
-		chaintest.Doc("Edit", "tidy", "{holding: rancher-holds-wrangler}", "  strategy: {name: goBump}\n"),
+		chaintest.Doc("Edit", "tidy", "{holding: rancher-holds-wrangler}", "  action: {name: goBump}\n"),
 	)
 }
 
