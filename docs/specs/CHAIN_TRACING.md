@@ -1,6 +1,6 @@
 # Chain tracing
 
-**Status:** the hop between Assets and Rancher is implemented, and the config for the hops through charts is written. Reading a commit or branch holding, the walk through several hops, the stage check of a held tag, the `chartVersion` scheme and BRO into charts are not built ([Not built yet](#not-built-yet)).
+**Status:** the hop between Assets and Rancher and BRO's bump into a charts v1 branch are implemented, and the config for the hops through charts is written. Reading a commit or branch holding, the walk through several hops, the stage check of a held tag and the `chartVersion` scheme are not built ([Not built yet](#not-built-yet)).
 
 `gero lines resolve` and `gero repo status` answer "what is the state of this whole release chain?" from the central config and from what GitHub already holds, with no tracker. This spec is how they follow a chain through its hops, including the hop through the Rancher Assets image that connects `rancher/charts` to `rancher/rancher`, which we do not own. What the chain looks like is in [rancher-assets](../projects/rancher-assets.md) and [rancher-charts](../projects/rancher-charts.md); the graph that answers it is [CHAIN_MODEL](../design/CHAIN_MODEL.md).
 
