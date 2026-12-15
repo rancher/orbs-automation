@@ -71,17 +71,19 @@ spec:
         name: chartsRemovePreviousRC
         with: {charts: ["{subject}", "{subject}-crd"], base: "{oldBase}", upstream: "{oldUpstream}"}
         commitTitle: "chore(charts): Remove previous RC {subject} {oldBase}+up{oldUpstream}"
-  action:
-    name: chartsReleaseEntry
-    with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
-    commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"
+  action:  # the Holdings write the chart URLs and the base in the package file themselves
+    commitTitle: "chore(charts): Update {subject} package.yaml for {tag}"
   postEdit:
     # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
     - strategy:
         name: setValue
         with: {file: "packages/{subject}/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "{tag}"}
-        commitTitle: "chore(charts): Update the app version of {subject}'s chart patch to {tag}"
+      joinNext: true
     - {run: [make, prepare, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
     - {run: [make, patch, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
     - {run: [make, clean], commitTitle: "chore(charts): Refresh {subject} chart patches"}
     - {run: [make, charts, "PACKAGE={subject}", USE_CACHE=true], commitTitle: "chore(charts): Generate {subject} chart assets"}
+    - strategy:
+        name: chartsReleaseEntry
+        with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
+        commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"

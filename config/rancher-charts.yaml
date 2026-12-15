@@ -67,9 +67,9 @@ spec:
   at: {file: packages/rancher-backup/package.yaml, key: version, format: yaml}
   holds: {kind: ownVersion, stage: dev, lines: {until: v2.15}}
 ---
-# Shipping a BRO release into a charts v1 branch, in the order of the team's push to charts: work out the base, take
-# out the previous RC, write the URLs and the base, list the new version, set the app version in the chart's patch so
-# it still applies, and regenerate the chart.
+# Shipping a BRO release into a charts v1 branch, in the order and with the commits of the team's push to charts: work
+# out the base, take out the previous RC, write the URLs and the base, set the app version in the chart's patch so it
+# still applies and refresh the patches, regenerate the chart, and list the new version.
 apiVersion: gero/v1alpha2
 kind: Edit
 name: charts-bump-rancher-backup
@@ -84,20 +84,22 @@ spec:
         name: chartsRemovePreviousRC
         with: {charts: ["{subject}", "{subject}-crd"], base: "{oldBase}", upstream: "{oldUpstream}"}
         commitTitle: "chore(charts): Remove previous RC {subject} {oldBase}+up{oldUpstream}"
-  action:
-    name: chartsReleaseEntry
-    with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
-    commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"
+  action:  # the Holdings write the chart URLs and the base in the package file themselves
+    commitTitle: "chore(charts): Update {subject} package.yaml for {tag}"
   postEdit:
     # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
     - strategy:
         name: setValue
         with: {file: "packages/{subject}/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "{tag}"}
-        commitTitle: "chore(charts): Update the app version of {subject}'s chart patch to {tag}"
+      joinNext: true
     - {run: [make, prepare, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
     - {run: [make, patch, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
     - {run: [make, clean], commitTitle: "chore(charts): Refresh {subject} chart patches"}
     - {run: [make, charts, "PACKAGE={subject}", USE_CACHE=true], commitTitle: "chore(charts): Generate {subject} chart assets"}
+    - strategy:
+        name: chartsReleaseEntry
+        with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
+        commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"
 ---
 # What charts holds of webhook and remotedialer-proxy: the chart URL in each package file, on the dev branch, until v2.15.
 # The charts path from v2.16 is a different process and is not modelled. No Edit follows these Holdings yet: `repo sync`

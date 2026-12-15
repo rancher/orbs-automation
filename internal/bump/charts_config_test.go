@@ -22,7 +22,7 @@ const (
 		"    upstreamOptions:\n" +
 		"      url: https://github.com/rancher/backup-restore-operator/releases/download/v11.0.6/rancher-backup-crd-11.0.6.tgz\n"
 	broPatch   = "+appVersion: v11.0.6\n"
-	broRelease = "rancher-backup:\n  - 110.0.5+up11.0.6\n"
+	broRelease = "rancher-backup:\n  - 110.0.5+up11.0.6\nrancher-backup-crd:\n  - 110.0.5+up11.0.6\n"
 )
 
 // broIntoCharts is the route of the real config from BRO into charts, and its
@@ -83,6 +83,6 @@ func TestTheChartsBumpOfTheConfigCommitsAsTheTeamsScriptDoes(t *testing.T) {
 	for _, c := range commits[1].Changes {
 		assert.Equal(t, "packages/rancher-backup/package.yaml", c.Path, "the action writes the package file only")
 	}
-	assert.Equal(t, "rancher-backup:\n  - 110.0.6+up11.0.7-rc.1\n  - 110.0.5+up11.0.6\n", tree["release.yaml"])
+	assert.Equal(t, "rancher-backup:\n  - 110.0.6+up11.0.7-rc.1\n  - 110.0.5+up11.0.6\nrancher-backup-crd:\n  - 110.0.6+up11.0.7-rc.1\n  - 110.0.5+up11.0.6\n", tree["release.yaml"], "the chart and its CRD chart listed")
 	assert.Equal(t, "+appVersion: v11.0.7-rc.1\n", tree["packages/rancher-backup/generated-changes/patch/Chart.yaml.patch"])
 }
