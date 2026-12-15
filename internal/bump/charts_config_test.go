@@ -1,0 +1,88 @@
+package bump
+
+import (
+	"context"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/rancher/orbs-automation/internal/appconfig"
+	"github.com/rancher/orbs-automation/internal/chain"
+	"github.com/rancher/orbs-automation/internal/platform/config"
+)
+
+const (
+	broPackage = "url: https://github.com/rancher/backup-restore-operator/releases/download/v11.0.6/rancher-backup-11.0.6.tgz\n" +
+		"version: 110.0.5\n" +
+		"additionalCharts:\n" +
+		"  - workingDir: charts-crd\n" +
+		"    upstreamOptions:\n" +
+		"      url: https://github.com/rancher/backup-restore-operator/releases/download/v11.0.6/rancher-backup-crd-11.0.6.tgz\n"
+	broPatch   = "+appVersion: v11.0.6\n"
+	broRelease = "rancher-backup:\n  - 110.0.5+up11.0.6\n"
+)
+
+// broIntoCharts is the route of the real config from BRO into charts, and its
+// target on the v2.15 dev branch.
+func broIntoCharts(t *testing.T) (Route, Target) {
+	t.Helper()
+	cfg, rep := appconfig.Load(os.DirFS("../../config"), config.Context{Now: time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)})
+	require.NoError(t, rep.Err())
+	g := chain.Build(cfg)
+	e, err := NewEngine(Builtin(), g)
+	require.NoError(t, err)
+	for _, r := range e.RoutesFrom(g.Project("backup-restore-operator")) {
+		if r.Consumer.Name() != "rancher-charts" {
+			continue
+		}
+		targets, err := r.TargetsFor("v2.15")
+		require.NoError(t, err)
+		require.NotEmpty(t, targets)
+		return r, targets[0]
+	}
+	t.Fatal("no route from backup-restore-operator into rancher-charts")
+	return Route{}, Target{}
+}
+
+// The team's push-to-charts makes these commits, in this order: the previous RC
+// removed, the package file, the chart's patches, its assets, and release.yaml.
+func TestTheChartsBumpOfTheConfigCommitsAsTheTeamsScriptDoes(t *testing.T) {
+	route, target := broIntoCharts(t)
+	tree := files{
+		"packages/rancher-backup/package.yaml":                             broPackage,
+		"packages/rancher-backup/generated-changes/patch/Chart.yaml.patch": broPatch,
+		"release.yaml": broRelease,
+	}
+	var order []string
+	var commits []Unit
+
+	_, err := route.Run(bg, tree, &recorder{order: &order}, target, "v11.0.7-rc.1", "abc", "/work", func(_ context.Context, u Unit) error {
+		if !u.JoinNext {
+			commits = append(commits, u)
+		}
+		return nil
+	})
+
+	require.NoError(t, err)
+	var titles []string
+	for _, u := range commits {
+		titles = append(titles, u.Title)
+	}
+	assert.Equal(t, []string{
+		"chore(charts): Remove previous RC rancher-backup 110.0.5+up11.0.6",
+		"chore(charts): Update rancher-backup package.yaml for v11.0.7-rc.1",
+		"chore(charts): Refresh rancher-backup chart patches",
+		"chore(charts): Generate rancher-backup chart assets",
+		"chore(charts): Update release.yaml for rancher-backup 110.0.6+up11.0.7-rc.1",
+	}, titles)
+	require.Len(t, commits, 5)
+	require.NotEmpty(t, commits[1].Changes)
+	for _, c := range commits[1].Changes {
+		assert.Equal(t, "packages/rancher-backup/package.yaml", c.Path, "the action writes the package file only")
+	}
+	assert.Equal(t, "rancher-backup:\n  - 110.0.6+up11.0.7-rc.1\n  - 110.0.5+up11.0.6\n", tree["release.yaml"])
+	assert.Equal(t, "+appVersion: v11.0.7-rc.1\n", tree["packages/rancher-backup/generated-changes/patch/Chart.yaml.patch"])
+}
