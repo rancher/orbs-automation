@@ -56,7 +56,6 @@ func (s *set) editNames() {
 				usesMade(r, at+".", map[string]string{"commitTitle": st.CommitTitle}, made)
 			}
 		}
-		usesMade(r, "spec.", map[string]string{"commitTitle": e.Spec.CommitTitle}, made) // the write comes after preEdit
 		if e.Spec.Action != nil {
 			usesMade(r, "spec.action.with.", withTemplates(e.Spec.Action.With), made)
 			usesMade(r, "spec.action.", map[string]string{"commitTitle": e.Spec.Action.CommitTitle}, made)

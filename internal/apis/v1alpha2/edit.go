@@ -12,15 +12,12 @@ type Edit struct {
 type EditSpec struct {
 	// Subject is what the change is called in the consumer, such as rancher-backup;
 	// {subject} is the producer's config name when it is not given.
-	Subject string `yaml:"subject"`
-	// CommitTitle is the title of the commit of the Holdings' write, a template over
-	// the Edit's context, in place of the one gero makes. The write is one commit
-	// for the change.
-	CommitTitle string `yaml:"commitTitle"`
-	PreEdit     []Step `yaml:"preEdit"`
-	PostEdit    []Step `yaml:"postEdit"`
-	// Action is the Edit's action: the strategy that runs after the holdings are
-	// written, its name, values and commit title; nil when the Edit has none.
+	Subject  string `yaml:"subject"`
+	PreEdit  []Step `yaml:"preEdit"`
+	PostEdit []Step `yaml:"postEdit"`
+	// Action is the Edit's action, the write of its Holdings as one commit: the
+	// strategy that adds to the write, its values and the commit's title, each
+	// optional; nil when the Edit gives none, and the Holdings still write themselves.
 	Action *StrategyRef `yaml:"action"`
 	// Env is the environment every step and strategy of the Edit runs in for one
 	// target: names to templates (templates.EnvVars).

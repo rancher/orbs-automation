@@ -315,10 +315,6 @@
           "type": "string",
           "description": "Subject is what the change is called in the consumer, such as rancher-backup;\n{subject} is the producer's config name when it is not given."
         },
-        "commitTitle": {
-          "type": "string",
-          "description": "CommitTitle is the title of the commit of the Holdings' write, a template over\nthe Edit's context, in place of the one gero makes. The write is one commit\nfor the change."
-        },
         "preEdit": {
           "items": {
             "$ref": "#/$defs/Step"
@@ -333,7 +329,7 @@
         },
         "action": {
           "$ref": "#/$defs/StrategyRef",
-          "description": "Action is the Edit's action: the strategy that runs after the holdings are\nwritten, its name, values and commit title; nil when the Edit has none."
+          "description": "Action is the Edit's action, the write of its Holdings as one commit: the\nstrategy that adds to the write, its values and the commit's title, each\noptional; nil when the Edit gives none, and the Holdings still write themselves."
         },
         "env": {
           "additionalProperties": {

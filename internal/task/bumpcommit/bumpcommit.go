@@ -56,9 +56,9 @@ func (o Output) Tip() string {
 }
 
 // Run runs the engine's lifecycle in the work directory (the pre-edit steps, the
-// write of the holdings, the strategies and the post-edit steps) and commits after
-// each of them that changed files: the write and a strategy with Message, a step
-// with StepMessage, and a strategy with StrategyMessage. A unit that changes nothing makes no commit. A step that fails
+// action and the post-edit steps) and commits after each of them that changed
+// files: the action with Message, a step with StepMessage, and a strategy step with
+// StrategyMessage. A unit that changes nothing makes no commit. A step that fails
 // is the engine's *StepError, and the caller aborts the work, which removes the
 // commits made so far. A run in which nothing changed is ErrNothingChanged.
 func Run(ctx context.Context, runner bump.StepRunner, in Input) (Output, error) {

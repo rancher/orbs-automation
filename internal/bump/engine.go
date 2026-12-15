@@ -234,12 +234,13 @@ func (r Route) WriteCommit(t Target) (string, error) {
 	return template, err
 }
 
-// writeCommitOf is the title template the edits of holdings give the commit of
-// their write, and the edit that gives it, whose context renders it. Two edits of
-// the change that give different ones are an error: the write is one commit.
+// writeCommitOf is the title template the actions of the edits of holdings give
+// the commit of their write, and the edit that gives it, whose context renders it.
+// Two edits of the change that give different ones are an error: the write is one
+// commit.
 func writeCommitOf(holdings []*chain.Holding) (template, edit string, err error) {
 	for _, ed := range chain.EditsOf(holdings) {
-		c := ed.CommitTitle()
+		c := ed.ActionCommitTitle()
 		switch {
 		case c == "":
 		case template == "":
@@ -832,7 +833,7 @@ type UnitKind string
 // The kinds of unit.
 const (
 	UnitStep     UnitKind = "step"
-	UnitEdit     UnitKind = "edit" // the holdings written
+	UnitEdit     UnitKind = "edit" // the action: the holdings written, and the strategies of the edits' actions
 	UnitStrategy UnitKind = "strategy"
 )
 
@@ -930,8 +931,8 @@ func (r Route) Check(ctx context.Context, src Tree, t Target, tag, commit string
 }
 
 // Run runs the lifecycle of the target in dir: the pre-edit steps (programs and
-// strategies, in the order written), the write of each holding, the strategies of
-// the edits, then the post-edit steps, calling after (when it is not nil) once
+// strategies, in the order written), the action (the write of each holding, then
+// the strategies of the edits' actions, one unit), then the post-edit steps, calling after (when it is not nil) once
 // each has finished. A program step that fails stops the run, as a *StepError; if
 // it is a post-edit step the write has been made, and Result says what changed. A
 // strategy that is declared and not built stops the run before anything is done.
@@ -1075,14 +1076,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			written[h] = got.Changes
 		}
 	}
-	title, err := renderTitle(writeTitle, valuesOf(writeEdit))
-	if err != nil {
-		return res, fmt.Errorf("Edit %q: the write: %w", writeEdit, err)
-	}
-	if err := checkpoint(Unit{Kind: UnitEdit, Changes: wrote, Title: title}); err != nil {
-		return res, err
-	}
-	for _, ed := range chain.EditsOf(holdings) {
+	for _, ed := range chain.EditsOf(holdings) { // each action's strategy adds to the write, in its commit
 		applier := r.engine.appliers[ed]
 		if applier == nil {
 			continue
@@ -1102,13 +1096,14 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		}
 		res.Changed = res.Changed || got.Changed
 		res.Changes = append(res.Changes, got.Changes...)
-		title, err := renderTitle(ed.StrategyCommitTitle(), valuesOf(ed.Name()))
-		if err != nil {
-			return res, fmt.Errorf("Edit %q: %s: %w", ed.Name(), ed.Strategy(), err)
-		}
-		if err := checkpoint(Unit{Kind: UnitStrategy, Edit: ed.Name(), Strategy: ed.Strategy(), Changes: got.Changes, Title: title}); err != nil {
-			return res, err
-		}
+		wrote = append(wrote, got.Changes...)
+	}
+	title, err := renderTitle(writeTitle, valuesOf(writeEdit))
+	if err != nil {
+		return res, fmt.Errorf("Edit %q: the action: %w", writeEdit, err)
+	}
+	if err := checkpoint(Unit{Kind: UnitEdit, Changes: wrote, Title: title}); err != nil {
+		return res, err
 	}
 	for _, ref := range post {
 		if err := step(ref); err != nil {

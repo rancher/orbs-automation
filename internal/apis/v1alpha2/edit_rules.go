@@ -38,13 +38,26 @@ func (e *Edit) Validate(_ config.Context, r *config.Report) {
 		r.Errorf("spec", "does nothing: give preEdit, postEdit or action")
 	}
 	if s.Action != nil {
-		checkStrategy(r, "spec.action", *s.Action)
+		checkAction(r, "spec.action", *s.Action)
 	}
 	checkSteps(r, "spec.preEdit", s.PreEdit, true)
 	checkSteps(r, "spec.postEdit", s.PostEdit, false)
 	checkEnv(r, s.Env)
-	if s.CommitTitle != "" {
-		checkTitle(r, "spec.commitTitle", s.CommitTitle)
+}
+
+// checkAction checks an Edit's action: a strategy is optional, as the Holdings
+// write themselves, but values go with one, and an action that gives nothing is a
+// mistake.
+func checkAction(r *config.Report, path string, s StrategyRef) {
+	switch {
+	case s.Name == "" && len(s.With) > 0:
+		r.Errorf(path+".name", "required: with gives values to a strategy, so name it")
+	case s.Name == "" && s.CommitTitle == "":
+		r.Errorf(path, "gives nothing: name a strategy or give a commitTitle, or leave the action out")
+	case s.Name == "":
+		checkTitle(r, path+".commitTitle", s.CommitTitle)
+	default:
+		checkStrategy(r, path, s)
 	}
 }
 
