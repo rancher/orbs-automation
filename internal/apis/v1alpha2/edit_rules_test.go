@@ -72,6 +72,8 @@ func TestEditRules(t *testing.T) {
 		{"an action that gives nothing", "  action: {}\n", "spec.action", "nothing"},
 		{"the last postEdit step joining the next", "  postEdit:\n    - {run: x}\n    - {run: y, joinNext: true}\n", "spec.postEdit[1].joinNext", "next"},
 		{"a step that joins and gives a title", "  postEdit:\n    - {run: x, joinNext: true, commitTitle: t}\n    - {run: y}\n", "spec.postEdit[0].commitTitle", "joins"},
+		{"the last preEdit step joining the action", "  preEdit:\n    - {run: x, joinNext: true}\n", "spec.preEdit[0].joinNext", "action"},
+		{"a preEdit strategy joining the action past a load", "  preEdit:\n    - {strategy: {name: s}, joinNext: true}\n    - {load: {holding: h, as: a}}\n", "spec.preEdit[0].joinNext", "action"},
 		{"a load that joins", "  preEdit:\n    - {load: {holding: h, as: a}, joinNext: true}\n", "spec.preEdit[0].joinNext", "no commit"},
 		{"a commit title on a load", "  preEdit:\n    - {load: {holding: h, as: a}, commitTitle: x}\n", "spec.preEdit[0].commitTitle", "no commit"},
 		{"a since that is not a line", "  postEdit:\n    - {run: x, since: 2.14}\n", "spec.postEdit[0].since", "v2.16"},
