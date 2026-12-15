@@ -64,7 +64,7 @@ func TestBumpReportsWhatDependsOnAStrategy(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `"nope"`)
-	assert.Contains(t, err.Error(), "chartsPackageBump", "it says what exists")
+	assert.Contains(t, err.Error(), "chartsReleaseEntry", "it says what exists")
 	assert.NotNil(t, engine, "the engine comes back with what was fine")
 }
 

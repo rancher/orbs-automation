@@ -160,7 +160,7 @@ func withEdits(t *testing.T) string {
 		chaintest.Doc("Edit", "app-steps", "{holding: [app-holds-lib-module, app-holds-lib-image]}",
 			"  preEdit:\n    - {run: scripts/prepare}\n  postEdit:\n    - {run: scripts/generate}\n    - {run: scripts/tidy}\n"),
 		chaintest.Doc("Edit", "app-bump", "{holding: [app-holds-lib-module]}",
-			"  action: {name: chartsPackageBump, with: {package: lib}}\n"),
+			"  action: {name: chartsReleaseEntry, with: {package: lib}}\n"),
 	)
 	out, err := graph(fakeWorkspace{g: g}, all)
 	require.NoError(t, err)
@@ -179,7 +179,7 @@ func TestGraphDrawsAnEditOnceWithAnEdgeFromEachHoldingItFollows(t *testing.T) {
 func TestGraphLabelsAnEditWithItsStrategyAndStepCounts(t *testing.T) {
 	out := withEdits(t)
 	assert.Contains(t, out, `"edit:app-steps": {class: [edit]; label: "app-steps\npre 1 step, post 2 steps"}`)
-	assert.Contains(t, out, `"edit:app-bump": {class: [edit]; label: "app-bump\nstrategy chartsPackageBump"}`)
+	assert.Contains(t, out, `"edit:app-bump": {class: [edit]; label: "app-bump\nstrategy chartsReleaseEntry"}`)
 }
 
 func TestRunWritesD2ForTheTextFormat(t *testing.T) {

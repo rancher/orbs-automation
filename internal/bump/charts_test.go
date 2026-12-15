@@ -114,17 +114,17 @@ func TestNothingIsRemovedWhenTheHeldUpstreamIsNoRCOfTheRelease(t *testing.T) {
 	}
 }
 
-func packageBumpWith(t *testing.T) Applier {
+func releaseEntryWith(t *testing.T) Applier {
 	t.Helper()
-	a, err := chartsPackageBump{}.Configure(map[string][]string{"charts": {"rancher-backup", "rancher-backup-crd"}, "chartBase": {"{chartBase}"}})
+	a, err := chartsReleaseEntry{}.Configure(map[string][]string{"charts": {"rancher-backup", "rancher-backup-crd"}, "chartBase": {"{chartBase}"}})
 	require.NoError(t, err)
 	return a
 }
 
-func TestAPackageBumpListsTheChartVersionFirstInReleaseYAML(t *testing.T) {
+func TestAReleaseEntryListsTheChartVersionFirstInReleaseYAML(t *testing.T) {
 	tree := files{"release.yaml": "fleet:\n  - 110.0.5+up0.16.5\nrancher-backup:\n  - 110.0.4+up11.0.5\n"}
 
-	res, err := packageBumpWith(t).Apply(bg, tree, StrategyInput{
+	res, err := releaseEntryWith(t).Apply(bg, tree, StrategyInput{
 		Release: Release{Version: "11.0.6-rc.1"},
 		With:    map[string][]string{"charts": {"rancher-backup", "rancher-backup-crd"}, "chartBase": {"110.0.5"}},
 	})
@@ -137,11 +137,11 @@ func TestAPackageBumpListsTheChartVersionFirstInReleaseYAML(t *testing.T) {
 	assert.Len(t, res.Changes, 2)
 }
 
-func TestAPackageBumpOfAVersionAlreadyListedChangesNothing(t *testing.T) {
+func TestAReleaseEntryOfAVersionAlreadyListedChangesNothing(t *testing.T) {
 	const listed = "rancher-backup:\n  - 110.0.5+up11.0.6-rc.1\nrancher-backup-crd:\n  - 110.0.5+up11.0.6-rc.1\n"
 	tree := files{"release.yaml": listed}
 
-	res, err := packageBumpWith(t).Apply(bg, tree, StrategyInput{
+	res, err := releaseEntryWith(t).Apply(bg, tree, StrategyInput{
 		Release: Release{Version: "11.0.6-rc.1"},
 		With:    map[string][]string{"charts": {"rancher-backup", "rancher-backup-crd"}, "chartBase": {"110.0.5"}},
 	})
@@ -151,7 +151,7 @@ func TestAPackageBumpOfAVersionAlreadyListedChangesNothing(t *testing.T) {
 	assert.False(t, res.Changed)
 }
 
-func TestChartsPackageBumpTakesItsValues(t *testing.T) {
+func TestChartsReleaseEntryTakesItsValues(t *testing.T) {
 	tests := []struct {
 		name string
 		with map[string][]string
@@ -164,7 +164,7 @@ func TestChartsPackageBumpTakesItsValues(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := chartsPackageBump{}.Configure(tt.with)
+			_, err := chartsReleaseEntry{}.Configure(tt.with)
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tt.want)

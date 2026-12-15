@@ -25,7 +25,7 @@ func NewStrategyRegistry() *StrategyRegistry {
 // here and not built up by init functions.
 func Builtin() *StrategyRegistry {
 	r := NewStrategyRegistry()
-	r.Register(chartsPackageBump{})
+	r.Register(chartsReleaseEntry{})
 	r.Register(chartsRemovePreviousRC{})
 	r.Register(chartsTrackingEntry{})
 	r.Register(goBump{})
@@ -67,19 +67,19 @@ type notBuilt interface {
 	NotBuilt() error
 }
 
-// chartsPackageBump is the rule of a charts v1 bump that the holdings and steps of
+// chartsReleaseEntry is the rule of a charts v1 bump that the holdings and steps of
 // its Edit cannot say: it puts the release's chart version, the base and the
 // upstream's version joined as charts writes one (110.0.5+up11.0.6-rc.1), first
 // in release.yaml for each chart that moves with the package.
-type chartsPackageBump struct{}
+type chartsReleaseEntry struct{}
 
 // Name is how config refers to the strategy.
-func (chartsPackageBump) Name() string { return "chartsPackageBump" }
+func (chartsReleaseEntry) Name() string { return "chartsReleaseEntry" }
 
 // Configure reads `with`: charts, a chart or a list of them, and chartBase, the
 // chart's base version for the release (the name of a compute step, such as
 // "{chartBase}"), and nothing else.
-func (s chartsPackageBump) Configure(with map[string][]string) (Applier, error) {
+func (s chartsReleaseEntry) Configure(with map[string][]string) (Applier, error) {
 	if err := takesOnly(s.Name(), with, "charts", "chartBase"); err != nil {
 		return nil, err
 	}
@@ -89,16 +89,16 @@ func (s chartsPackageBump) Configure(with map[string][]string) (Applier, error) 
 	if _, err := chartList(s.Name(), with["charts"]); err != nil {
 		return nil, err
 	}
-	return packageBump{}, nil
+	return releaseEntry{}, nil
 }
 
-type packageBump struct{}
+type releaseEntry struct{}
 
 // Apply lists the release's chart version first in release.yaml for each chart,
 // adding a chart's key when it has none. A version already listed is left as it
 // is, so release.yaml lists each version once.
-func (packageBump) Apply(ctx context.Context, dst WritableTree, in StrategyInput) (Result, error) {
-	charts, err := chartList("chartsPackageBump", in.With["charts"])
+func (releaseEntry) Apply(ctx context.Context, dst WritableTree, in StrategyInput) (Result, error) {
+	charts, err := chartList("chartsReleaseEntry", in.With["charts"])
 	if err != nil {
 		return Result{}, err
 	}

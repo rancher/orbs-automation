@@ -178,21 +178,21 @@ func TestARouteKnowsTheEditsThatFollowItsHoldingsOnce(t *testing.T) {
 }
 
 func TestNewEngineConfiguresTheStrategyOfEachEdit(t *testing.T) {
-	_, _, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  action: {name: chartsPackageBump, with: {charts: [rancher-backup, rancher-backup-crd], chartBase: \"110.0.5\"}}\n"))
+	_, _, err := buildEngine(t, d("Edit", "bump", "{holding: cons-chart}", "  action: {name: chartsReleaseEntry, with: {charts: [rancher-backup, rancher-backup-crd], chartBase: \"110.0.5\"}}\n"))
 
-	require.NoError(t, err, "chartsPackageBump is configured with its values")
+	require.NoError(t, err, "chartsReleaseEntry is configured with its values")
 }
 
 func TestNewEngineReportsEachMistakeOfAnEditNamingIt(t *testing.T) {
 	e, g, err := buildEngine(t,
 		d("Edit", "unknown", "{holding: cons-image}", "  action: {name: nope}\n"),
-		d("Edit", "no-charts", "{holding: cons-chart}", "  action: {name: chartsPackageBump, with: {chartBase: \"110.0.5\"}}\n"),
-		d("Edit", "stray", "{holding: other-image}", "  action: {name: chartsPackageBump, with: {charts: x, chartBase: y, colour: red}}\n"),
+		d("Edit", "no-charts", "{holding: cons-chart}", "  action: {name: chartsReleaseEntry, with: {chartBase: \"110.0.5\"}}\n"),
+		d("Edit", "stray", "{holding: other-image}", "  action: {name: chartsReleaseEntry, with: {charts: x, chartBase: y, colour: red}}\n"),
 	)
 
 	require.Error(t, err)
 	text := err.Error()
-	assert.Contains(t, text, `Edit "unknown": strategy "nope" is not known: use one of chartsPackageBump`)
+	assert.Contains(t, text, `Edit "unknown": strategy "nope" is not known: use one of chartsReleaseEntry`)
 	assert.Contains(t, text, `Edit "no-charts"`)
 	assert.Contains(t, text, "charts")
 	assert.Contains(t, text, `Edit "stray"`)
@@ -592,7 +592,7 @@ func TestTheRegistryFindsStrategiesByName(t *testing.T) {
 	_, err = r.Get("c")
 	assert.ErrorContains(t, err, `strategy "c" is not known: use one of a, b`)
 	assert.Panics(t, func() { r.Register(namedStrategy{"a"}) })
-	assert.Equal(t, []string{"chartsPackageBump", "chartsRemovePreviousRC", "chartsTrackingEntry", "goBump", "setValue"}, Builtin().Names())
+	assert.Equal(t, []string{"chartsReleaseEntry", "chartsRemovePreviousRC", "chartsTrackingEntry", "goBump", "setValue"}, Builtin().Names())
 }
 
 func TestTargetsOnALineOfTheConsumerAreItsBranchesForEachStage(t *testing.T) {

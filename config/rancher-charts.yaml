@@ -85,7 +85,7 @@ spec:
         with: {charts: ["{subject}", "{subject}-crd"], base: "{oldBase}", upstream: "{oldUpstream}"}
         commitTitle: "chore(charts): Remove previous RC {subject} {oldBase}+up{oldUpstream}"
   action:
-    name: chartsPackageBump
+    name: chartsReleaseEntry
     with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
     commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"
   postEdit:

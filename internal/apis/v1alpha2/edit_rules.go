@@ -55,7 +55,7 @@ func checkStrategy(r *config.Report, path string, s StrategyRef) {
 	case s.Name == "":
 		r.Errorf(path+".name", "required: the strategy to run")
 	case !strategyName.MatchString(s.Name):
-		r.Errorf(path+".name", "%q is not a name: write it like chartsPackageBump", s.Name)
+		r.Errorf(path+".name", "%q is not a name: write it like chartsReleaseEntry", s.Name)
 	}
 	if s.CommitTitle != "" {
 		checkTitle(r, path+".commitTitle", s.CommitTitle)

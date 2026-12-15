@@ -703,7 +703,7 @@ func TestAGoBumpEditNeedsAHoldingInTheGoModFormat(t *testing.T) {
 		assert.Empty(t, rep.Findings)
 	})
 	t.Run("another strategy has no such need", func(t *testing.T) {
-		rep := validateSet(t, append(base, yamlHolding, edit("yaml-holds", "chartsPackageBump"))...)
+		rep := validateSet(t, append(base, yamlHolding, edit("yaml-holds", "chartsReleaseEntry"))...)
 
 		assert.Empty(t, rep.Findings)
 	})
