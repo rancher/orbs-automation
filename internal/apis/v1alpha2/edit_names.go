@@ -62,6 +62,11 @@ func (s *set) editNames() {
 		}
 		for i, st := range e.Spec.PostEdit {
 			at := fmt.Sprintf("spec.postEdit[%d]", i)
+			if st.Strategy != nil {
+				usesMade(r, at+".strategy.with.", withTemplates(st.Strategy.With), made)
+				usesMade(r, at+".strategy.", map[string]string{"commitTitle": st.Strategy.CommitTitle}, made)
+				continue
+			}
 			usesMade(r, at+".run", runTemplates(st.Run), made)
 			usesMade(r, at+".", map[string]string{"commitTitle": st.CommitTitle}, made)
 		}

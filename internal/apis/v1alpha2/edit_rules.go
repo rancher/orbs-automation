@@ -119,11 +119,26 @@ func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
 			checkProgramStep(r, at, st)
 		}
 		checkStepCommit(r, at, st)
-		if st.JoinNext && !pre && i == len(steps)-1 {
+		switch {
+		case !st.JoinNext:
+		case !pre && i == len(steps)-1:
 			r.Errorf(at+".joinNext", "has no next commit to join: the last step of postEdit makes its own")
+		case pre && !commitsAfter(steps[i+1:]):
+			r.Errorf(at+".joinNext", "would join the action's commit, which holds the Holdings' write only: the last step of preEdit that changes files makes its own")
 		}
 		checkRange(r, at, lines.Range{Since: st.Since, Until: st.Until})
 	}
+}
+
+// commitsAfter says whether any of steps can make a commit: a load or a compute
+// changes no file, so it makes none.
+func commitsAfter(steps []Step) bool {
+	for _, st := range steps {
+		if st.Load == nil && st.Compute == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // checkStepCommit checks a step's commitTitle: a template, given only by a program
