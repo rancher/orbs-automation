@@ -101,8 +101,8 @@ func checkEnv(r *config.Report, env map[string]string) {
 	}
 }
 
-// checkSteps checks each step: a program, or a strategy in preEdit, and its range
-// of lines. pre is whether the steps are the preEdit ones.
+// checkSteps checks each step: its one kind, the kinds its phase allows, and its
+// range of lines. pre is whether the steps are the preEdit ones.
 func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
 	for i, st := range steps {
 		at := fmt.Sprintf("%s[%d]", path, i)

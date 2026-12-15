@@ -62,9 +62,11 @@ The edits that follow the holdings of a route run around the write, for the line
 2. the action: the write of every holding, then the strategy of each edit whose action names one, which adds to the write, all as one commit
 3. every edit's `postEdit` steps whose range holds the line
 
-A strategy is code the engine has, found by its name: building the engine configures each strategy with its edit's `with` values and reports a mistake there, as the config loads. A strategy that is declared and not built is registered so that the config is valid, and a run that needs it stops before anything is written, saying it is declared and not built.
+**The context.** Each edit has a context: the release's variables and `{subject}` (the edit's, else the producer's config name; the edits of one target that give one give the same). A `load` step puts what a Holding holds at the head of the branch in it under its `as`, and a `compute` step the result of its rule (`followUpstream`), which is also what the action writes to the step's `ownVersion` Holding. A step's `run` arguments, a strategy's `with` values and every `commitTitle` are rendered over the context of their edit when they run. `Route.Values` works out the same names for the plan, with the code a run uses, so the plan's pull request title and commit titles are the run's.
 
-The steps are run by a runner the caller supplies, so the engine starts no process. After each unit (a step, the action) a checkpoint is called, so the caller can commit what it left behind.
+**Strategies.** A strategy is code the engine has, found by its name, run as the action's or as a step. Building the engine configures each strategy with its `with` values and reports a mistake there, as the config loads. A strategy that is declared and not built is registered so that the config is valid, and a run that needs it stops before anything is written, saying it is declared and not built. Built: `goBump` (the action's tidy), `setValue` (one value in a file, in a Holding's formats), `chartsRemovePreviousRC` and `chartsReleaseEntry`.
+
+**Units and commits.** The steps are run by a runner the caller supplies, so the engine starts no process. After each unit (a step, the action) a checkpoint is called with the unit, its title (the `commitTitle` its part gives, rendered) and whether it joins the next, so the caller commits what it left behind, or leaves it for the next commit when it joins.
 
 ## Not here
 

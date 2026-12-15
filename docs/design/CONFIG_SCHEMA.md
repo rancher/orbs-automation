@@ -1,6 +1,6 @@
 # Config Schema
 
-**Status:** field reference, built in `internal/apis/v1alpha2`. Each kind of [CONFIG_UNITS](CONFIG_UNITS.md) with its fields, types, defaults and rules. Items marked **(provisional)** take the lean of a choice in CONFIG_UNITS and are revisited when the charts bump is built. The shapes are written in [`fixture/`](fixture/README.md).
+**Status:** field reference, built in `internal/apis/v1alpha2`. Each kind of [CONFIG_UNITS](CONFIG_UNITS.md) with its fields, types, defaults and rules. Items marked **(provisional)** take the lean of a choice in CONFIG_UNITS and are revisited when a case needs more. The shapes are written in [`fixture/`](fixture/README.md).
 
 ## Every document
 

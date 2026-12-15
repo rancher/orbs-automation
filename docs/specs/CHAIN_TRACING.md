@@ -70,7 +70,7 @@ Up to v2.15 charts has a pair of branches for each line, `dev-v2.X` and `release
 
 ### Charts releases
 
-A chart has no tag. Its releases are the versions listed in the index charts publishes on a branch: each entry has a `version` (`CHART+upUPSTREAM`), an `appVersion` (the project's own version, which is what a chart's PR was made from) and an annotation that states the Rancher range it serves. The `chartVersion` scheme reads a chart's releases from the index of the stage's branch, orders them by the chart's version, and tells stable from prerelease by the part after `+up`. The major of the chart version is the lowest Rancher version the chart supports, and it is the only part charts gives a rule: the minor and patch are the owning team's choice. For the lines `gero` models a major serves one line, so a series names a line.
+A chart has no tag. Its releases are the versions listed in the index charts publishes on a branch: each entry has a `version` (`CHART+upUPSTREAM`), an `appVersion` (the project's own version, which is what a chart's PR was made from) and an annotation that states the Rancher range it serves. The `chartVersion` scheme reads a chart's releases from the index of the stage's branch, orders them by the chart's version, and tells stable from prerelease by the part after `+up`. The major of the chart version is the lowest Rancher version the chart supports, and it is the only part charts gives a rule: the minor and patch are the owning team's choice. A major is a floor: one release serves every line whose series' major it is the highest at or below, and a release ships to the line its major names ([O14 addendum](../design/CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)).
 
 ## The charts bump
 
