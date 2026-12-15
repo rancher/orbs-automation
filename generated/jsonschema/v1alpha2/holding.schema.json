@@ -137,7 +137,7 @@
             "series",
             "ownVersion"
           ],
-          "description": "release, commit, branch or series"
+          "description": "release, commit, branch, series or ownVersion"
         },
         "form": {
           "type": "string",
