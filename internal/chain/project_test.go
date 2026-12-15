@@ -517,3 +517,64 @@ func TestTheLineOfTheLinesDocumentAnIdNames(t *testing.T) {
 	_, ok = g.Line("")
 	assert.False(t, ok)
 }
+
+// chartsBlocks is charts as two blocks: one pair of branches shared by every line
+// from v2.16, and a pair for each line up to v2.15.
+const chartsBlocks = `  repo: {name: rancher/charts}
+  branches:
+    - id: charts-v2
+      layout: stageBranches
+      stages: [dev, stable]
+      branch: {dev: staging, stable: production}
+      lines: [v2.17, v2.16]
+    - id: charts-v1
+      layout: perLine
+      stages: [dev, stable]
+      lines:
+        - {line: v2.15, branch: {dev: dev-v2.15, stable: release-v2.15}}
+`
+
+func TestAProjectOfBranchBlocks(t *testing.T) {
+	g := chaintest.Load(t, chaintest.Lines("v2.17", "v2.16", "v2.15"), project("charts", chartsBlocks))
+	p := g.Project("charts")
+	require.NotNil(t, p)
+
+	t.Run("the lines of every block, as written", func(t *testing.T) {
+		assert.Equal(t, []string{"v2.17", "v2.16", "v2.15"}, p.Lines())
+	})
+	t.Run("a line of the shared block is on the stage's shared branch", func(t *testing.T) {
+		got, ok := p.BranchOfLine("v2.16", "dev")
+		assert.True(t, ok)
+		assert.Equal(t, "staging", got)
+
+		got, ok = p.BranchOfLine("v2.17", "stable")
+		assert.True(t, ok)
+		assert.Equal(t, "production", got)
+	})
+	t.Run("a line of the other block is on its own", func(t *testing.T) {
+		got, ok := p.BranchOfLine("v2.15", "dev")
+		assert.True(t, ok)
+		assert.Equal(t, "dev-v2.15", got)
+	})
+	t.Run("a shared branch is a release branch once", func(t *testing.T) {
+		assert.Equal(t, []string{"staging", "production", "dev-v2.15", "release-v2.15"}, p.ReleaseBranches())
+	})
+	t.Run("a shared branch is of the first line listed for it", func(t *testing.T) {
+		line, stage, ok := p.LineAndStageOfBranch("staging")
+		assert.True(t, ok)
+		assert.Equal(t, "v2.17", line)
+		assert.Equal(t, "dev", stage)
+	})
+	t.Run("the layouts and stages of the blocks", func(t *testing.T) {
+		assert.Equal(t, "stageBranches, perLine", p.Layout())
+		assert.Equal(t, []string{"dev", "stable"}, p.Stages())
+	})
+	t.Run("the line branches show the shared branches of each line", func(t *testing.T) {
+		shared := map[string]string{"dev": "staging", "stable": "production"}
+		assert.Equal(t, []chain.LineBranch{
+			{Line: "v2.17", Stages: shared},
+			{Line: "v2.16", Stages: shared},
+			{Line: "v2.15", Stages: map[string]string{"dev": "dev-v2.15", "stable": "release-v2.15"}},
+		}, p.LineBranches())
+	})
+}

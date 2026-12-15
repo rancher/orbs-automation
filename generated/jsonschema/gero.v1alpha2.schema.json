@@ -150,39 +150,20 @@
       "type": "object",
       "description": "At is one place to look."
     },
-    "BranchLine": {
+    "BranchBlock": {
       "properties": {
-        "line": {
-          "type": "string"
+        "id": {
+          "type": "string",
+          "description": "names the block in output"
         },
-        "branch": {
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
-            }
-          ],
-          "description": "Branch is nil when the field is omitted, which means the default branch for\na line in development."
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "description": "BranchLine is the branch of one Rancher line."
-    },
-    "Branches": {
-      "properties": {
         "layout": {
           "type": "string",
           "enum": [
             "single",
-            "perLine"
+            "perLine",
+            "stageBranches"
           ],
-          "description": "single or perLine"
+          "description": "single, perLine or stageBranches"
         },
         "stages": {
           "items": {
@@ -191,16 +172,70 @@
           "type": "array",
           "description": "for a layout whose stages are branches"
         },
+        "branch": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object",
+          "description": "Branch is the branch of each stage, shared by every line of the block, for\nthe stageBranches layout."
+        },
         "lines": {
           "items": {
-            "$ref": "#/$defs/BranchLine"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "properties": {
+                  "line": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object"
+              }
+            ]
           },
-          "type": "array"
+          "type": "array",
+          "description": "Lines are the lines of the block: for stageBranches, line ids only."
         }
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "Branches is the repo's branch layout."
+      "description": "BranchBlock is how the releases of some lines are laid out over branches."
+    },
+    "ComputeStep": {
+      "properties": {
+        "holding": {
+          "type": "string",
+          "description": "the ownVersion holding the value is for"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string",
+          "description": "the name the value has in the context"
+        }
+      },
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object",
+      "description": "ComputeStep works out the value the action writes to an ownVersion holding, with a named rule over values of the context."
     },
     "Dates": {
       "properties": {
@@ -272,10 +307,14 @@
         "name",
         "spec"
       ],
-      "description": "Edit is the extra steps when shipping, beyond writing a holding's form."
+      "description": "Edit is one change on one target: what shipping does beyond writing the forms of its holdings, and in what order."
     },
     "EditSpec": {
       "properties": {
+        "subject": {
+          "type": "string",
+          "description": "Subject is what the change is called in the consumer, such as rancher-backup;\n{subject} is the producer's config name when it is not given."
+        },
         "preEdit": {
           "items": {
             "$ref": "#/$defs/Step"
@@ -288,14 +327,9 @@
           },
           "type": "array"
         },
-        "strategy": {
-          "type": "string"
-        },
-        "with": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
+        "action": {
+          "$ref": "#/$defs/StrategyRef",
+          "description": "Action is the Edit's action, the write of its Holdings as one commit: the\nstrategy that adds to the write, its values and the commit's title, each\noptional; nil when the Edit gives none, and the Holdings still write themselves."
         },
         "env": {
           "additionalProperties": {
@@ -393,9 +427,10 @@
             "release",
             "commit",
             "branch",
-            "series"
+            "series",
+            "ownVersion"
           ],
-          "description": "release, commit, branch or series"
+          "description": "release, commit, branch, series or ownVersion"
         },
         "form": {
           "type": "string",
@@ -464,6 +499,20 @@
       "additionalProperties": false,
       "type": "object",
       "description": "Line is one Rancher line."
+    },
+    "LoadStep": {
+      "properties": {
+        "holding": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string",
+          "description": "the name the value has in the context"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "LoadStep names what a holding holds on the branch now."
     },
     "Project": {
       "properties": {
@@ -537,7 +586,17 @@
           "$ref": "#/$defs/PullRequests"
         },
         "branches": {
-          "$ref": "#/$defs/Branches"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/BranchBlock"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/BranchBlock"
+              },
+              "type": "array"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -716,6 +775,18 @@
             }
           ]
         },
+        "strategy": {
+          "$ref": "#/$defs/StrategyRef",
+          "description": "Strategy is a rule in code run at this point, in a preEdit step only."
+        },
+        "load": {
+          "$ref": "#/$defs/LoadStep",
+          "description": "Load puts what a holding holds now into the Edit's context, in preEdit only."
+        },
+        "compute": {
+          "$ref": "#/$defs/ComputeStep",
+          "description": "Compute works out the value of an ownVersion holding, in preEdit only."
+        },
         "since": {
           "type": "string"
         },
@@ -730,11 +801,50 @@
             "central"
           ],
           "description": "where the program comes from"
+        },
+        "commitTitle": {
+          "type": "string",
+          "description": "CommitTitle is the title of the commit after a run step, a template over the\nEdit's context, in place of the one gero makes."
+        },
+        "joinNext": {
+          "type": "boolean",
+          "description": "JoinNext makes no commit after the step: what it changed goes into the next\ncommit made."
         }
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "Step is a command run around an edit, optionally only for a range of lines."
+      "description": "Step is one thing done around an edit, optionally only for a range of lines: a program, or in preEdit a strategy, a load or a compute."
+    },
+    "StrategyRef": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "declared by the strategy"
+        },
+        "commitTitle": {
+          "type": "string",
+          "description": "CommitTitle is the title of the strategy's commit, a template over the\nEdit's context, in place of the one gero makes."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "StrategyRef names a strategy and gives it its own values."
     },
     "Stream": {
       "properties": {

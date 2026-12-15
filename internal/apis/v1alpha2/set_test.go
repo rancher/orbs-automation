@@ -273,6 +273,7 @@ func TestAHoldingRefsWhatItsKindHolds(t *testing.T) {
 	commit := "  at: {file: f.yaml, key: .a}\n  holds: {kind: commit}\n"
 	branch := "  at: {file: f.yaml, key: .a}\n  holds: {kind: branch}\n"
 	series := "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"v{major}\"}\n"
+	own := "  at: {file: f.yaml, key: .version}\n  holds: {kind: ownVersion}\n"
 	tests := []struct {
 		name, holding, path, want string
 	}{
@@ -287,6 +288,8 @@ func TestAHoldingRefsWhatItsKindHolds(t *testing.T) {
 		{"a commit with an artifact", doc("Holding", "h", "{project: p, from: q, artifact: a}", commit), "refs.artifact", "commit"},
 		{"a branch with no from", doc("Holding", "h", "{project: p}", branch), "refs.from", "required"},
 		{"a branch with an artifact", doc("Holding", "h", "{project: p, from: q, artifact: a}", branch), "refs.artifact", "branch"},
+		{"an own version with no artifact", doc("Holding", "h", "{project: p}", own), "refs.artifact", "required"},
+		{"an own version with a from", doc("Holding", "h", "{project: p, artifact: a, from: q}", own), "refs.from", "ownVersion"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -331,6 +334,7 @@ func TestAHoldingOfTheRightRefsIsFine(t *testing.T) {
 		doc("Artifact", "a", "{stream: s}", artifactSpec),
 		doc("Holding", "hr", "{project: p, artifact: a}", holdingSpec),
 		doc("Holding", "hc", "{project: p, from: q}", "  at: {file: f.yaml, key: .a}\n  holds: {kind: commit}\n"),
+		doc("Holding", "ho", "{project: p, artifact: a}", "  at: {file: f.yaml, key: .version}\n  holds: {kind: ownVersion}\n"),
 	)
 
 	assert.Empty(t, rep.Findings)
@@ -675,7 +679,7 @@ func TestAGoBumpEditNeedsAHoldingInTheGoModFormat(t *testing.T) {
 	goHolding := doc("Holding", "go-holds", "{project: q, artifact: a}", "  at: {file: go.mod, key: github.com/acme/a, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n")
 	mixedHolding := doc("Holding", "mixed-holds", "{project: q, artifact: a}", "  at:\n    - {file: other.yaml, key: .a}\n    - {file: go.mod, key: github.com/acme/a, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n")
 	edit := func(holdings, strategy string) string {
-		return doc("Edit", "e", "{holding: "+holdings+"}", "  strategy: "+strategy+"\n")
+		return doc("Edit", "e", "{holding: "+holdings+"}", "  action: {name: "+strategy+"}\n")
 	}
 
 	t.Run("over a holding in the yaml format", func(t *testing.T) {
@@ -699,7 +703,7 @@ func TestAGoBumpEditNeedsAHoldingInTheGoModFormat(t *testing.T) {
 		assert.Empty(t, rep.Findings)
 	})
 	t.Run("another strategy has no such need", func(t *testing.T) {
-		rep := validateSet(t, append(base, yamlHolding, edit("yaml-holds", "chartsPackageBump"))...)
+		rep := validateSet(t, append(base, yamlHolding, edit("yaml-holds", "chartsReleaseEntry"))...)
 
 		assert.Empty(t, rep.Findings)
 	})

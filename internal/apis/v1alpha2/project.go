@@ -1,5 +1,7 @@
 package v1alpha2
 
+import "slices"
+
 // Project is a repo as a place: who owns it, how its pull requests look, and
 // which branch each Rancher line is on.
 type Project struct {
@@ -42,11 +44,78 @@ type PullRequests struct {
 	PushTo       string   `yaml:"pushTo"`
 }
 
-// Branches is the repo's branch layout.
-type Branches struct {
-	Layout string       `yaml:"layout"` // single or perLine
-	Stages []string     `yaml:"stages"` // for a layout whose stages are branches
-	Lines  []BranchLine `yaml:"lines"`
+// Branches is the repo's branch layout: one block, or a list of blocks each
+// covering its own lines, for a repo that works one way for some lines and
+// another way for others.
+type Branches []BranchBlock
+
+// BranchBlock is how the releases of some lines are laid out over branches.
+type BranchBlock struct {
+	ID     string   `yaml:"id"`     // names the block in output
+	Layout string   `yaml:"layout"` // single, perLine or stageBranches
+	Stages []string `yaml:"stages"` // for a layout whose stages are branches
+	// Branch is the branch of each stage, shared by every line of the block, for
+	// the stageBranches layout.
+	Branch map[string]string `yaml:"branch"`
+	// Lines are the lines of the block: for stageBranches, line ids only.
+	Lines []BranchLine `yaml:"lines"`
+}
+
+// Lines is every line the blocks list, in the order written. A line of a
+// stageBranches block has the block's branch for each stage.
+func (b Branches) Lines() []BranchLine {
+	var out []BranchLine
+	for _, block := range b {
+		for _, bl := range block.Lines {
+			if block.Layout == LayoutStageBranches {
+				bl.Branch = &Branch{Stages: block.Branch}
+			}
+			out = append(out, bl)
+		}
+	}
+	return out
+}
+
+// Single reports whether every release is on the default branch: no block, or
+// one block with the single layout.
+func (b Branches) Single() bool {
+	return len(b) == 0 || (len(b) == 1 && b[0].Layout == LayoutSingle)
+}
+
+// BlockOf returns the block that lists the line, or nil.
+func (b Branches) BlockOf(line string) *BranchBlock {
+	for i := range b {
+		for _, bl := range b[i].Lines {
+			if bl.Line == line {
+				return &b[i]
+			}
+		}
+	}
+	return nil
+}
+
+// Layouts is the distinct layouts of the blocks, in order.
+func (b Branches) Layouts() []string {
+	var out []string
+	for _, block := range b {
+		if !slices.Contains(out, block.Layout) {
+			out = append(out, block.Layout)
+		}
+	}
+	return out
+}
+
+// Stages is the distinct stages of the blocks, in order.
+func (b Branches) Stages() []string {
+	var out []string
+	for _, block := range b {
+		for _, st := range block.Stages {
+			if !slices.Contains(out, st) {
+				out = append(out, st)
+			}
+		}
+	}
+	return out
 }
 
 // BranchLine is the branch of one Rancher line.

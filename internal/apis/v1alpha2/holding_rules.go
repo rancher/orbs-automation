@@ -16,6 +16,9 @@ const (
 	HoldsCommit  = "commit"
 	HoldsBranch  = "branch"
 	HoldsSeries  = "series"
+	// HoldsOwnVersion is a version of the holder's own, kept beside the releases of
+	// the artifact it refs, and written only by the compute step that names it.
+	HoldsOwnVersion = "ownVersion"
 
 	FormatYAML       = "yaml"
 	FormatDockerfile = "dockerfile"
@@ -47,7 +50,7 @@ func (h *Holding) SetDefaults() {
 			h.Spec.At[i].Format = FormatYAML
 		}
 	}
-	if h.Spec.Holds.Accept == "" {
+	if h.Spec.Holds.Accept == "" && h.Spec.Holds.Kind != HoldsOwnVersion {
 		h.Spec.Holds.Accept = AcceptStable
 	}
 	if h.Spec.Holds.Kind == HoldsRelease && h.Spec.Holds.Form == "" {
@@ -69,11 +72,14 @@ func (h *Holding) Validate(_ config.Context, r *config.Report) {
 	}
 	h.validateOverlap(r)
 
-	kindOK := oneOf(r, "spec.holds.kind", holds.Kind, HoldsRelease, HoldsCommit, HoldsBranch, HoldsSeries)
+	kindOK := oneOf(r, "spec.holds.kind", holds.Kind, HoldsRelease, HoldsCommit, HoldsBranch, HoldsSeries, HoldsOwnVersion)
 	if kindOK {
 		h.validateForm(r)
-		if holds.Kind == HoldsRelease && len(holds.Stages) > 0 {
-			r.Errorf("spec.holds.stages", "are for a commit or a branch: a release is found on one stage, named by holds.stage")
+		if (holds.Kind == HoldsRelease || holds.Kind == HoldsOwnVersion) && len(holds.Stages) > 0 {
+			r.Errorf("spec.holds.stages", "are for a commit or a branch: a %s is found on one stage, named by holds.stage", holds.Kind)
+		}
+		if holds.Kind == HoldsOwnVersion && holds.Accept != "" {
+			r.Errorf("spec.holds.accept", "is not for an ownVersion: it is no release, so it takes none")
 		}
 		if holds.Kind == HoldsSeries {
 			if holds.Stage != "" {
@@ -89,7 +95,9 @@ func (h *Holding) Validate(_ config.Context, r *config.Report) {
 			r.Errorf(fmt.Sprintf("spec.holds.stages[%d]", i), "is empty")
 		}
 	}
-	oneOf(r, "spec.holds.accept", holds.Accept, AcceptStable, AcceptAll)
+	if holds.Kind != HoldsOwnVersion {
+		oneOf(r, "spec.holds.accept", holds.Accept, AcceptStable, AcceptAll)
+	}
 	checkRange(r, "spec.holds.lines", holds.Lines)
 }
 
@@ -172,6 +180,11 @@ func (h *Holding) validateForm(r *config.Report) {
 			r.Errorf("spec.holds.form", "is required: say how the series is written")
 			return
 		}
+	case HoldsOwnVersion:
+		if holds.Form != "" {
+			r.Errorf("spec.holds.form", "is not for an ownVersion: it is written with what its compute step works out")
+		}
+		return
 	default:
 		if holds.Form != "" {
 			r.Errorf("spec.holds.form", "is only for a release or a series: a %s is held as the text it is", holds.Kind)

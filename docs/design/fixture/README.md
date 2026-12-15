@@ -9,7 +9,7 @@
 | `scc-operator.yaml` | Project, Stream, Artifact |
 | `backup-restore-operator.yaml` | Project, Stream, 3 Artifacts, 4 Holdings (kuberlr, wrangler 3.7 and 3.3, lasso) |
 | `rancher-assets.yaml` | Project, Stream, Artifact, Holding |
-| `rancher-charts.yaml` | Project, one chart Stream, 2 Holdings, Edit |
+| `rancher-charts.yaml` | Project, one chart Stream, 3 Holdings (the two chart URLs and the base version), Edit |
 | `rancher.yaml` | Project, Stream, Artifact, 9 Holdings (build.yaml, charts branch, wrangler for each minor, lasso), Edit |
 | `wrangler.yaml` | Project (managed by another team), a Stream and `gomod` Artifact for each tracked minor (v3.8, v3.7, v3.6, v3.3) |
 | `lasso.yaml` | Project (managed by another team), one Stream and `gomod` Artifact for v0.2 |

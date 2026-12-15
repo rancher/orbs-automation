@@ -186,7 +186,7 @@ func TestEnvOfAnEditWithNoEnvIsEmpty(t *testing.T) {
 
 func TestRunGivesEveryStepAndStrategyTheEnvOfTheTarget(t *testing.T) {
 	route, target := envRoute(t, chaintest.Doc("Edit", "regen", "{holding: bro-holds-wr}",
-		"  env:\n"+toolchainEnv+"  strategy: goBump\n  preEdit:\n    - {run: [go, vet]}\n  postEdit:\n    - {run: [go, generate]}\n"))
+		"  env:\n"+toolchainEnv+"  action: {name: goBump}\n  preEdit:\n    - {run: [go, vet]}\n  postEdit:\n    - {run: [go, generate]}\n"))
 	tree := &goTree{files: map[string]string{
 		"go.mod": "module m\n\ngo 1.26\n\ntoolchain go1.26.10\n\nrequire github.com/acme/wr v1.7.1\n",
 	}}

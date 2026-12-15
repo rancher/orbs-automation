@@ -27,11 +27,11 @@ var (
 		{def: "ArtifactSpec", key: "kind", enum: []string{v1alpha2.ArtifactImage, v1alpha2.ArtifactFile, v1alpha2.ArtifactGoMod}},
 		{def: "ArtifactSpec", key: "registries", enum: []string{v1alpha2.RegistryDockerHub, v1alpha2.RegistryPrimeStaging, v1alpha2.RegistryPrimeProduction}},
 		{def: "At", key: "format", enum: []string{v1alpha2.FormatYAML, v1alpha2.FormatDockerfile, v1alpha2.FormatGoMod, v1alpha2.FormatRegex}},
-		{def: "Holds", key: "kind", enum: []string{v1alpha2.HoldsRelease, v1alpha2.HoldsCommit, v1alpha2.HoldsBranch, v1alpha2.HoldsSeries}},
+		{def: "Holds", key: "kind", enum: []string{v1alpha2.HoldsRelease, v1alpha2.HoldsCommit, v1alpha2.HoldsBranch, v1alpha2.HoldsSeries, v1alpha2.HoldsOwnVersion}},
 		{def: "Holds", key: "accept", enum: []string{v1alpha2.AcceptStable, v1alpha2.AcceptAll}},
 		{def: "Step", key: "from", enum: []string{v1alpha2.FromConsumer, v1alpha2.FromProducer, v1alpha2.FromCentral}},
 		{def: "PullRequests", key: "pushTo", enum: pushTo},
-		{def: "Branches", key: "layout", enum: []string{v1alpha2.LayoutSingle, v1alpha2.LayoutPerLine}},
+		{def: "BranchBlock", key: "layout", enum: []string{v1alpha2.LayoutSingle, v1alpha2.LayoutPerLine, v1alpha2.LayoutStageBranches}},
 		{def: "StreamSpec", key: "scheme", enum: []string{v1alpha2.SchemeSemver, v1alpha2.SchemeCalverLineStage, v1alpha2.SchemeChartVersion}},
 		{def: "Line", key: "phase", enum: []string{lines.PhaseDevelopment, lines.PhaseGA, lines.PhaseEOM, lines.PhaseEOL}},
 	}

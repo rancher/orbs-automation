@@ -47,7 +47,7 @@ func goBumpRoute(t *testing.T) (Route, Target) {
 	t.Helper()
 	e, g, err := buildEngine(t,
 		d("Holding", "cons-mod", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: pkg/apis/go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
-		d("Edit", "tidy", "{holding: cons-mod}", "  strategy: goBump\n"),
+		d("Edit", "tidy", "{holding: cons-mod}", "  action: {name: goBump}\n"),
 	)
 	require.NoError(t, err)
 	var mod *chain.Holding
@@ -74,8 +74,8 @@ func TestGoBumpTidiesEachModuleTheHoldingChanged(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"go mod tidy@/work", "go mod tidy@/work/pkg/apis"}, run.ran, "in each module, the root first")
-	assert.Equal(t, []string{"unit edit", "run go mod tidy@/work", "run go mod tidy@/work/pkg/apis", "unit strategy"}, order,
-		"the holdings are written and committed, then tidy runs, then its own commit")
+	assert.Equal(t, []string{"run go mod tidy@/work", "run go mod tidy@/work/pkg/apis", "unit edit"}, order,
+		"the holdings are written, tidy runs, then the action's one commit")
 	assert.Contains(t, tree["go.mod"], "github.com/acme/lib v1.2.0")
 	assert.True(t, res.Changed)
 }
@@ -90,8 +90,11 @@ func TestGoBumpReportsOnlyTheModulesTidyChanged(t *testing.T) {
 	}}
 	var strategy []Change
 	_, err := route.Run(bg, tree, run, target, "v1.2.0", "abc", "/work", func(_ context.Context, u Unit) error {
-		if u.Kind == UnitStrategy {
-			strategy = u.Changes
+		require.Equal(t, UnitEdit, u.Kind, "the action is the only unit")
+		for _, c := range u.Changes {
+			if strings.Contains(c.Description, "go mod tidy") {
+				strategy = append(strategy, c)
+			}
 		}
 		return nil
 	})
@@ -106,19 +109,20 @@ func TestGoBumpReportsOnlyTheModulesTidyChanged(t *testing.T) {
 func TestGoBumpWhenTidyChangesNothingReportsNothing(t *testing.T) {
 	route, target := goBumpRoute(t)
 	tree := files{"go.mod": rootMod, "pkg/apis/go.mod": apisMod}
-	var strategy []Change
-	called := false
+	var kinds []UnitKind
+	var write []Change
 
 	_, err := route.Run(bg, tree, &tidyRunner{}, target, "v1.2.0", "abc", "/work", func(_ context.Context, u Unit) error {
-		if u.Kind == UnitStrategy {
-			called, strategy = true, u.Changes
-		}
+		kinds, write = append(kinds, u.Kind), u.Changes
 		return nil
 	})
 
 	require.NoError(t, err)
-	assert.True(t, called, "the strategy still has its checkpoint")
-	assert.Empty(t, strategy)
+	assert.Equal(t, []UnitKind{UnitEdit}, kinds, "the action is one unit")
+	require.NotEmpty(t, write)
+	for _, c := range write {
+		assert.NotContains(t, c.Description, "go mod tidy", "the write alone")
+	}
 }
 
 func TestGoBumpDoesNotRunWhenTheHoldingChangedNothing(t *testing.T) {
@@ -135,7 +139,7 @@ func TestGoBumpDoesNotRunWhenTheHoldingChangedNothing(t *testing.T) {
 func TestGoBumpTidiesAModuleOnceWhateverTheNumberOfLocationsInIt(t *testing.T) {
 	e, g, err := buildEngine(t,
 		d("Holding", "cons-two", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: go.mod, key: github.com/acme/other, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
-		d("Edit", "tidy", "{holding: cons-two}", "  strategy: goBump\n"),
+		d("Edit", "tidy", "{holding: cons-two}", "  action: {name: goBump}\n"),
 	)
 	require.NoError(t, err)
 	route := e.RoutesFrom(g.Project("prod"))[0]
@@ -157,7 +161,7 @@ func TestGoBumpTidiesAModuleOnceWhateverTheNumberOfLocationsInIt(t *testing.T) {
 func TestGoBumpOnlyTidiesGoModFilesNotOtherFilesTheEditsHoldingsWrite(t *testing.T) {
 	e, g, err := buildEngine(t,
 		d("Holding", "cons-mixed", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: charts/values.yaml, key: .image.tag}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
-		d("Edit", "tidy", "{holding: cons-mixed}", "  strategy: goBump\n"),
+		d("Edit", "tidy", "{holding: cons-mixed}", "  action: {name: goBump}\n"),
 	)
 	require.NoError(t, err)
 	route := e.RoutesFrom(g.Project("prod"))[0]
@@ -191,7 +195,7 @@ func TestGoBumpAFailedTidyStopsTheRunNamingTheEditAndTheModule(t *testing.T) {
 }
 
 func TestGoBumpTakesNoValues(t *testing.T) {
-	_, err := goBump{}.Configure(map[string]string{"package": "x"})
+	_, err := goBump{}.Configure(map[string][]string{"package": {"x"}})
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "goBump")

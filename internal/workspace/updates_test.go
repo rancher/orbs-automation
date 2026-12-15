@@ -57,14 +57,14 @@ func TestBumpAndChainShareOneGraph(t *testing.T) {
 
 func TestBumpReportsWhatDependsOnAStrategy(t *testing.T) {
 	w := bumpWorkspace(t, map[string]string{
-		"edit.yaml": chaintest.Doc("Edit", "bad", "{holding: rancher-holds-scc}", "  strategy: nope\n"),
+		"edit.yaml": chaintest.Doc("Edit", "bad", "{holding: rancher-holds-scc}", "  action: {name: nope}\n"),
 	})
 
 	engine, err := w.Bump()
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `"nope"`)
-	assert.Contains(t, err.Error(), "chartsPackageBump", "it says what exists")
+	assert.Contains(t, err.Error(), "chartsReleaseEntry", "it says what exists")
 	assert.NotNil(t, engine, "the engine comes back with what was fine")
 }
 

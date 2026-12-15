@@ -25,6 +25,8 @@ type previewInput struct {
 	pins       []Companion         // the releases of pinned modules this bump takes with it, which the body says why
 	env        map[string]string   // what the steps run in, which the body says
 	userPrefix string              // the user's branchPrefix setting, which replaces the project's whole
+	values     map[string]string   // the names the edits' load and compute steps make, which the title may use
+	commit     string              // the title template the edits give the write's commit, or empty
 }
 
 // renderPreview fills the texts. The branch name is a prefix, then the key
@@ -57,13 +59,25 @@ func renderPreview(in previewInput) (proposal.Preview, error) {
 		defaultTitle, defaultCommit = texts.DefaultTitleWith(), texts.CommitMessageWith()
 	}
 	titleTemplate := proposal.FirstNonEmpty(prs.Title, defaultTitle)
-	title, err := templates.Render(titleTemplate, vars)
+	titleVars := maps.Clone(in.values) // the names the edits' steps make; a variable of every PR wins over one
+	if titleVars == nil {
+		titleVars = map[string]string{}
+	}
+	maps.Copy(titleVars, vars)
+	title, err := templates.Render(titleTemplate, titleVars)
 	if err != nil {
 		return proposal.Preview{}, fmt.Errorf("title %q: %w", titleTemplate, err)
 	}
 	commit, err := templates.Render(defaultCommit, vars)
 	if err != nil {
 		return proposal.Preview{}, fmt.Errorf("commit message: %w", err)
+	}
+	if in.commit != "" { // the title the edits give the write, with gero's body
+		title, err := templates.Render(in.commit, planVars(in))
+		if err != nil {
+			return proposal.Preview{}, fmt.Errorf("commit title %q: %w", in.commit, err)
+		}
+		commit = bump.WithTitle(commit, title)
 	}
 	body, err := templates.Render(texts.Body(), vars)
 	if err != nil {
@@ -84,13 +98,21 @@ func renderPreview(in previewInput) (proposal.Preview, error) {
 func stepPreviews(in previewInput) ([]proposal.StepPreview, error) {
 	var out []proposal.StepPreview
 	for _, ref := range in.steps {
-		message, err := stepMessage(in)(bump.Unit{Kind: bump.UnitStep, Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: ref.Step.Run})
+		ref = renderedStep(in, ref)
+		message, err := stepMessage(in)(ref.Unit(nil))
 		if err != nil {
-			return nil, fmt.Errorf("commit message for %s: %w", strings.Join(ref.Step.Run, " "), err)
+			return nil, fmt.Errorf("commit message for %s: %w", ref.Step, err)
+		}
+		if ref.Step.CommitTitle != "" {
+			title, err := templates.Render(ref.Step.CommitTitle, planVars(in))
+			if err != nil {
+				return nil, fmt.Errorf("commit title for %s: %w", ref.Step, err)
+			}
+			message = bump.WithTitle(message, title)
 		}
 		out = append(out, proposal.StepPreview{
-			Phase: string(ref.Phase), Edit: ref.Edit, Run: strings.Join(ref.Step.Run, " "),
-			BeforeEdit: ref.Phase == bump.PreEdit, CommitMessage: message,
+			Phase: string(ref.Phase), Edit: ref.Edit, Run: ref.Step.String(),
+			BeforeEdit: ref.Phase == bump.PreEdit, CommitMessage: message, JoinsNext: ref.Step.JoinNext,
 		})
 	}
 	return out, nil
@@ -119,6 +141,8 @@ func textVars(in previewInput) map[string]string {
 		"sourceRepo":       in.producer.Slug(),
 		"tag":              in.release.Tag,
 		"version":          in.producer.ReleaseVersion(in.release.Tag),
+		"releaseType":      releaseType(in.release),
+		"subject":          proposal.FirstNonEmpty(in.values["subject"], in.producer.Name()),
 		"branch":           strings.TrimPrefix(in.target.Branch, "release/"),
 		"targetBranch":     in.target.Branch,
 		"consumer":         in.consumer.Slug(),
@@ -128,6 +152,46 @@ func textVars(in previewInput) map[string]string {
 		"from":             joined(in.checks, func(c bump.HoldingCheck) string { return c.Current }),
 		"to":               joined(in.checks, func(c bump.HoldingCheck) string { return c.Want }),
 	}
+}
+
+// planVars are what a plan renders a step's command and its commit's title with:
+// the names the edits' steps make, and the texts' variables, which win.
+func planVars(in previewInput) map[string]string {
+	vars := maps.Clone(in.values)
+	if vars == nil {
+		vars = map[string]string{}
+	}
+	maps.Copy(vars, textVars(in))
+	return vars
+}
+
+// renderedStep is a step with its program's arguments rendered as a run renders
+// them: over the texts' variables and the names the edits' steps make. An argument
+// that cannot be rendered with what the plan knows is left as written.
+func renderedStep(in previewInput, ref bump.StepRef) bump.StepRef {
+	if ref.Step.IsStrategy() || len(ref.Step.Run) == 0 {
+		return ref
+	}
+	vars := planVars(in)
+	run := make([]string, len(ref.Step.Run))
+	for i, arg := range ref.Step.Run {
+		v, err := templates.Render(arg, vars)
+		if err != nil {
+			v = arg
+		}
+		run[i] = v
+	}
+	ref.Step.Run = run
+	return ref
+}
+
+// releaseType says whether a release is a prerelease or a stable one, as the
+// texts' releaseType has it.
+func releaseType(r Release) string {
+	if r.Stable {
+		return "stable"
+	}
+	return "prerelease"
 }
 
 // stepMessage returns the function that makes the commit message of a step that
@@ -198,7 +262,7 @@ func changes(in previewInput) string {
 		}
 	}
 	for _, ref := range in.steps {
-		lines = append(lines, "- Ran `"+strings.Join(ref.Step.Run, " ")+"`")
+		lines = append(lines, "- Ran `"+renderedStep(in, ref).Step.String()+"`")
 	}
 	if len(in.env) > 0 {
 		pairs := make([]string, 0, len(in.env))
@@ -211,7 +275,7 @@ func changes(in previewInput) string {
 		lines = append(lines, "- `"+c.Module+"` goes to "+c.Tag+", which "+c.RequiredBy+" requires")
 	}
 	for _, ref := range in.skipped {
-		lines = append(lines, "- Skipped `"+strings.Join(ref.Step.Run, " ")+"`: it runs from "+in.producer.Slug()+", "+managedByWords(in.producer)+", so this PR may be incomplete")
+		lines = append(lines, "- Skipped `"+renderedStep(in, ref).Step.String()+"`: it runs from "+in.producer.Slug()+", "+managedByWords(in.producer)+", so this PR may be incomplete")
 	}
 	return strings.Join(lines, "\n")
 }

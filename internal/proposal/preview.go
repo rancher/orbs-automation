@@ -27,4 +27,7 @@ type StepPreview struct {
 	// BeforeEdit says the step runs before the write, so its commit comes first.
 	BeforeEdit    bool   `json:"beforeEdit,omitempty"`
 	CommitMessage string `json:"commitMessage"`
+	// JoinsNext says the step makes no commit of its own: what it changes goes into
+	// the next commit.
+	JoinsNext bool `json:"joinsNext,omitempty"`
 }

@@ -13,8 +13,9 @@ import (
 const (
 	DefaultBranch = "main"
 
-	LayoutSingle  = "single"
-	LayoutPerLine = "perLine"
+	LayoutSingle        = "single"
+	LayoutPerLine       = "perLine"
+	LayoutStageBranches = "stageBranches"
 
 	PushToFork     = "fork"
 	PushToUpstream = "upstream"
@@ -42,8 +43,13 @@ func (p *Project) SetDefaults() {
 	if p.Spec.Repo.DefaultBranch == "" {
 		p.Spec.Repo.DefaultBranch = DefaultBranch
 	}
-	if p.Spec.Branches.Layout == "" {
-		p.Spec.Branches.Layout = LayoutSingle
+	if len(p.Spec.Branches) == 0 {
+		p.Spec.Branches = Branches{{}}
+	}
+	for i := range p.Spec.Branches {
+		if p.Spec.Branches[i].Layout == "" {
+			p.Spec.Branches[i].Layout = LayoutSingle
+		}
 	}
 }
 
@@ -70,17 +76,14 @@ func (p *Project) Validate(_ config.Context, r *config.Report) {
 	if pr.PushTo != "" {
 		oneOf(r, "spec.pullRequests.pushTo", pr.PushTo, PushToFork, PushToUpstream)
 	}
-	for path, text := range map[string]string{
-		"spec.pullRequests.title":        pr.Title,
-		"spec.pullRequests.branchPrefix": pr.BranchPrefix,
-	} {
-		vars := prVars
-		if path == "spec.pullRequests.branchPrefix" {
-			vars = prefixVars // the key is appended to the prefix, so it cannot be in it
-		}
-		if err := templates.Validate(text, vars); err != nil {
-			r.Errorf(path, "%v", err)
-		}
+	// The title may also use the names the project's Edits make, so here only its
+	// form is checked, and its names across documents (titleNames).
+	if _, err := templates.Placeholders(pr.Title); err != nil {
+		r.Errorf("spec.pullRequests.title", "%v", err)
+	}
+	// The key is appended to the prefix, so it cannot be in it.
+	if err := templates.Validate(pr.BranchPrefix, prefixVars); err != nil {
+		r.Errorf("spec.pullRequests.branchPrefix", "%v", err)
 	}
 
 	p.validateBranches(r)
@@ -106,30 +109,68 @@ func (p *Project) validateAliases(r *config.Report) {
 }
 
 func (p *Project) validateBranches(r *config.Report) {
-	b := p.Spec.Branches
-	if !oneOf(r, "spec.branches.layout", b.Layout, LayoutSingle, LayoutPerLine) {
-		return
+	seen := map[string]bool{}
+	ids := map[string]bool{}
+	var onDefault []string
+	for i, b := range p.Spec.Branches {
+		path := p.blockPath(i)
+		switch {
+		case b.ID == "":
+		case ids[b.ID]:
+			r.Errorf(path+".id", "%q is listed twice", b.ID)
+		}
+		ids[b.ID] = true
+		if b.Layout == LayoutSingle && len(p.Spec.Branches) > 1 {
+			r.Errorf(path+".layout", "single keeps every release on the default branch, so it is the only block")
+		}
+		onDefault = append(onDefault, p.validateBlock(r, path, b, seen)...)
+	}
+	if len(onDefault) > 1 {
+		at := "spec.branches"
+		if len(p.Spec.Branches) == 1 {
+			at += ".lines"
+		}
+		r.Errorf(at, "%s all use the default branch: give all but one a branch, or \"\" for a line that has none yet", strings.Join(onDefault, ", "))
+	}
+}
+
+// blockPath is where a block of branches is reported: spec.branches for the one
+// block, else with its index.
+func (p *Project) blockPath(i int) string {
+	if len(p.Spec.Branches) == 1 {
+		return "spec.branches"
+	}
+	return fmt.Sprintf("spec.branches[%d]", i)
+}
+
+// validateBlock checks one block of branches, with seen the lines listed by the
+// blocks before it. It returns the lines of the block on the default branch.
+func (p *Project) validateBlock(r *config.Report, path string, b BranchBlock, seen map[string]bool) (onDefault []string) {
+	if !oneOf(r, path+".layout", b.Layout, LayoutSingle, LayoutPerLine, LayoutStageBranches) {
+		return nil
 	}
 	if b.Layout == LayoutSingle && len(b.Lines) > 0 {
-		r.Errorf("spec.branches.lines", "are not given with the single layout, which keeps every release on the default branch")
+		r.Errorf(path+".lines", "are not given with the single layout, which keeps every release on the default branch")
+	}
+	shared := b.Layout == LayoutStageBranches
+	if !shared && b.Branch != nil {
+		r.Errorf(path+".branch", "is given only with the stageBranches layout, whose lines share it; a perLine block gives each line its branch")
 	}
 
 	declared := map[string]bool{}
 	for i, st := range b.Stages {
-		path := fmt.Sprintf("spec.branches.stages[%d]", i)
+		at := fmt.Sprintf("%s.stages[%d]", path, i)
 		switch {
 		case st == "":
-			r.Errorf(path, "is empty")
+			r.Errorf(at, "is empty")
 		case declared[st]:
-			r.Errorf(path, "%q is listed twice", st)
+			r.Errorf(at, "%q is listed twice", st)
 		}
 		declared[st] = true
 	}
 
-	seen := map[string]bool{}
-	var onDefault []string
 	for i, l := range b.Lines {
-		at := fmt.Sprintf("spec.branches.lines[%d]", i)
+		at := fmt.Sprintf("%s.lines[%d]", path, i)
 		switch {
 		case l.Line == "":
 			r.Errorf(at+".line", "is required")
@@ -140,6 +181,12 @@ func (p *Project) validateBranches(r *config.Report) {
 		}
 		seen[l.Line] = true
 
+		if shared {
+			if l.Branch != nil {
+				r.Errorf(at+".branch", "is not given: a line of the stageBranches layout shares the block's branch")
+			}
+			continue
+		}
 		if l.Branch == nil {
 			onDefault = append(onDefault, l.Line)
 			continue
@@ -157,8 +204,31 @@ func (p *Project) validateBranches(r *config.Report) {
 			}
 		}
 	}
-	if len(onDefault) > 1 {
-		r.Errorf("spec.branches.lines", "%s all use the default branch: give all but one a branch, or \"\" for a line that has none yet", strings.Join(onDefault, ", "))
+	if shared {
+		validateSharedBranch(r, path, b, declared)
+	}
+	return onDefault
+}
+
+// validateSharedBranch checks the branch a stageBranches block gives its lines:
+// one for each of the block's stages, and none for a stage it does not have.
+func validateSharedBranch(r *config.Report, path string, b BranchBlock, declared map[string]bool) {
+	if len(b.Stages) == 0 {
+		r.Errorf(path+".stages", "is required with the stageBranches layout: each stage is a branch")
+	}
+	if len(b.Branch) == 0 {
+		r.Errorf(path+".branch", "is required with the stageBranches layout: the branch of each stage, shared by its lines")
+		return
+	}
+	for _, st := range b.Stages {
+		if b.Branch[st] == "" {
+			r.Errorf(path+".branch", "has no branch for the stage %s", st)
+		}
+	}
+	for stage := range b.Branch {
+		if !declared[stage] {
+			r.Errorf(path+".branch."+stage, "%q is not a stage of the block (%s)", stage, quoteAll(b.Stages))
+		}
 	}
 }
 

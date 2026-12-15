@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/platform/dockerfileedit"
@@ -140,14 +141,34 @@ func ReadValue(ctx context.Context, src Tree, h *chain.Holding, line, branch str
 // variables.
 func FormOf(h *chain.Holding, rel Release) (string, error) {
 	form := h.Form()
-	value, err := templates.Render(form, map[string]string{
-		"image": rel.Image, "tag": rel.Tag, "prefix": rel.Prefix, "bareTag": rel.BareTag, "version": rel.Version, "url": rel.URL, "file": rel.File,
-		"sourceRepo": rel.SourceRepo, "commit": rel.Commit, "base": "", "upstream": "",
-	})
+	value, err := templates.Render(form, releaseVars(rel))
 	if err != nil {
 		return "", fmt.Errorf("Holding %q: form %q: %w", h.Name(), form, err)
 	}
 	return value, nil
+}
+
+// releaseVars are the variables of a release that a form, and an Edit's context,
+// have.
+func releaseVars(rel Release) map[string]string {
+	return map[string]string{
+		"image": rel.Image, "tag": rel.Tag, "prefix": rel.Prefix, "bareTag": rel.BareTag, "version": rel.Version, "url": rel.URL, "file": rel.File,
+		"sourceRepo": rel.SourceRepo, "commit": rel.Commit, "base": "", "upstream": "",
+	}
+}
+
+// LoadedValue is what a load step gives for the text a holding holds: the version
+// in it for a holding of a release, such as 11.0.5 in a chart's URL, and the text
+// as it is for an ownVersion.
+func LoadedValue(h *chain.Holding, text string) (string, error) {
+	if h.Kind() == chain.HoldsOwnVersion {
+		return text, nil
+	}
+	token := versionToken.FindString(text)
+	if token == "" {
+		return "", fmt.Errorf("Holding %q holds %q, which has no version in it", h.Name(), text)
+	}
+	return strings.TrimPrefix(token, "v"), nil
 }
 
 // SeriesFormOf renders how a series holding writes the series its stream has for the
@@ -265,6 +286,32 @@ func ApplyHolding(ctx context.Context, dst WritableTree, h *chain.Holding, line,
 	if err != nil {
 		return Result{}, err
 	}
+	return applyPlaces(ctx, dst, h, places, want)
+}
+
+// ApplyValue writes a value into each of the holding's locations in dst, as
+// ApplyHolding writes a release: for an ownVersion holding, whose value its
+// compute step works out.
+func ApplyValue(ctx context.Context, dst WritableTree, h *chain.Holding, line, branch, want string) (Result, error) {
+	places, err := PlacesOf(h, line, branch)
+	if err != nil {
+		return Result{}, err
+	}
+	if len(places) == 0 {
+		return Result{}, fmt.Errorf("Holding %q has no location for %s", h.Name(), line)
+	}
+	for _, place := range places {
+		if _, built := formats[place.Format]; !built {
+			return Result{}, fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
+		}
+	}
+	return applyPlaces(ctx, dst, h, places, want)
+}
+
+// applyPlaces sets want at each place, changing only those values, and says what
+// changed. Every place is read and set before any file is written.
+func applyPlaces(ctx context.Context, dst WritableTree, h *chain.Holding, places []Place, want string) (Result, error) {
+	var err error
 	pending := map[string][]byte{} // each file as it is once the places so far are set
 	var order []string             // the files that changed, in the order they first did
 	var res Result

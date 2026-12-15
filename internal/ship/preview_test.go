@@ -1,6 +1,7 @@
 package ship
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/rancher/orbs-automation/internal/bump"
@@ -165,6 +166,124 @@ func TestRenderPreviewUsesTheProjectsTitleLabelsAndPrefix(t *testing.T) {
 	assert.Equal(t, "Bump scc-operator (0.5.3) on release/v2.15", got.Title)
 	assert.Equal(t, "auto/scc-operator/scc-operator-v0.5.3-v2.15", got.Branch, "the key follows whatever the prefix says")
 	assert.Equal(t, []string{"status/auto-created", "team/orbs"}, got.Labels)
+}
+
+func TestRenderPreviewTheTitleMayUseTheValuesTheStepsMake(t *testing.T) {
+	in := previewFixture(t)
+	g := chaintest.Load(t,
+		chaintest.Doc("Project", "charts", "", "  repo: {name: rancher/charts}\n  pullRequests: {title: \"[{branch}] {chartBase}+up{version}\"}\n"),
+		chaintest.Doc("Project", "bro", "", "  repo: {name: rancher/backup-restore-operator}\n"),
+		chaintest.Doc("Stream", "bro", "{project: bro}", "  universal: true\n"),
+		chaintest.Doc("Artifact", "bro-chart", "{stream: bro}", "  kind: file\n  name: rancher-backup-{version}.tgz\n"),
+		chaintest.Doc("Holding", "charts-url", "{project: charts, artifact: bro-chart}", "  at: {file: pkg.yaml, key: url}\n  holds: {kind: release, form: \"{url}\"}\n"),
+		chaintest.Doc("Holding", "charts-base", "{project: charts, artifact: bro-chart}", "  at: {file: pkg.yaml, key: version}\n  holds: {kind: ownVersion}\n"),
+		chaintest.Doc("Edit", "bump", "{holding: [charts-url, charts-base]}", "  preEdit:\n"+
+			"    - {load: {holding: charts-base, as: oldBase}}\n    - {load: {holding: charts-url, as: oldUp}}\n"+
+			"    - {compute: {holding: charts-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n"),
+	)
+	in.consumer = g.Project("charts")
+	in.values = map[string]string{"chartBase": "110.0.5"}
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	assert.Equal(t, "[v2.15] 110.0.5+up0.5.3", got.Title)
+}
+
+func TestRenderPreviewTheTitleSaysWhetherTheReleaseIsAPrerelease(t *testing.T) {
+	tests := []struct {
+		name, title, tag string
+		stable           bool
+		want             string
+	}{
+		{"a prerelease", "{releaseType}", "v0.5.4-rc.1", false, "prerelease"},
+		{"a release", "{releaseType}", "v0.5.4", true, "stable"},
+		{"a prerelease respelled", "{tag} {releaseType|replace:prerelease=bump|replace:stable=UnRC}", "v0.5.4-rc.1", false, "v0.5.4-rc.1 bump"},
+		{"a release respelled", "{tag} {releaseType|replace:prerelease=bump|replace:stable=UnRC}", "v0.5.4", true, "v0.5.4 UnRC"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := previewFixture(t)
+			in.consumer = projectWith(t, "rancher", "rancher/rancher", `{title: "`+tt.title+`"}`)
+			in.release = Release{Tag: tt.tag, Commit: "sha", Stable: tt.stable}
+
+			got, err := renderPreview(in)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got.Title)
+		})
+	}
+}
+
+func TestRenderPreviewTheSubjectIsTheEditsElseTheSource(t *testing.T) {
+	in := previewFixture(t)
+	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{title: "[{branch}] {subject}"}`)
+
+	got, err := renderPreview(in)
+	require.NoError(t, err)
+	assert.Equal(t, "[v2.15] scc-operator", got.Title, "with no subject, the producer's config name")
+
+	in.values = map[string]string{"subject": "rancher-backup"}
+	got, err = renderPreview(in)
+	require.NoError(t, err)
+	assert.Equal(t, "[v2.15] rancher-backup", got.Title, "the subject the edits give")
+}
+
+func TestRenderPreviewNamesAStepWithItsArgumentsRendered(t *testing.T) {
+	in := previewFixture(t)
+	in.values = map[string]string{"subject": "rancher-backup", "chartBase": "110.0.5"}
+	in.steps = []bump.StepRef{{Phase: bump.PostEdit, Edit: "bump", Step: chain.Step{Run: []string{"make", "prepare", "PACKAGE={subject}", "V={chartBase}+up{version}"}}}}
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	assert.Contains(t, got.Body, "Ran `make prepare PACKAGE=rancher-backup V=110.0.5+up0.5.3`")
+	require.Len(t, got.Steps, 1)
+	assert.Equal(t, "make prepare PACKAGE=rancher-backup V=110.0.5+up0.5.3", got.Steps[0].Run)
+}
+
+func TestRenderPreviewAStepsCommitTitleIsItsConfigsRendered(t *testing.T) {
+	in := previewFixture(t)
+	in.values = map[string]string{"subject": "rancher-backup"}
+	in.steps = []bump.StepRef{{Phase: bump.PostEdit, Edit: "bump", Step: chain.Step{Run: []string{"make", "clean"}, CommitTitle: "chore(charts): Refresh {subject} chart patches for {tag}"}}}
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	require.Len(t, got.Steps, 1)
+	title, _, _ := strings.Cut(got.Steps[0].CommitMessage, "\n")
+	assert.Equal(t, "chore(charts): Refresh rancher-backup chart patches for v0.5.3", title)
+}
+
+func TestRenderPreviewTheWritesCommitTakesTheEditsTitle(t *testing.T) {
+	in := previewFixture(t)
+	in.values = map[string]string{"subject": "rancher-backup"}
+	in.commit = "chore(charts): Update {subject} package.yaml for {tag}"
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	title, rest, _ := strings.Cut(got.CommitMessage, "\n")
+	assert.Equal(t, "chore(charts): Update rancher-backup package.yaml for v0.5.3", title)
+	plain, err := renderPreview(previewFixture(t))
+	require.NoError(t, err)
+	_, plainRest, _ := strings.Cut(plain.CommitMessage, "\n")
+	assert.Equal(t, plainRest, rest, "the body is gero's")
+}
+
+func TestRenderPreviewAStepThatJoinsTheNextSaysSo(t *testing.T) {
+	in := previewFixture(t)
+	in.steps = []bump.StepRef{
+		{Phase: bump.PostEdit, Edit: "bump", Index: 0, Step: chain.Step{Run: []string{"make", "prepare"}, JoinNext: true}},
+		{Phase: bump.PostEdit, Edit: "bump", Index: 1, Step: chain.Step{Run: []string{"make", "clean"}}},
+	}
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	require.Len(t, got.Steps, 2)
+	assert.True(t, got.Steps[0].JoinsNext)
+	assert.False(t, got.Steps[1].JoinsNext)
 }
 
 func TestRenderPreviewTheUsersPrefixReplacesTheProjectsWhole(t *testing.T) {

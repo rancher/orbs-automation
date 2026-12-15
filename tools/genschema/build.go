@@ -90,9 +90,22 @@ func mapper(t reflect.Type) *jsonschema.Schema {
 			text(),
 			{Type: "object", AdditionalProperties: text()},
 		}}
+	case reflect.TypeFor[v1alpha2.Branches]():
+		block := func() *jsonschema.Schema { return &jsonschema.Schema{Ref: defsPrefix + "BranchBlock"} }
+		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{block(), {Type: "array", Items: block()}}}
+	case reflect.TypeFor[v1alpha2.BranchLine]():
+		props := jsonschema.NewProperties()
+		props.Set("line", text())
+		props.Set("branch", mapper(reflect.TypeFor[v1alpha2.Branch]()))
+		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{
+			text(),
+			{Type: "object", Properties: props, AdditionalProperties: jsonschema.FalseSchema},
+		}}
 	case reflect.TypeFor[v1alpha2.Locations]():
 		at := func() *jsonschema.Schema { return &jsonschema.Schema{Ref: defsPrefix + "At"} }
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{at(), {Type: "array", Items: at()}}}
+	case reflect.TypeFor[v1alpha2.Value]():
+		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{text(), listOfText()}}
 	case reflect.TypeFor[v1alpha2.ManagedBy]():
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{text(), listOfText()}}
 	case reflect.TypeFor[v1alpha2.Command]():
@@ -123,12 +136,20 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 			defs[name] = def
 		}
 	}
-	// Locations is described by the mapper, so its item is reflected here.
-	for name, def := range r.ReflectFromType(reflect.TypeFor[v1alpha2.At]()).Definitions {
-		defs[name] = def
+	// Locations and Branches are described by the mapper, so their items are
+	// reflected here.
+	for _, item := range []reflect.Type{reflect.TypeFor[v1alpha2.At](), reflect.TypeFor[v1alpha2.BranchBlock]()} {
+		for name, def := range r.ReflectFromType(item).Definitions {
+			defs[name] = def
+		}
 	}
 	if err := applyHints(defs, appHints); err != nil {
 		return kinds{}, err
+	}
+	// A compute step's rule takes its own inputs, written beside the step's fields,
+	// so any other key of it is a template.
+	if def := defs["ComputeStep"]; def != nil {
+		def.AdditionalProperties = &jsonschema.Schema{Type: "string"}
 	}
 	for _, kind := range kindNames {
 		if err := pinKind(defs, kind); err != nil {

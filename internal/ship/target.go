@@ -91,10 +91,23 @@ func (r resolution) checkTarget(ctx context.Context, ws Reader, sp spec, in Inpu
 		return tp, nil
 	}
 	tp.Env = env
+	values, err := r.route.Values(ctx, tree, sp.target, sp.release.Tag, sp.release.Commit)
+	if err != nil {
+		tp.Status = StatusBlocked
+		tp.Blockers = append(tp.Blockers, "values: "+err.Error())
+		return tp, nil
+	}
+	commit, err := r.route.WriteCommit(sp.target)
+	if err != nil {
+		tp.Status = StatusBlocked
+		tp.Blockers = append(tp.Blockers, "commit: "+err.Error())
+		return tp, nil
+	}
 	pre, post := r.route.Steps(sp.target)
 	preview, err := renderPreview(previewInput{
 		producer: r.producer, consumer: r.route.Consumer, release: sp.release, target: target,
 		checks: stale, steps: append(pre, post...), skipped: r.route.SkippedSteps(sp.target), pins: pins, env: env, userPrefix: in.BranchPrefix,
+		values: values, commit: commit,
 	})
 	if err != nil {
 		return TargetPlan{}, fmt.Errorf("render the PR: %w", err)

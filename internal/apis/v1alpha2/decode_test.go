@@ -57,9 +57,9 @@ func TestDecodeFixture(t *testing.T) {
 		}
 	}
 
-	assert.Equal(t, 86, total)
+	assert.Equal(t, 87, total)
 	assert.Equal(t, map[string]int{
-		KindProject: 19, KindStream: 18, KindArtifact: 21, KindHolding: 22, KindEdit: 4, KindRancherLines: 1, KindTeams: 1,
+		KindProject: 19, KindStream: 18, KindArtifact: 21, KindHolding: 23, KindEdit: 4, KindRancherLines: 1, KindTeams: 1,
 	}, kinds)
 }
 
@@ -140,10 +140,11 @@ spec:
 		Title: "[{branch}] {package} {chartVersion} {action}", BranchPrefix: "bot/{source}-",
 		Labels: []string{"status/auto-created"}, BotLabels: []string{"origin/bot"}, PushTo: "fork",
 	}, p.Spec.PullRequests)
-	assert.Equal(t, "perLine", p.Spec.Branches.Layout)
-	assert.Equal(t, []string{"dev", "stable"}, p.Spec.Branches.Stages)
+	require.Len(t, p.Spec.Branches, 1, "a mapping is one block")
+	assert.Equal(t, "perLine", p.Spec.Branches[0].Layout)
+	assert.Equal(t, []string{"dev", "stable"}, p.Spec.Branches[0].Stages)
 
-	branchLines := p.Spec.Branches.Lines
+	branchLines := p.Spec.Branches[0].Lines
 	require.Len(t, branchLines, 4)
 	assert.Nil(t, branchLines[0].Branch, "omitted: the default branch")
 	require.NotNil(t, branchLines[1].Branch, "an empty string is written, so it is not omitted")
@@ -280,8 +281,7 @@ spec:
   postEdit:
     - {run: scripts/generate-buildconfig, since: v2.16}
     - {run: [go, generate, ./pkg/...], until: v2.15, from: consumer}
-  strategy: chartsPackageBump
-  with: {package: rancher-backup}
+  action: {name: chartsReleaseEntry, with: {package: rancher-backup}}
 `)
 
 	assert.Equal(t, Refs{"holding": {"rancher-holds-shell", "rancher-holds-assets"}}, e.GetRefs())
@@ -291,9 +291,38 @@ spec:
 			{Run: Command{"scripts/generate-buildconfig"}, Since: "v2.16"},
 			{Run: Command{"go", "generate", "./pkg/..."}, Until: "v2.15", From: "consumer"},
 		},
-		Strategy: "chartsPackageBump",
-		With:     map[string]string{"package": "rancher-backup"},
+		Action: &StrategyRef{Name: "chartsReleaseEntry", With: map[string]Value{"package": {"rancher-backup"}}},
 	}, e.Spec)
+}
+
+func TestAStrategyValueIsAStringOrAListOfThem(t *testing.T) {
+	e := decodeOne[*Edit](t, `
+apiVersion: gero/v1alpha2
+kind: Edit
+name: e
+refs: {holding: [h]}
+spec:
+  action: {name: s, with: {package: rancher-backup, charts: [rancher-backup, rancher-backup-crd]}}
+`)
+
+	assert.Equal(t, map[string]Value{
+		"package": {"rancher-backup"},
+		"charts":  {"rancher-backup", "rancher-backup-crd"},
+	}, e.Spec.Action.With)
+}
+
+func TestAStrategyValueIsNoMappingAndNoListOfThem(t *testing.T) {
+	for name, with := range map[string]string{
+		"a mapping":             "{charts: {a: b}}",
+		"a list with a mapping": "{charts: [a, {b: c}]}",
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, rep := decodeReport(t, "apiVersion: gero/v1alpha2\nkind: Edit\nname: e\nrefs: {holding: [h]}\nspec:\n  action: {name: s, with: "+with+"}\n")
+
+			require.Error(t, rep.Err())
+			assert.Contains(t, rep.Err().Error(), "string or a list of strings")
+		})
+	}
 }
 
 func TestDecodeRancherLines(t *testing.T) {
@@ -369,6 +398,7 @@ func TestDecodeErrors(t *testing.T) {
 		{"an unknown spec field", "apiVersion: gero/v1alpha2\nkind: Stream\nname: a\nspec:\n  bogus: 1\n", []string{"bogus"}},
 		{"an unknown field in a location", "apiVersion: gero/v1alpha2\nkind: Holding\nname: a\nspec:\n  at: {file: f, key: k, bogus: 1}\n", []string{"bogus"}},
 		{"an unknown field in a location of a list", "apiVersion: gero/v1alpha2\nkind: Holding\nname: a\nspec:\n  at:\n    - {file: f, key: k}\n    - {file: g, key: k, bogus: 1}\n", []string{"bogus"}},
+		{"the write's title on the Edit, which is the action's", "apiVersion: gero/v1alpha2\nkind: Edit\nname: a\nrefs: {holding: h}\nspec:\n  commitTitle: t\n  postEdit:\n    - {run: x}\n", []string{"commitTitle"}},
 		{"at that is a word", "apiVersion: gero/v1alpha2\nkind: Holding\nname: a\nspec:\n  at: go.mod\n", []string{"at"}},
 		{"a ref that is not a name or a list", "apiVersion: gero/v1alpha2\nkind: Stream\nname: a\nrefs:\n  project: {x: y}\n", []string{"project", "name"}},
 		{"a branch that is a list", "apiVersion: gero/v1alpha2\nkind: Project\nname: a\nspec:\n  branches:\n    lines:\n      - {line: v2.16, branch: [a, b]}\n", []string{"branch"}},

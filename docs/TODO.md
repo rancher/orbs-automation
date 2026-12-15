@@ -32,6 +32,7 @@ Each is built and passes its tests, which use fakes. What follows is what a test
 * **`ship` and `ci:ship` behave as before the move to `internal/proposal`.** `repo sync` runs on the same conveyor and has been run for real, which shows the commit, push and PR path. What is left is `ship`'s own: run `gero ship <project> --dry-run --no-push` and `--refresh` on a project with open bump PRs, and a `ci:ship` run in a workflow, and compare the report and the JSON with what an earlier build prints. A difference is a defect. [PROPOSAL](specs/PROPOSAL.md)
 * **`ci:ship` repairs the bot's conflicting PRs on its own.** In a producer's release workflow with open bot PRs, some of which conflict with their base and some only behind it, run `gero ci:ship <project> <tag>` with no `--refresh`. The conflicting ones are refreshed (branch replaced, description and refresh comment updated) and the others are reported as already open with `--refresh=stale to rebuild`. A PR refreshed that did not conflict, or one left conflicting, is a defect. [CI_SHIP](specs/CI_SHIP.md)
 * **`repo backport` works against a real merged PR.** Run `gero repo backport <project> <line> <pr> --dry-run` on a PR merged by squash, one by rebase and one by merge commit, and compare the picks it names with the commits a person would pick. Then run a bundle of two (`12,15`) with one of them already cherry-picked by hand onto the target: the report names the one it left out and opens the single-PR form. Then run one for real, and one on a PR known to conflict: the editor opens on the directory, continue publishes with the files named in the body, and abort leaves the clone as it was. A difference is a defect. [BACKPORT](specs/BACKPORT.md)
+* **`ship` into a charts v1 branch removes a previous RC as BRO's `push-to-charts` does.** On a local clone of charts, run BRO's `run-local.sh --dry-run` and `gero ship backup-restore-operator --to rancher-charts --no-push` for the same tag and line, once for an RC after an RC and once for its stable, and compare the commits, the files, `release.yaml` and the title. The chart archives and `index.yaml` differ only in build time and digest. Any other difference is a defect. [CHAIN_TRACING](specs/CHAIN_TRACING.md#the-charts-bump)
 * **`auth status` reports a real installation token's 403.** Run `gero auth status` in CI with an installation token that cannot reach the consumer: it says why, and exits as documented. Tested with fakes only. [EXECUTION_CONTEXT](specs/EXECUTION_CONTEXT.md)
 
 ---
@@ -52,7 +53,7 @@ Each is built and passes its tests, which use fakes. What follows is what a test
 
 One chain runs `kuberlr-kubectl`, BRO, `rancher/charts`, `rancher/rancher`. Chains differ by line: before v2.16 Rancher holds a charts branch directly, from v2.16 the commit comes through the Assets image, and some components touch neither. Every item below follows each project's own holdings by line and assumes no fixed path. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
 
-* **M: Read a commit that a repo holds, at a ref.** The config models and validates the kind; the engine skips it. Needs "Settle how a repo's branch layout and a chart's major differ by line" under Charts automation first, for the lines from v2.16. Done when `gero repo status` and `gero lines resolve` report what a commit holding holds. [UPDATE_ENGINE](design/UPDATE_ENGINE.md)
+* **M: Read a commit that a repo holds, at a ref.** The config models and validates the kind; the engine skips it. For `assets-pins-charts` it needs the charts v2 path read, which nothing reads yet. Done when `gero repo status` and `gero lines resolve` report what a commit holding holds. [UPDATE_ENGINE](design/UPDATE_ENGINE.md)
 * **S: Show the commit behind a held branch in the Follows section of `repo status`,** as an estimate: the newest commit of the branch at or before the time of the holder's own commit. Done when a Follows row shows it, labelled as an estimate. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
 * **M: Read the commit pinned in `lock.yaml` at a ref and compare it with the head of the stage's branch.** Done when `repo status` says whether the newest Assets tag was built from today's charts branch.
 * **S: Confirm where Rancher holds the charts branch.** Before v2.16 it is `CHART_DEFAULT_BRANCH` in `package/Dockerfile`; find the file and key for v2.16 and later. Done when each line's holding names the right file and key and a test reads it.
@@ -63,10 +64,18 @@ One chain runs `kuberlr-kubectl`, BRO, `rancher/charts`, `rancher/rancher`. Chai
 
 BRO's release becomes a PR in `rancher/charts`. The team has bash tooling for this today, and the strategy is an abstraction of it. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
 
-* **L: Settle how a repo's branch layout and a chart's major differ by line (O14 and its addendum), then build it.** From v2.16 charts has the stage branches `staging` and `production` shared by every line, and a chart's major is a floor a line takes the newest release at or below. `branches` of a Project and the series of a Stream cannot say either today. Done when the design is decided in [CONFIG_UNITS](design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only), the schema, `config/rancher-charts.yaml` and a test hold the v2.16 and later lines, and the cases of v2.11 and v2.17-with-v2.16 pass. Needs the maintainer's decision first.
+* **L: Ship webhook and remotedialer-proxy into a charts v1 line.** charts' `pullRequests.title` uses `{chartBase}`, which only BRO's Edit makes, so their plan fails with "unknown placeholder {chartBase}", and `{subject}` falls back to the producer's config name, not the chart's. Explore making the chart base one mechanism that any chart feeds with its own inputs, and a title that belongs to the change rather than the Project. Done when a ship of webhook into a charts v1 line plans with a title of its own and BRO's title is unchanged.
+* **S: Let an Edit's `env` values use the names its steps make.** A strategy's `with`, a `compute` step's inputs and the pull request title use them already; `env` is rendered once, before the first step ([O4](design/CONFIG_UNITS.md#o4-what-is-the-shape-of-an-edit)). Done when an `env` value can use a name a `load` made.
+* **S: Ship a chart release whose line has ended to the oldest maintained line above it.** A release goes to the line its major names ([O14 addendum](design/CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)); a line past its end of life has no branch to take it today. Done when a release of an ended line's major is planned for the next maintained line and keeps its major.
+
+### Charts v2
+
+From v2.16 charts works from `staging` and `production`, shared by every line, and a chart's major says which lines a release serves ([rancher-charts](process/rancher-charts.md)). What `gero` writes there is decided with this work; the items below are what reading and planning need. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
+
 * **M: Add the `chartVersion` scheme to `internal/tagscheme`.** It reads the part after `+up` and answers Valid, LineOf, Latest, IsStable and Compare. Done when the `rancher-charts` stream resolves its newest tag instead of failing with "scheme chartVersion is not built".
-* **S (no code): Read the team's bash tooling for charts PRs and write down what it does, by line.** The maintainer provides it when this starts. Done when each behaviour it has is in a spec section or a test case.
-* **L: Build the `chartsPackageBump` strategy.** It replicates the team's process, takes its settings from `with:` so others can use it, turns BRO's tag into a charts bump, and reports what it wrote through `Result.Changes` like the other strategies. Done when the stub test is replaced by a test of a real bump and a dry run beside the bash tooling agrees with it.
+* **M: Read a `chartVersion` series as a floor.** A line takes its newest release whose major is the highest at or below its series' major, and one release serves several lines ([O14 addendum](design/CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)). Needs the `chartVersion` scheme. Done when the cases of v2.11 with v2.12 and of v2.17 with v2.16 pass as tests.
+* **S: Give a block of `branches` its own pull request fields.** `title`, `labels` and `botLabels` on a block override the Project's for its lines ([O14](design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)); `ship`, `repo sync`, `backport` and the pull request executor read the fields of the target's line. Done when a block's title is the title of a pull request to one of its lines, and a line of another block keeps the Project's.
+* **M: Open one pull request for each shared branch.** Lines of a `stageBranches` block share their branches, so one release that two of them take lands once, and a shared branch is reported for every line it serves, not only the first listed. Done when shipping one release to two lines of `staging` plans one pull request, and `repo status` shows the branch for each line.
 
 ### The config contract and the foundation
 
@@ -88,6 +97,17 @@ Tracking issues show where each release stands, and `gero ci:reconcile` keeps th
 * **M: Create the `gero/stale` and `gero/superseded` labels on demand and reconcile them.** Done when a superseded PR gains the label and a current one loses it.
 * **M: Honor `gero/hold`.** Check for it before work, so a held line is skipped, with a warning on workstation commands. Done when a held line is skipped and says why.
 * **S: Define the `gero/*` label names once,** as constants the whole tool shares. Done when no label name is written twice.
+
+### Chart release tracking
+
+A chart release is tracked on charts' `automation-core` branch, the same for charts v1 and v2, as a unit of its own ([O16](design/CONFIG_UNITS.md#o16-how-is-a-release-tracked-on-automation-core)).
+
+* **L: Open the tracking pull request on `automation-core` with a command of its own.** Explore first what a tracking pull request looks like (its title, the lines it covers, the entries and flags) and what of it varies, asking the graph for what it already knows, then decide the config shape. Done when the command opens the pull request for a chart release and a dry run's entry matches one the team writes by hand.
+* **M: Run the tracking command as a step of a `ship` into `rancher-charts`.** On a workstation it follows the bump in the same run; in CI with tracking issues, after the bump has merged. Needs the command. Done when one `ship` of a BRO release plans the bump and the tracking pull request.
+
+### The Procedure
+
+* **L: Build the `Procedure`, the smallest form first.** Several changes of one release, with an order or a gate between them, and a change's declared outputs read by name by a later one ([O18](design/CONFIG_UNITS.md#o18-how-do-several-changes-go-together)). Done when one release opens two changes in order, the second reading an output of the first, and the second can also run alone from what the first merged.
 
 ### Workflow rendering and `VERSION.md`
 
@@ -170,6 +190,8 @@ Read-only, on the walk. [TOOLING_GOALS](design/TOOLING_GOALS.md)
 
 **Wishlist**
 
+* **S: Report a code freeze on a target branch.** The org's code freeze ruleset names frozen branches. A freeze does not stop `gero` preparing a pull request, so this is a note in the plan and the report, not a skip. Done when shipping to a frozen branch says it is frozen and still opens the pull request.
+* **M: Forward-port a chart release into newer lines.** A chart whose Rancher range has no upper limit is forward-ported by its team into newer lines' branches; `gero` ships only to the line its major names. Done when shipping such a release can also open the forward-port pull requests, and a release with an upper limit opens none. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
 * **S: Offer an Action that calls `gero ci:ship` from a shipping repo.** It joins the other composite actions in [ACTIONS](specs/ACTIONS.md); where it needs a token and a user file is decided with the first repo that uses it.
 * **S: Publish the JSON Schemas at a stable URL,** then wire them into the team's editors (no code). [APP_CONFIG](specs/APP_CONFIG.md#json-schemas)
 * **S: Add a paste-safe mode to `gero doctor`** that leaves out local paths. [DOCTOR](specs/DOCTOR.md)

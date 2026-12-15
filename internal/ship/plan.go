@@ -348,7 +348,7 @@ func skippedNote(res resolution, specs []spec) string {
 	for _, sp := range specs {
 		for _, ref := range res.route.SkippedSteps(sp.target) {
 			key := fmt.Sprintf("%s/%s/%d", ref.Edit, ref.Phase, ref.Index)
-			if run := strings.Join(ref.Step.Run, " "); !seen[key] {
+			if run := ref.Step.String(); !seen[key] {
 				seen[key] = true
 				runs = append(runs, "`"+run+"`")
 			}

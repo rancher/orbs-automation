@@ -78,7 +78,7 @@ No answer is stored in the config that can be worked out from it. There is no im
 ## What is not here
 
 * Writing a holding (render its form, put it at its place) is the update engine's, which reads this graph
-* A named strategy of an Edit (`chartsPackageBump`) is code the engine runs; the graph only names it
+* A named strategy of an Edit (`goBump`, `chartsReleaseEntry`) is code the engine runs; the graph only names it
 * Validation: the engine of [CONFIG_ENGINE](CONFIG_ENGINE.md) did it before the graph was built
 
 ## One adapter

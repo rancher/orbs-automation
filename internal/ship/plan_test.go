@@ -135,11 +135,11 @@ func TestCheckConsumers(t *testing.T) {
 
 func TestCheckAStrategyThatIsNotBuiltStopsBeforeAnythingIsRead(t *testing.T) {
 	ws := withDevLine(fixture(t))
-	ws.links[0].Strategy = "chartsPackageBump"
+	ws.links[0].Strategy = "chartsTrackingEntry"
 	_, err := Check(ctx, ws, &fakeProber{}, Input{Team: testTeam, Project: "scc-operator", Lines: []string{"v2.16"}})
 	require.Error(t, err)
 	assert.ErrorIs(t, err, bump.ErrNotBuilt)
-	assert.Contains(t, err.Error(), "chartsPackageBump", "it says which strategy is not built")
+	assert.Contains(t, err.Error(), "chartsTrackingEntry", "it says which strategy is not built")
 	assert.NotContains(t, ws.asked, "file rancher/rancher@sha-main:build.yaml", "nothing of the consumer is read")
 }
 

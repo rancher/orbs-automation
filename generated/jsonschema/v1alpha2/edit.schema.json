@@ -21,6 +21,26 @@
       "type": "object",
       "description": "Acknowledgement says a warning of a rule on this document is expected, so it is not shown as one."
     },
+    "ComputeStep": {
+      "properties": {
+        "holding": {
+          "type": "string",
+          "description": "the ownVersion holding the value is for"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string",
+          "description": "the name the value has in the context"
+        }
+      },
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object",
+      "description": "ComputeStep works out the value the action writes to an ownVersion holding, with a named rule over values of the context."
+    },
     "Edit": {
       "properties": {
         "apiVersion": {
@@ -72,10 +92,14 @@
         "name",
         "spec"
       ],
-      "description": "Edit is the extra steps when shipping, beyond writing a holding's form."
+      "description": "Edit is one change on one target: what shipping does beyond writing the forms of its holdings, and in what order."
     },
     "EditSpec": {
       "properties": {
+        "subject": {
+          "type": "string",
+          "description": "Subject is what the change is called in the consumer, such as rancher-backup;\n{subject} is the producer's config name when it is not given."
+        },
         "preEdit": {
           "items": {
             "$ref": "#/$defs/Step"
@@ -88,14 +112,9 @@
           },
           "type": "array"
         },
-        "strategy": {
-          "type": "string"
-        },
-        "with": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
+        "action": {
+          "$ref": "#/$defs/StrategyRef",
+          "description": "Action is the Edit's action, the write of its Holdings as one commit: the\nstrategy that adds to the write, its values and the commit's title, each\noptional; nil when the Edit gives none, and the Holdings still write themselves."
         },
         "env": {
           "additionalProperties": {
@@ -108,6 +127,20 @@
       "additionalProperties": false,
       "type": "object",
       "description": "EditSpec is the fields of an Edit."
+    },
+    "LoadStep": {
+      "properties": {
+        "holding": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string",
+          "description": "the name the value has in the context"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "LoadStep names what a holding holds on the branch now."
     },
     "Range": {
       "properties": {
@@ -139,6 +172,18 @@
             }
           ]
         },
+        "strategy": {
+          "$ref": "#/$defs/StrategyRef",
+          "description": "Strategy is a rule in code run at this point, in a preEdit step only."
+        },
+        "load": {
+          "$ref": "#/$defs/LoadStep",
+          "description": "Load puts what a holding holds now into the Edit's context, in preEdit only."
+        },
+        "compute": {
+          "$ref": "#/$defs/ComputeStep",
+          "description": "Compute works out the value of an ownVersion holding, in preEdit only."
+        },
         "since": {
           "type": "string"
         },
@@ -153,11 +198,50 @@
             "central"
           ],
           "description": "where the program comes from"
+        },
+        "commitTitle": {
+          "type": "string",
+          "description": "CommitTitle is the title of the commit after a run step, a template over the\nEdit's context, in place of the one gero makes."
+        },
+        "joinNext": {
+          "type": "boolean",
+          "description": "JoinNext makes no commit after the step: what it changed goes into the next\ncommit made."
         }
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "Step is a command run around an edit, optionally only for a range of lines."
+      "description": "Step is one thing done around an edit, optionally only for a range of lines: a program, or in preEdit a strategy, a load or a compute."
+    },
+    "StrategyRef": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "declared by the strategy"
+        },
+        "commitTitle": {
+          "type": "string",
+          "description": "CommitTitle is the title of the strategy's commit, a template over the\nEdit's context, in place of the one gero makes."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "StrategyRef names a strategy and gives it its own values."
     }
   },
   "title": "gero gero/v1alpha2 Edit"

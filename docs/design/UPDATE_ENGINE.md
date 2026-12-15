@@ -1,6 +1,6 @@
 # Update Engine
 
-**Status:** implemented, except the strategy `chartsPackageBump`, which is declared and not built. The engine that ships a release into the holdings of a consumer, in `internal/bump`, built on the [chain model](CHAIN_MODEL.md). `gero ship` and `gero repo status` read it.
+**Status:** implemented. The engine that ships a release into the holdings of a consumer, in `internal/bump`, built on the [chain model](CHAIN_MODEL.md). `gero ship` and `gero repo status` read it.
 
 ## What it does
 
@@ -54,18 +54,19 @@ An Artifact that `pins` another ([CONFIG_UNITS](CONFIG_UNITS.md#o12-how-do-two-p
 
 ## Edits
 
-An edit's `env` is worked out **once for each target**, at the head of the target's branch, before any step or write ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#edit-provisional-shape)): each value is rendered, a variable is read from the branch only when a value uses it, and an entry that renders empty is dropped. Every step of the edits of the target runs in it, and so does every strategy, through the runner it is given, so goBump's `go mod tidy` is run in it too. `{goToolchain}` reads `go.mod` of the tree (the host's at the head for the check, the clean worktree for a run), and for a `go` line with no patch asks a list of Go releases the caller gives the engine, as it gives the runner; a line it cannot resolve, a go.mod it cannot read and two edits that set one name differently are errors, which the check reports as blockers and a run reports before anything is written. A step the toolchain is too old for fails with Go's own message and nothing is committed. Only the root `go.mod` is read; other modules of a repo are sketched in [MULTI_MODULE](MULTI_MODULE.md).
+An edit's `env` is worked out **once for each target**, at the head of the target's branch, before any step or write ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#edit)): each value is rendered, a variable is read from the branch only when a value uses it, and an entry that renders empty is dropped. Every step of the edits of the target runs in it, and so does every strategy, through the runner it is given, so goBump's `go mod tidy` is run in it too. `{goToolchain}` reads `go.mod` of the tree (the host's at the head for the check, the clean worktree for a run), and for a `go` line with no patch asks a list of Go releases the caller gives the engine, as it gives the runner; a line it cannot resolve, a go.mod it cannot read and two edits that set one name differently are errors, which the check reports as blockers and a run reports before anything is written. A step the toolchain is too old for fails with Go's own message and nothing is committed. Only the root `go.mod` is read; other modules of a repo are sketched in [MULTI_MODULE](MULTI_MODULE.md).
 
 The edits that follow the holdings of a route run around the write, for the line of the target branch, each edit once:
 
 1. every edit's `preEdit` steps whose range holds the line, in the order the edits are read
-2. the write of every holding
-3. every edit's `strategy`, a named rule that needs code
-4. every edit's `postEdit` steps whose range holds the line
+2. the action: the write of every holding, then the strategy of each edit whose action names one, which adds to the write, all as one commit
+3. every edit's `postEdit` steps whose range holds the line
 
-A strategy is code the engine has, found by its name: building the engine configures each strategy with its edit's `with` values and reports a mistake there, as the config loads. `chartsPackageBump` is named in the real config and is not built: it is registered so that the config is valid, and a run that needs it stops before anything is written, saying it is declared and not built.
+**The context.** Each edit has a context: the release's variables and `{subject}` (the edit's, else the producer's config name; the edits of one target that give one give the same). A `load` step puts what a Holding holds at the head of the branch in it under its `as`, and a `compute` step the result of its rule (`followUpstream`), which is also what the action writes to the step's `ownVersion` Holding. A step's `run` arguments, a strategy's `with` values and every `commitTitle` are rendered over the context of their edit when they run. `Route.Values` works out the same names for the plan, with the code a run uses, so the plan's pull request title and commit titles are the run's.
 
-The steps are run by a runner the caller supplies, so the engine starts no process. After each unit (a step, the write, a strategy) a checkpoint is called, so the caller can commit what it left behind.
+**Strategies.** A strategy is code the engine has, found by its name, run as the action's or as a step. Building the engine configures each strategy with its `with` values and reports a mistake there, as the config loads. A strategy that is declared and not built is registered so that the config is valid, and a run that needs it stops before anything is written, saying it is declared and not built. Built: `goBump` (the action's tidy), `setValue` (one value in a file, in a Holding's formats), `chartsRemovePreviousRC` and `chartsReleaseEntry`.
+
+**Units and commits.** The steps are run by a runner the caller supplies, so the engine starts no process. After each unit (a step, the action) a checkpoint is called with the unit, its title (the `commitTitle` its part gives, rendered) and whether it joins the next, so the caller commits what it left behind, or leaves it for the next commit when it joins.
 
 ## Not here
 

@@ -1,6 +1,6 @@
 # Config Schema
 
-**Status:** field reference, built in `internal/apis/v1alpha2`. Each kind of [CONFIG_UNITS](CONFIG_UNITS.md) with its fields, types, defaults and rules. Items marked **(provisional)** take the lean of a choice in CONFIG_UNITS and are revisited when the charts bump is built. The shapes are written in [`fixture/`](fixture/README.md).
+**Status:** field reference, built in `internal/apis/v1alpha2`. Each kind of [CONFIG_UNITS](CONFIG_UNITS.md) with its fields, types, defaults and rules. Items marked **(provisional)** take the lean of a choice in CONFIG_UNITS and are revisited when a case needs more. The shapes are written in [`fixture/`](fixture/README.md).
 
 ## Every document
 
@@ -29,10 +29,19 @@ The repo as a place. `refs`: none.
 | `pullRequests.title`, `.branchPrefix` | template | none | `branchPrefix` is a lead-in only: `gero` always appends the key `{source}-{tag}-{branch}` to it ([PUSH_TO_REPO](../specs/PUSH_TO_REPO.md#branches-and-pr-identity)), and `{key}` is a read-only variable of the title that no setting can assign. Variables as today: `project`, `source`, `sourceRepo`, `tag`, `version`, `branch`, `targetBranch`, `consumer`, `companions` (the releases that go with this one, such as `lasso to v0.2.10`, empty when none), … |
 | `pullRequests.labels`, `.botLabels` | list | none | |
 | `pullRequests.pushTo` | `fork` or `upstream` | none | |
-| `branches.layout` | `single` or `perLine` | `single` | `single`: every release is on the default branch, and `lines` is not given |
-| `branches.stages` | list of names | none | for a layout whose stages are branches (charts: `dev`, `stable`) |
-| `branches.lines[].line` | a line id | required | must be in `RancherLines`; listed once |
-| `branches.lines[].branch` | see below | omitted | |
+| `branches` | a block, or a list of blocks | one `single` block | a list when the repo works one way for some lines and another way for others ([CONFIG_UNITS](CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)) |
+
+A block of `branches`:
+
+| Field | Type | Default | Rules |
+|---|---|---|---|
+| `id` | name | none | names the block in output and in an acknowledgement; unique within the Project |
+| `layout` | `single`, `perLine` or `stageBranches` | `single` | `single`: every release is on the default branch, and `lines` is not given. `perLine`: each line names its own branch. `stageBranches`: each stage is one branch, shared by every line of the block |
+| `stages` | list of names | none | for a layout whose stages are branches (charts: `dev`, `stable`); required for `stageBranches` |
+| `branch` | a map of stage to string | none | for `stageBranches` only, and required there: the branch of each stage; the keys are the block's `stages` |
+| `lines[]` | for `perLine`, `{line, branch}`; for `stageBranches`, a line id | required but for `single` | each line must be in `RancherLines`, and is in exactly one block of the Project |
+| `lines[].branch` | see below | omitted | `perLine` only |
+| `pullRequests.title`, `.labels`, `.botLabels` | as on the Project | the Project's | override the Project's for the lines of the block |
 
 `branch` has four forms:
 
@@ -41,9 +50,9 @@ The repo as a place. `refs`: none.
 | omitted | the default branch, for the line in development; after that a warning |
 | `""` | the line has no branch yet; reported as unresolved |
 | a string | that branch |
-| a map of stage to string | a branch for each stage; the keys must be in `branches.stages` |
+| a map of stage to string | a branch for each stage; the keys must be in the block's `stages` |
 
-At most one line of a Project resolves to the default branch.
+At most one line of a Project resolves to the default branch, across all its blocks. Lines of a `stageBranches` block share their branches: one release that two of them take lands once on a branch, in one pull request.
 
 ## Stream
 
@@ -56,15 +65,15 @@ What a project releases: the versions and the lines. `refs`: `project` (required
 | `tagExclude` | list of globs | none | tags that match are not releases (`*-hotfix*`) |
 | `stages` | list of `{name, prerelease}` | from the scheme | override only; `dev` is a prerelease |
 | `lines[].line` | a line id | | must be in `RancherLines` |
-| `lines[].series` | text | | `9.x`, `0.9.x`, `111.x`; the grammar belongs to the scheme; series must not overlap within a stream; none for `calverLineStage`, whose tag carries the line |
+| `lines[].series` | text | | `9.x`, `0.9.x`, `111.x`; the grammar belongs to the scheme; series must not overlap within a stream; none for `calverLineStage`, whose tag carries the line. For `chartVersion` it is a floor: the line takes its newest release whose major is the highest at or below the series' major |
 | `universal` | bool | `false` | any release serves every line; then `lines` is not given; a stream gives its `lines` or is universal |
-| `chart` | text | none | for `scheme: chartVersion` only, and required there: the name of the chart's entries in the index charts publishes (`rancher-webhook`), the list the stream's releases are read from, on the branch of the stage **(provisional)** |
+| `chart` | text | none | for `scheme: chartVersion` only, and required there: the name of the chart's entries in the index charts publishes (`rancher-webhook`), the list the stream's releases are read from, on the branch of the stage |
 | `requiresPrerelease` | bool | `false` | a stable follows an RC of its version; a release may override it, explicitly and recorded |
 | `allowRetag` | bool | `false` | the stream may have a new tag on a commit that already has the line's newest tag, for a project whose image takes in new packages (RPMs) at build time, so the same code is rebuilt to carry a fix. A tag is still never moved: the new tag has a new, higher version. It is permission only; each such tag is asked for with `gero repo tag --retag`, so it is explicit and recorded |
 
-Scheme defaults for stages: `calverLineStage` gives `dev` (prerelease) and `stable`; `semver` gives none; `chartVersion` takes the stages of the project's branch layout.
+Scheme defaults for stages: `calverLineStage` gives `dev` (prerelease) and `stable`; `semver` gives none; `chartVersion` takes the stages of the blocks of the project's `branches` its lines fall in, and a stream whose lines fall in blocks with different stages lists its own.
 
-A `chartVersion` stream has no tags to list: its releases are the versions of its `chart` in the index of a stage's branch, and its series is the chart's major (`111.x`) for each line, as a lower bound of the Rancher version it supports, one line for each series for the lines we model. One Stream for each chart: the same project holds several. Its Artifact is the chart's package file (kind `file`, as the project's own release has) so that no kind is added **(provisional)**.
+A `chartVersion` stream has no tags to list: its releases are the versions of its `chart` in the index of a stage's branch, and its series is the chart's major (`111.x`) for each line, a floor ([CONFIG_UNITS](CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)). A release that serves several lines is one release, shown for each. Shipping a release goes to the line its major names, or, when that line has ended, to the oldest maintained line above it. One Stream for each chart: the same project holds several. Its Artifact is the chart's package file (kind `file`, as the project's own release has) so that no kind is added.
 
 ## Artifact
 
@@ -89,7 +98,7 @@ A named rule for where a piece of information lives in a repo, and what it holds
 | Key | Target | Rules |
 |---|---|---|
 | `project` | Project | required: the repo whose file it is |
-| `artifact` | Artifact | for `holds.kind: release` |
+| `artifact` | Artifact | for `holds.kind: release` or `ownVersion` |
 | `from` | Project | for `holds.kind: commit` or `branch`: the project whose commit or branch it holds **(provisional)** |
 | `stream` | Stream | for `holds.kind: series`: the stream whose series for the holder's line it holds **(provisional)** |
 
@@ -108,27 +117,49 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 
 | Field | Type | Default | Rules |
 |---|---|---|---|
-| `kind` | `release`, `commit`, `branch` or `series` | required | a `series` holds not a release but the series a stream has for the holder's line (`lines[].series`), written in the `form`, for a file that another tool reads to pick the newest release of that series. It is exact about what it says: the expected text for a line is the form rendered over that line's series. It is read whatever follows it, and written only when an Edit follows it: without one `gero` reports a difference and writes nothing. It has no `stage` or `accept`, and a stream that is `universal` or has no series for a line has nothing to hold **(provisional)** |
+| `kind` | `release`, `commit`, `branch`, `series` or `ownVersion` | required | an `ownVersion` holds not a release but a version of the holder's own, kept beside the artifact's releases (charts' package `version`). It is read as it is and never compared with releases, has no `form` and no `accept`, and is written only with the result of the one `compute` step of the Edit that names it ([CONFIG_UNITS](CONFIG_UNITS.md#o17-how-is-a-version-the-holder-owns-held)). A `series` holds not a release but the series a stream has for the holder's line (`lines[].series`), written in the `form`, for a file that another tool reads to pick the newest release of that series. It is exact about what it says: the expected text for a line is the form rendered over that line's series. It is read whatever follows it, and written only when an Edit follows it: without one `gero` reports a difference and writes nothing. It has no `stage` or `accept`, and a stream that is `universal` or has no series for a line has nothing to hold **(provisional)** |
 | `form` | template | `{tag}` for a release, required for a series | for `release` and `series`; how the text is written; variables `image`, `tag`, `prefix`, `bareTag`, `version`, `url`, `file`, `sourceRepo`, `commit`, `base`, `upstream`; only modifiers that can be undone |
 | `lines` | `{since, until}` | every line the holder and the producer both list | |
 | `stage` | stage name | none | the stage branch of the holder where the holding is found |
 | `stages` | list of stage names | none | for `commit` or `branch`: which stages of the producer are read; the key uses `{stage}` |
 | `accept` | `stable` or `all` | `stable` | which releases the holding takes; an RC to a `stable` holding needs an explicit request |
 
-## Edit **(provisional shape)**
+## Edit
 
-Extra steps when shipping, beyond writing the form. `refs`: `holding`, a list (required).
+One change on one target: what shipping does beyond writing the forms, and in what order ([CONFIG_UNITS](CONFIG_UNITS.md#o4-what-is-the-shape-of-an-edit)). `refs`: `holding`, a list (required): the Holdings it reads and writes.
 
 | Field | Type | Rules |
 |---|---|---|
-| `preEdit`, `postEdit` | list of steps | a step is `run` (a program, or a list of arguments), `since`, `until`, `from` |
-| `strategy` | name | a named rule that needs code (`chartsPackageBump`, `goBump`); `goBump` needs a holding with a `gomod` location |
-| `with` | map | the strategy's own values, declared by the strategy; `goBump` declares none |
-| `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line` and `branch`. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
+| `subject` | text | what the change is called in the consumer (`rancher-backup`); `{subject}` in the context is this, or the producer's config name when it is not given. The Edits of one change that give one give the same |
+| `preEdit` | list of steps | run in the order written, before anything is written; a step is one of the kinds below |
+| `action` | `{name, with, commitTitle}` | the write of the Edit's Holdings, one commit. each Holding writes itself, and `name` is a strategy that adds to that write when it needs more than each Holding's form put at its location (`goBump`), given what the Holdings wrote; it is left out when the Holdings' own write is all; `with` is a map of the strategy's own values, declared by it, each a template over the context; `commitTitle` is the title of the write's commit, in place of the one `gero` makes, and the body is `gero`'s |
+| `postEdit` | list of `run` and `strategy` steps | run in the order written, after the action |
+| `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line` and `branch`; the names of the context are not built for `env`, which is worked out before the first step. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
+
+A step:
+
+| Kind | Written | Does |
+|---|---|---|
+| `run` | `{run, since, until, from, commitTitle, joinNext}` | runs a program, or a list of arguments, each a template over the context (`PACKAGE={subject}`; a literal brace is written twice); `since` and `until` select lines, `from` where the program comes from |
+| `load` | `{load: {holding, as}}` | puts the value the Holding holds on the branch now into the context as `as`: the version of the release a release Holding holds, or the text of an `ownVersion` Holding. In `preEdit` only |
+| `compute` | `{compute: {holding, rule, …, as}}` | works out a value with a named rule from values of the context, puts it in the context as `as`, and is the value the action writes to `holding`, an `ownVersion` Holding of the Edit. The rule's own inputs are templates over the context. In `preEdit` only |
+| `strategy` | `{strategy: {name, with, commitTitle}, joinNext}` | runs a rule in code at that point, with its `with` values. `name` is a strategy gero has (`chartsReleaseEntry`, `chartsRemovePreviousRC`, `setValue`) |
+
+**`setValue`** is a strategy that sets one value in a file, for a value that is no Holding (nothing depends on it, so nothing should report it or sync it by itself), such as the app version in charts' patch of a chart: `with: {file, format, key, value}`, each a template over the context. `format` and `key` are those of a Holding's location (`yaml`, `dockerfile`, `gomod` or `regex`, with the same rules: a regex matches in exactly one place). The file's other text is left as it was. A value already there changes nothing.
+
+A step that changes files makes a commit after it. **`commitTitle`** (a template over the context) is that commit's title in place of the one `gero` makes, and the body is `gero`'s; a strategy step gives it in its `strategy`. **`joinNext: true`** makes no commit after the step: what it changed goes into the next step's commit. The last step of `postEdit` has no next commit and does not join, and neither does a `preEdit` step with no `run` or `strategy` step after it in `preEdit`, whose next commit would be the action's: the action's commit holds the Holdings' write only; a step that joins gives no `commitTitle`, as it makes none.
+
+**The order is fixed:** `preEdit` in the order written; then the action, which writes every Holding of the Edit (a release Holding from the release through its `form`, an `ownVersion` Holding with its `compute` step's result), then the strategy of `action`, which adds to that write, all one commit; then `postEdit` in the order written. Nothing runs outside these, and only the action writes a Holding: a file no Holding holds is changed by a step.
+
+**The context** is the release's variables (the variables of `holds.form`), `{subject}`, and the names the steps produce. A name is used only after the step that produces it: by a later step, a `with` value, an `env` value, a step's `run` arguments or the pull request title. `{subject}` is there from the first step.
+
+Rules: `goBump` needs a holding with a `gomod` location. A rule of `compute`, and a strategy, declare the inputs and `with` values they take.
+
+**Rules of `compute`:** `followUpstream` takes `base` (the holder's version now) and `from` (the upstream's version the branch holds now), and works out the base for the release shipped: kept when the release's version less its prerelease equals `from`'s; else the part of the base that matches the part of the upstream that moved goes up by one and the parts after it go to 0.
 
 **`{goToolchain}`** is the Go toolchain the target branch pins, read from `go.mod` at the root of the branch: its `toolchain` line (`go1.26.10`); else its `go` line when that has a patch (`go 1.26.3` is `go1.26.3`); else, for `go 1.26`, the newest patch of that minor in the Go release list. A branch with no go.mod has none. A variable is only worked out when an `env` value uses it. It reads the root `go.mod` only; how a repo with several modules could name another is sketched in [MULTI_MODULE](MULTI_MODULE.md). A step run with `GOTOOLCHAIN=go1.26.10` is run by that Go whatever the engineer's own is, which is what keeps generated files from drifting between branches that pin different Go versions.
 
-Commits are the engine's, not a field: shipping commits after the Holding writes and after each step or strategy phase, and skips a commit when a step changed nothing. `goBump` over a `gomod` Holding is two commits, the `require` change and `go mod tidy`.
+Commits are the engine's, not a field: shipping commits once for the action and after each step that does not join the next, and skips a commit when nothing changed. `goBump` over a `gomod` Holding is one commit, the action's: the `require` change and `go mod tidy`.
 
 ## Templates, formats and paths
 
@@ -195,10 +226,13 @@ There is no `External` kind: a third-party repo is a Project with `repo.external
 * Every id in a `managedBy` is an `id` of `Teams`, or is `shared` alone; a list holds no id twice; there is one `Teams` document
 * Repo slugs are unique whatever their case; an image name is unique within a project; there is one `RancherLines` document
 * A calver stream is on a project whose layout is `single`; a project holds nothing of itself
-* A holding's `stage` is a stage of its holder's `branches.stages`, and its `stages` are stages of the producer's streams
+* A holding's `stage` is a stage of the blocks of its holder's `branches` that its lines fall in, and its `stages` are stages of the producer's streams
+* A line is in exactly one block of a Project's `branches`; a block's `id` is unique within the Project; a `stageBranches` block gives a branch for each of its stages
 * The locations of one Holding should hold the same version for a line; a difference is a warning (a repo's nested modules out of step). A project's locations at the same file and key, in one Holding or several, do not overlap in lines; a `gomod` or `file` name is unique within a stream, not a project (the same module, or the same file of a release, is one Artifact for each minor)
-* A project with `layout: perLine` that holds an artifact (matched by its image name or module path) which the `finalDestination` also holds (a project is not compared with itself) should hold the same stream for each line; a difference is a warning. A `single` layout is not compared
+* A project with lines in a `perLine` or `stageBranches` block that holds an artifact (matched by its image name or module path) which the `finalDestination` also holds (a project is not compared with itself) should hold the same stream for each of those lines; a difference is a warning. A `single` block is not compared
 * An Artifact that `pins` is `gomod`, and so is each one it pins; none pins itself, and the pins have no cycle. A pin makes a virtual Holding of the pinned Artifact for each Holding of the pinning one ([CONFIG_UNITS](CONFIG_UNITS.md#o12-how-do-two-packages-say-their-versions-go-together)), and it is an error when an explicit Holding, or another pin's, is at the same file and key of the same project on overlapping lines
+* An Edit's names: every name a step input, a `with` value, a `run` argument, a `commitTitle` or the pull request title uses is a release variable or the `as` of an earlier `preEdit` step; an `as` is not produced twice in one Edit
+* Every `ownVersion` Holding an Edit refs is the `holding` of exactly one of its `compute` steps, and a `compute` step's `holding` is an `ownVersion` Holding the Edit refs; a `load`'s `holding` is one the Edit refs
 * A `gomod` Artifact's `name` is a module path; a Holding with `format: gomod` holds a `gomod` Artifact; a `goBump` Edit has at least one such Holding
 * A step run `from: producer` needs a producer whose `managedBy` names at least one team: not unset, not `shared`, and not external, since no team could run it. Whether the active team owns the producer is known only when a command runs: a producer it does not own has its `from: producer` steps skipped
 * A lifecycle date raises a warning, never an error ([CONSTRAINTS](CONSTRAINTS.md))
@@ -213,7 +247,7 @@ A warning never makes a document invalid. It names its rule by a stable id, show
 | `default-branch-past-development` | a line with no `branch` is past development, so it is read from the default branch | yes |
 | `unknown-key` | a user file has a key it does not know (the user file is not a document, so it cannot be acknowledged) | yes |
 | `locations-differ` | the locations of one Holding hold different versions for a line: it reads the files of a repo at a ref, only when a command asks (not when the graph is built), so `gero repo status` raises it on the Consumers row, not `config validate`; a document can acknowledge it, and validation does not call that acknowledgement unused, since it cannot see the warning | yes |
-| `stream-differs-from-destination` | a project with `layout: perLine` holds another stream of an artifact (matched by its kind and name) than the `finalDestination` for a line; on the holder's Holding, naming the line | yes |
+| `stream-differs-from-destination` | a project with lines in a `perLine` or `stageBranches` block holds another stream of an artifact (matched by its kind and name) than the `finalDestination` for a line; on the holder's Holding, naming the line | yes |
 | `streams-overlap` | two streams of one project have tag patterns that could both match a tag: what one writes before its first wildcard is the start of what the other writes (`v*` and `v3.8.*`), and a tag that both match is a release of the one read first; on the later stream, at `spec.tagPattern`. It does not look at `tagExclude`, so it may warn of two streams that an exclusion keeps apart, which can be acknowledged | yes |
 | `series-differs` | a `series` holding reads a series that is not the stream's series for the line (v2.15 holds `v9` where the stream says `8.x`); it reads the files of a repo at a ref, so only when a command asks, and the finding names the Holding's Edit and suggests a pull request that writes the expected text, when it has one; `gero repo status` raises it on the Series section | yes |
 | `release-differs` | a release holding reads another release than the newest stable one of its stream for the line (a sync would write it); it reads the files of a repo at a ref, so only when a command asks, and a document can acknowledge it for a line to hold one back on purpose | yes |

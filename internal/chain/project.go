@@ -190,12 +190,12 @@ func (p *Project) LineOf(tag string) (line string, ok bool) {
 }
 
 // single reports whether every release is on the default branch.
-func (p *Project) single() bool { return p.Doc.Spec.Branches.Layout != LayoutPerLine }
+func (p *Project) single() bool { return p.Doc.Spec.Branches.Single() }
 
 // Lines returns the ids of the lines the project lists, as written.
 func (p *Project) Lines() []string {
 	var ids []string
-	for _, bl := range p.Doc.Spec.Branches.Lines {
+	for _, bl := range p.Doc.Spec.Branches.Lines() {
 		ids = append(ids, bl.Line)
 	}
 	return ids
@@ -231,7 +231,7 @@ func (p *Project) BranchOfLine(line, stage string) (branch string, ok bool) {
 	if p.single() {
 		return p.DefaultBranch(), true
 	}
-	for _, bl := range p.Doc.Spec.Branches.Lines {
+	for _, bl := range p.Doc.Spec.Branches.Lines() {
 		if lines.Normalize(bl.Line) != lines.Normalize(line) {
 			continue
 		}
@@ -255,7 +255,7 @@ func (p *Project) branchesOfLine(bl v1alpha2.BranchLine) []string {
 		return []string{p.DefaultBranch()}
 	case bl.Branch.Stages != nil:
 		var out []string
-		for _, stage := range p.Doc.Spec.Branches.Stages {
+		for _, stage := range p.stagesOfLine(bl.Line) {
 			if b := bl.Branch.Stages[stage]; b != "" {
 				out = append(out, b)
 			}
@@ -274,7 +274,7 @@ func (p *Project) LineOfBranch(branch string) string {
 	if branch == "" || p.single() {
 		return ""
 	}
-	for _, bl := range p.Doc.Spec.Branches.Lines {
+	for _, bl := range p.Doc.Spec.Branches.Lines() {
 		for _, b := range p.branchesOfLine(bl) {
 			if b == branch {
 				return bl.Line
@@ -291,14 +291,14 @@ func (p *Project) LineAndStageOfBranch(branch string) (line, stage string, ok bo
 	if branch == "" || p.single() {
 		return "", "", false
 	}
-	for _, bl := range p.Doc.Spec.Branches.Lines {
+	for _, bl := range p.Doc.Spec.Branches.Lines() {
 		switch {
 		case bl.Branch == nil:
 			if branch == p.DefaultBranch() {
 				return bl.Line, "", true
 			}
 		case bl.Branch.Stages != nil:
-			for _, st := range p.Doc.Spec.Branches.Stages {
+			for _, st := range p.stagesOfLine(bl.Line) {
 				if bl.Branch.Stages[st] == branch {
 					return bl.Line, st, true
 				}
@@ -318,7 +318,7 @@ func (p *Project) ReleaseBranches() []string {
 	}
 	var out []string
 	seen := map[string]bool{}
-	for _, bl := range p.Doc.Spec.Branches.Lines {
+	for _, bl := range p.Doc.Spec.Branches.Lines() {
 		for _, b := range p.branchesOfLine(bl) {
 			if !seen[b] {
 				seen[b] = true
@@ -366,12 +366,20 @@ func (p *Project) knowsLine(line string) bool {
 func (p *Project) External() bool { return p.Doc.Spec.Repo.External }
 
 // Layout is how the project's releases are laid out over branches: single or
-// perLine.
-func (p *Project) Layout() string { return p.Doc.Spec.Branches.Layout }
+// perLine, or the layouts of its blocks joined by commas when they differ.
+func (p *Project) Layout() string { return strings.Join(p.Doc.Spec.Branches.Layouts(), ", ") }
 
 // Stages are the stages of the project's branch layout, for a layout whose stages
-// are branches.
-func (p *Project) Stages() []string { return p.Doc.Spec.Branches.Stages }
+// are branches: the distinct stages of its blocks, in order.
+func (p *Project) Stages() []string { return p.Doc.Spec.Branches.Stages() }
+
+// stagesOfLine is the stages of the block that lists the line.
+func (p *Project) stagesOfLine(line string) []string {
+	if b := p.Doc.Spec.Branches.BlockOf(line); b != nil {
+		return b.Stages
+	}
+	return nil
+}
 
 // LineBranch is a listed line and where it is.
 type LineBranch struct {
@@ -389,7 +397,7 @@ type LineBranch struct {
 // none for a single layout, which lists none.
 func (p *Project) LineBranches() []LineBranch {
 	var out []LineBranch
-	for _, bl := range p.Doc.Spec.Branches.Lines {
+	for _, bl := range p.Doc.Spec.Branches.Lines() {
 		lb := LineBranch{Line: bl.Line}
 		switch {
 		case bl.Branch == nil:
@@ -486,7 +494,7 @@ func (p *Project) BranchesOfStage(stage string) []string {
 		return p.ReleaseBranches()
 	}
 	var out []string
-	for _, bl := range p.Doc.Spec.Branches.Lines {
+	for _, bl := range p.Doc.Spec.Branches.Lines() {
 		var b string
 		switch {
 		case bl.Branch == nil:

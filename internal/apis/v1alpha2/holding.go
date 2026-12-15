@@ -30,7 +30,7 @@ type At struct {
 
 // Holds is what the place holds of a producer.
 type Holds struct {
-	Kind   string      `yaml:"kind"` // release, commit, branch or series
+	Kind   string      `yaml:"kind"` // release, commit, branch, series or ownVersion
 	Form   string      `yaml:"form"` // a template: how the text is written
 	Lines  lines.Range `yaml:"lines"`
 	Stage  string      `yaml:"stage"`

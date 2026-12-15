@@ -225,7 +225,7 @@ func TestRunWritesTheCompanionsWithTheirReleasesAndTidiesOnce(t *testing.T) {
 }
 
 func TestAVirtualHoldingIsUnusableWhenTheHoldingItComesFromIs(t *testing.T) {
-	g := pinGraph(t, chaintest.Doc("Edit", "bad", "{holding: bro-holds-wr}", "  strategy: nope\n"))
+	g := pinGraph(t, chaintest.Doc("Edit", "bad", "{holding: bro-holds-wr}", "  action: {name: nope}\n"))
 
 	e, err := NewEngine(Builtin(), g)
 

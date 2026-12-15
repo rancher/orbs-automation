@@ -56,15 +56,18 @@ func (o Output) Tip() string {
 }
 
 // Run runs the engine's lifecycle in the work directory (the pre-edit steps, the
-// write of the holdings, the strategies and the post-edit steps) and commits after
-// each of them that changed files: the write and a strategy with Message, a step
-// with StepMessage, and a strategy with StrategyMessage. A unit that changes nothing makes no commit. A step that fails
+// action and the post-edit steps) and commits after each of them that changed
+// files: the action with Message, a step with StepMessage, and a strategy step with
+// StrategyMessage. A unit that changes nothing makes no commit. A step that fails
 // is the engine's *StepError, and the caller aborts the work, which removes the
 // commits made so far. A run in which nothing changed is ErrNothingChanged.
 func Run(ctx context.Context, runner bump.StepRunner, in Input) (Output, error) {
 	w := in.Work
 	var commits []workdir.CommitInfo
 	after := func(ctx context.Context, u bump.Unit) error {
+		if u.JoinNext {
+			return nil // what the step changed stays in the tree, and the next commit takes it
+		}
 		message := in.Message
 		switch u.Kind {
 		case bump.UnitStep:
@@ -78,6 +81,7 @@ func Run(ctx context.Context, runner bump.StepRunner, in Input) (Output, error) 
 				return fmt.Errorf("the commit message for the %s strategy: %w", u.Strategy, err)
 			}
 		}
+		message = bump.WithTitle(message, u.Title) // the title the config gives, with gero's body
 		hash, err := w.Commit(ctx, workdir.GitCommit{Message: message, Name: in.Name, Email: in.Email, Sign: in.Sign})
 		if errors.Is(err, gitcli.ErrNothingToCommit) {
 			return nil

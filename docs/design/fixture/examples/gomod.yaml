@@ -31,7 +31,7 @@ spec:
   at: {file: go.mod, key: github.com/rancher/ob-charts-tool/helmtools, format: gomod}
   holds: {kind: release, form: "{bareTag}", accept: all}
 ---
-# go.mod is not the whole change: go mod tidy follows, and each step is its own commit.
+# go.mod is not the whole change: go mod tidy follows, in the action's one commit with the require line.
 # An example of the strategy only: Assets is observed and gero is not shipping into it yet.
 apiVersion: gero/v1alpha2
 kind: Edit
@@ -40,4 +40,4 @@ refs: {holding: assets-holds-helmtools}
 spec:
   env:
     GOTOOLCHAIN: "{goToolchain}"   # go mod tidy runs in the Go the branch pins, whatever the engineer's own is
-  strategy: goBump
+  action: {name: goBump}

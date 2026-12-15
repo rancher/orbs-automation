@@ -116,7 +116,7 @@ func (s *Stream) Serves(line string) bool {
 // Stages are the stages of the stream: those written, else its scheme's, which for
 // a chart is the stages of the project's branches.
 func (s *Stream) Stages() []v1alpha2.Stage {
-	return s.Doc.EffectiveStages(s.project.Doc.Spec.Branches.Stages)
+	return s.Doc.EffectiveStages(s.project.Doc.Spec.Branches.Stages())
 }
 
 // LineOf returns the line a tag is of, for a stream whose lines are version

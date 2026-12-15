@@ -4,7 +4,7 @@ Consumer. Seen only from the producer side (BRO's `push-to-charts`, frameworks-a
 
 ## Structure the producers edit
 * `packages/<pkg>/package.yaml` (`url`, `version`, `additionalCharts`), `release.yaml` (package to list of `<chartsver>+up<upstream>`), `charts/`, `assets/`, `index.yaml`.
-* Charts versions encode the Rancher line in the major (e.g. 106 is v2.11, 110 is v2.15, 111 is v2.16). No written rule was found; each producer computes it independently.
+* Charts versions encode the Rancher line in the major (e.g. 106 is v2.11, 110 is v2.15, 111 is v2.16). The major is the lowest Rancher version a chart supports, so a chart may keep it across lines ([process note](../process/rancher-charts.md)); each producer computes it independently.
 * Branches: `dev-vX` (development) and `release-vX`.
 
 ## How producers bump it

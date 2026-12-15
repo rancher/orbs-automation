@@ -53,7 +53,8 @@ func TestProjectDefaults(t *testing.T) {
 	require.NoError(t, rep.Err())
 	require.NotNil(t, p)
 	assert.Equal(t, "main", p.Spec.Repo.DefaultBranch)
-	assert.Equal(t, "single", p.Spec.Branches.Layout)
+	require.Len(t, p.Spec.Branches, 1)
+	assert.Equal(t, "single", p.Spec.Branches[0].Layout)
 }
 
 func TestProjectDefaultsDoNotOverwriteWhatWasWritten(t *testing.T) {
@@ -62,7 +63,8 @@ func TestProjectDefaultsDoNotOverwriteWhatWasWritten(t *testing.T) {
 	require.NoError(t, rep.Err())
 	require.NotNil(t, p)
 	assert.Equal(t, "dev-v2.16", p.Spec.Repo.DefaultBranch)
-	assert.Equal(t, "perLine", p.Spec.Branches.Layout)
+	require.Len(t, p.Spec.Branches, 1)
+	assert.Equal(t, "perLine", p.Spec.Branches[0].Layout)
 }
 
 func TestAValidProjectHasNoFindings(t *testing.T) {
@@ -99,10 +101,10 @@ func TestProjectRules(t *testing.T) {
 		{"a team listed twice", "  repo: {name: a/b, managedBy: [orbs, orbs]}\n", "spec.repo.managedBy[1]", "twice"},
 		{"external and managed", "  repo: {name: a/b, external: true, managedBy: orbs}\n", "spec.repo.external", "no managing team"},
 		{"pushTo that is neither", "  repo: {name: a/b}\n  pullRequests: {pushTo: origin}\n", "spec.pullRequests.pushTo", "fork or upstream"},
-		{"a title with an unknown placeholder", "  repo: {name: a/b}\n  pullRequests: {title: \"{nope}\"}\n", "spec.pullRequests.title", "unknown placeholder {nope}"},
+		{"a title with a malformed placeholder", "  repo: {name: a/b}\n  pullRequests: {title: \"{nope\"}\n", "spec.pullRequests.title", "unclosed"},
 		{"a branch prefix that uses the key, which is appended to it", "  repo: {name: a/b}\n  pullRequests: {branchPrefix: \"{key}\"}\n", "spec.pullRequests.branchPrefix", "unknown placeholder {key}"},
 		{"a branch prefix with a malformed placeholder", "  repo: {name: a/b}\n  pullRequests: {branchPrefix: \"{a\"}\n", "spec.pullRequests.branchPrefix", "unclosed"},
-		{"a layout that is neither", "  repo: {name: a/b}\n  branches: {layout: weekly}\n", "spec.branches.layout", "single or perLine"},
+		{"a layout that is neither", "  repo: {name: a/b}\n  branches: {layout: weekly}\n", "spec.branches.layout", "single, perLine or stageBranches"},
 		{"lines with the single layout", "  repo: {name: a/b}\n  branches:\n    layout: single\n    lines: [{line: v2.16}]\n", "spec.branches.lines", "single"},
 		{"a stage that is empty", "  repo: {name: a/b}\n  branches: {layout: perLine, stages: [dev, \"\"]}\n", "spec.branches.stages[1]", "empty"},
 		{"a stage listed twice", "  repo: {name: a/b}\n  branches: {layout: perLine, stages: [dev, dev]}\n", "spec.branches.stages[1]", "twice"},

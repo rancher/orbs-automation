@@ -6,7 +6,7 @@ kind: Project
 name: rancher-charts
 spec:
   repo: {name: rancher/charts, managedBy: release}
-  pullRequests: {title: "[{branch}] {package} {chartVersion} {action}"}
+  pullRequests: {title: "[{branch}] {subject} {chartBase}+up{version} {releaseType|replace:prerelease=bump|replace:stable=UnRC}"}
   branches:
     layout: perLine
     stages: [dev, stable]
@@ -47,9 +47,43 @@ spec:
   at: {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all}
 ---
-# What shipping a BRO release into charts also does beyond writing the two URLs.
+# The chart's own base version: no release of BRO, moved by its compute step as BRO's version moved.
+apiVersion: gero/v1alpha2
+kind: Holding
+name: charts-holds-bro-base
+refs: {project: rancher-charts, artifact: bro-chart}
+spec:
+  at: {file: packages/rancher-backup/package.yaml, key: version, format: yaml}
+  holds: {kind: ownVersion, stage: dev}
+---
+# Shipping a BRO release into charts, in the order of the team's push to charts.
 apiVersion: gero/v1alpha2
 kind: Edit
 name: charts-bump-rancher-backup
-refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart]}
-spec: {strategy: chartsPackageBump, with: {package: rancher-backup}}
+refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-base]}
+spec:
+  subject: rancher-backup  # BRO's chart, as charts calls it
+  preEdit:
+    - load: {holding: charts-holds-bro-base, as: oldBase}
+    - load: {holding: charts-holds-bro-chart, as: oldUpstream}
+    - compute: {holding: charts-holds-bro-base, rule: followUpstream, base: "{oldBase}", from: "{oldUpstream}", as: chartBase}
+    - strategy:
+        name: chartsRemovePreviousRC
+        with: {charts: ["{subject}", "{subject}-crd"], base: "{oldBase}", upstream: "{oldUpstream}"}
+        commitTitle: "chore(charts): Remove previous RC {subject} {oldBase}+up{oldUpstream}"
+  action:  # the Holdings write the chart URLs and the base in the package file themselves
+    commitTitle: "chore(charts): Update {subject} package.yaml for {tag}"
+  postEdit:
+    # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
+    - strategy:
+        name: setValue
+        with: {file: "packages/{subject}/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "{tag}"}
+      joinNext: true
+    - {run: [make, prepare, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
+    - {run: [make, patch, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
+    - {run: [make, clean], commitTitle: "chore(charts): Refresh {subject} chart patches"}
+    - {run: [make, charts, "PACKAGE={subject}", USE_CACHE=true], commitTitle: "chore(charts): Generate {subject} chart assets"}
+    - strategy:
+        name: chartsReleaseEntry
+        with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
+        commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"

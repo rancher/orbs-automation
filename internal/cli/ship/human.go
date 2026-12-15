@@ -742,6 +742,9 @@ func stepsText(steps []proposal.StepPreview) string {
 	lines := []string{"a step's commit is made only if it changes files"}
 	for _, s := range steps {
 		when, _, _ := strings.Cut(s.CommitMessage, "\n")
+		if s.JoinsNext {
+			when = "`" + s.Run + "`, in the next commit"
+		}
 		where := "after the edit "
 		if s.BeforeEdit {
 			where = "before the edit"
