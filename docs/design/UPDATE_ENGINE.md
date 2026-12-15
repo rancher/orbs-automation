@@ -59,7 +59,7 @@ An edit's `env` is worked out **once for each target**, at the head of the targe
 The edits that follow the holdings of a route run around the write, for the line of the target branch, each edit once:
 
 1. every edit's `preEdit` steps whose range holds the line, in the order the edits are read
-2. the action: the write of every holding, by the engine or, for an edit whose action names a strategy, by that strategy, as one commit
+2. the action: the write of every holding, then the strategy of each edit whose action names one, which adds to the write, all as one commit
 3. every edit's `postEdit` steps whose range holds the line
 
 A strategy is code the engine has, found by its name: building the engine configures each strategy with its edit's `with` values and reports a mistake there, as the config loads. A strategy that is declared and not built is registered so that the config is valid, and a run that needs it stops before anything is written, saying it is declared and not built.

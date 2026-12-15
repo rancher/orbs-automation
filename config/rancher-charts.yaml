@@ -100,8 +100,8 @@ spec:
     - {run: [make, charts, "PACKAGE={subject}", USE_CACHE=true], commitTitle: "chore(charts): Generate {subject} chart assets"}
 ---
 # What charts holds of webhook and remotedialer-proxy: the chart URL in each package file, on the dev branch, until v2.15.
-# The charts path from v2.16 is a different process and is not modelled. No Edit follows these Holdings yet, so gero
-# reads them and writes nothing into charts. The chart version charts assigns (the package file's version) and the
+# The charts path from v2.16 is a different process and is not modelled. No Edit follows these Holdings yet: `repo sync`
+# only reports them, and a `ship` of webhook or remotedialer-proxy writes the URL alone, with none of charts' steps. The chart version charts assigns (the package file's version) and the
 # version Rancher holds (chart version plus the project's, from the charts index) are not held here.
 apiVersion: gero/v1alpha2
 kind: Holding
