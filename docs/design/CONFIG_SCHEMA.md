@@ -108,7 +108,7 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 
 | Field | Type | Default | Rules |
 |---|---|---|---|
-| `file` | template | required | variables `line`, `stage`, `branch`. It may hold one `*`, which finds the one file it matches at the ref (`release/{line\|trimprefix:v}.*.yaml`); no match, or more than one, is an error for that line |
+| `file` | template | required | variables `line`, `stage`, `branch` |
 | `key` | template | required | rendered first, then read in the format's own style (below) |
 | `lines` | `{since, until}` | every line of the holding | a location only: the lines the file exists for. A location's lines and `holds.lines` overlap; where they do not, the location is not read. The two ranges work on different layers (`holds.lines` is the lines the tie covers; a location's `lines` is where a file exists), and validation warns where they leave a line with no location |
 | `format` | name | `yaml` | `yaml`, `dockerfile`, `gomod` or `regex` now; others documented below. `gomod` needs a `release` holding of a `gomod` Artifact **(provisional)** |
@@ -121,7 +121,6 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 | `form` | template | `{tag}` for a release, required for a series | for `release` and `series`; how the text is written; variables `image`, `tag`, `prefix`, `bareTag`, `version`, `url`, `file`, `sourceRepo`, `commit`, `base`, `upstream`; only modifiers that can be undone |
 | `lines` | `{since, until}` | every line the holder and the producer both list | |
 | `stage` | stage name | none | the stage branch of the holder where the holding is found |
-| `branch` | string | none | a fixed branch of the holder where the holding is found, whatever the line; not with `stage` ([CONFIG_UNITS](CONFIG_UNITS.md#o16-where-is-a-release-tracked-on-a-branch-that-no-line-has)) |
 | `stages` | list of stage names | none | for `commit` or `branch`: which stages of the producer are read; the key uses `{stage}` |
 | `accept` | `stable` or `all` | `stable` | which releases the holding takes; an RC to a `stable` holding needs an explicit request |
 
@@ -135,7 +134,7 @@ One change on one target: what shipping does beyond writing the forms, and in wh
 | `preEdit` | list of steps | run in the order written, before anything is written; a step is one of the kinds below |
 | `action` | `{name, with, commitTitle}` | the write of the Edit's Holdings, one commit. each Holding writes itself, and `name` is a strategy that adds to that write when it needs more than each Holding's form put at its location (`goBump`), given what the Holdings wrote; it is left out when the Holdings' own write is all; `with` is a map of the strategy's own values, declared by it, each a template over the context; `commitTitle` is the title of the write's commit, in place of the one `gero` makes, and the body is `gero`'s |
 | `postEdit` | list of `run` and `strategy` steps | run in the order written, after the action |
-| `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line`, `branch` and the context. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
+| `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line` and `branch`; the names of the context are not built for `env`, which is worked out before the first step. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
 
 A step:
 
@@ -144,7 +143,7 @@ A step:
 | `run` | `{run, since, until, from, commitTitle, joinNext}` | runs a program, or a list of arguments, each a template over the context (`PACKAGE={subject}`; a literal brace is written twice); `since` and `until` select lines, `from` where the program comes from |
 | `load` | `{load: {holding, as}}` | puts the value the Holding holds on the branch now into the context as `as`: the version of the release a release Holding holds, or the text of an `ownVersion` Holding. In `preEdit` only |
 | `compute` | `{compute: {holding, rule, …, as}}` | works out a value with a named rule from values of the context, puts it in the context as `as`, and is the value the action writes to `holding`, an `ownVersion` Holding of the Edit. The rule's own inputs are templates over the context. In `preEdit` only |
-| `strategy` | `{strategy: {name, with, commitTitle}, joinNext}` | runs a rule in code at that point, with its `with` values. `name` is a strategy gero has (`chartsReleaseEntry`, `chartsRemovePreviousRC`, `chartsTrackingEntry`, `setValue`) |
+| `strategy` | `{strategy: {name, with, commitTitle}, joinNext}` | runs a rule in code at that point, with its `with` values. `name` is a strategy gero has (`chartsReleaseEntry`, `chartsRemovePreviousRC`, `setValue`) |
 
 **`setValue`** is a strategy that sets one value in a file, for a value that is no Holding (nothing depends on it, so nothing should report it or sync it by itself), such as the app version in charts' patch of a chart: `with: {file, format, key, value}`, each a template over the context. `format` and `key` are those of a Holding's location (`yaml`, `dockerfile`, `gomod` or `regex`, with the same rules: a regex matches in exactly one place). The file's other text is left as it was. A value already there changes nothing.
 
@@ -154,7 +153,7 @@ A step that changes files makes a commit after it. **`commitTitle`** (a template
 
 **The context** is the release's variables (the variables of `holds.form`), `{subject}`, and the names the steps produce. A name is used only after the step that produces it: by a later step, a `with` value, an `env` value, a step's `run` arguments or the pull request title. `{subject}` is there from the first step.
 
-Rules: `goBump` needs a holding with a `gomod` location; `chartsTrackingEntry` needs holdings with `holds.branch`. A rule of `compute`, and a strategy, declare the inputs and `with` values they take.
+Rules: `goBump` needs a holding with a `gomod` location. A rule of `compute`, and a strategy, declare the inputs and `with` values they take.
 
 **Rules of `compute`:** `followUpstream` takes `base` (the holder's version now) and `from` (the upstream's version the branch holds now), and works out the base for the release shipped: kept when the release's version less its prerelease equals `from`'s; else the part of the base that matches the part of the upstream that moved goes up by one and the parts after it go to 0.
 
@@ -227,13 +226,12 @@ There is no `External` kind: a third-party repo is a Project with `repo.external
 * Every id in a `managedBy` is an `id` of `Teams`, or is `shared` alone; a list holds no id twice; there is one `Teams` document
 * Repo slugs are unique whatever their case; an image name is unique within a project; there is one `RancherLines` document
 * A calver stream is on a project whose layout is `single`; a project holds nothing of itself
-* A holding's `stage` is a stage of the blocks of its holder's `branches` that its lines fall in, and its `stages` are stages of the producer's streams; a holding has a `stage` or a `branch`, not both
+* A holding's `stage` is a stage of the blocks of its holder's `branches` that its lines fall in, and its `stages` are stages of the producer's streams
 * A line is in exactly one block of a Project's `branches`; a block's `id` is unique within the Project; a `stageBranches` block gives a branch for each of its stages
-* An `at.file` holds at most one `*`
 * The locations of one Holding should hold the same version for a line; a difference is a warning (a repo's nested modules out of step). A project's locations at the same file and key, in one Holding or several, do not overlap in lines; a `gomod` or `file` name is unique within a stream, not a project (the same module, or the same file of a release, is one Artifact for each minor)
 * A project with lines in a `perLine` or `stageBranches` block that holds an artifact (matched by its image name or module path) which the `finalDestination` also holds (a project is not compared with itself) should hold the same stream for each of those lines; a difference is a warning. A `single` block is not compared
 * An Artifact that `pins` is `gomod`, and so is each one it pins; none pins itself, and the pins have no cycle. A pin makes a virtual Holding of the pinned Artifact for each Holding of the pinning one ([CONFIG_UNITS](CONFIG_UNITS.md#o12-how-do-two-packages-say-their-versions-go-together)), and it is an error when an explicit Holding, or another pin's, is at the same file and key of the same project on overlapping lines
-* An Edit's names: every name a step input, a `with` value, an `env` value or the pull request title uses is a release variable or the `as` of an earlier `preEdit` step; an `as` is not produced twice in one Edit
+* An Edit's names: every name a step input, a `with` value, a `run` argument, a `commitTitle` or the pull request title uses is a release variable or the `as` of an earlier `preEdit` step; an `as` is not produced twice in one Edit
 * Every `ownVersion` Holding an Edit refs is the `holding` of exactly one of its `compute` steps, and a `compute` step's `holding` is an `ownVersion` Holding the Edit refs; a `load`'s `holding` is one the Edit refs
 * A `gomod` Artifact's `name` is a module path; a Holding with `format: gomod` holds a `gomod` Artifact; a `goBump` Edit has at least one such Holding
 * A step run `from: producer` needs a producer whose `managedBy` names at least one team: not unset, not `shared`, and not external, since no team could run it. Whether the active team owns the producer is known only when a command runs: a producer it does not own has its `from: producer` steps skipped
