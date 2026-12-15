@@ -76,7 +76,6 @@ name: charts-bump-rancher-backup
 refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-base]}
 spec:
   subject: rancher-backup  # BRO's chart, as charts calls it
-  commitTitle: "chore(charts): Update {subject} package.yaml for {tag}"
   preEdit:
     - load: {holding: charts-holds-bro-base, as: oldBase}
     - load: {holding: charts-holds-bro-chart, as: oldUpstream}

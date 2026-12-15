@@ -92,7 +92,7 @@ The bump of one line is one Edit, in the order of its three parts ([CONFIG_UNITS
 | 6 | The app version in the chart's patch file (`generated-changes/patch/Chart.yaml.patch`) | `postEdit` | A `setValue` step (`format: regex`), so the patch still applies; it is no Holding, as nothing depends on it, and it is its own commit | `update-patches`, before `make prepare` |
 | 7 | Regenerating the chart (`make prepare`, `make patch`, `make clean`, then `make charts`) | `postEdit` | `run` steps, the first three one commit. They need charts' build tools where `gero` runs, on a workstation or in CI; a tool that is missing fails the step with its own error, and nothing is committed | `update-patches`, `generate-assets` |
 | — | The pull request title (`[{branch}] {subject} {chartBase}+up{version} {releaseType\|…}`) | config | charts' `pullRequests.title`, with the Edit's subject and step 2's name for the base; `{releaseType}` respelled `bump` for an RC and `UnRC` for a stable | `create-pr` |
-| — | A commit for each part, with the titles of the team's script; the pull request's branch and body | the engine | As for every Edit | each script |
+| — | A commit for each part, with the titles of the team's script for the steps and the action; the write of the holdings keeps the engine's own message; the pull request's branch and body | the engine | As for every Edit | each script |
 
 The Edit's `subject` names the chart (`rancher-backup`), and the strategies' and steps' values use it with the values of the context.
 
