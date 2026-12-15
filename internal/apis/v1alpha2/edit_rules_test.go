@@ -24,14 +24,15 @@ func loadEdit(t *testing.T, spec string) (*Edit, config.Report) {
 
 func TestAValidEditHasNoFindings(t *testing.T) {
 	for name, spec := range map[string]string{
-		"a step after":           "  postEdit:\n    - {run: scripts/generate-buildconfig}\n",
-		"a step before":          "  preEdit:\n    - {run: [make, prepare]}\n",
-		"a step for some lines":  "  postEdit:\n    - {run: scripts/regen, since: v2.14, until: v2.16}\n",
-		"a strategy with values": "  action: {name: chartsReleaseEntry, with: {package: rancher-backup}}\n",
-		"a strategy alone":       "  action: {name: chartsReleaseEntry}\n",
-		"a strategy step before": "  preEdit:\n    - {strategy: {name: chartsRemovePreviousRC, with: {charts: a}}}\n    - {run: [make, prepare]}\n",
-		"a strategy step after":  "  postEdit:\n    - {strategy: {name: setValue, with: {file: f.yaml}}}\n    - {run: [make, charts]}\n",
-		"a load and a compute":   "  preEdit:\n    - {load: {holding: h-base, as: oldBase}}\n    - {compute: {holding: h-base, rule: followUpstream, base: \"{oldBase}\", from: \"{version}\", as: chartBase}}\n",
+		"a step after":            "  postEdit:\n    - {run: scripts/generate-buildconfig}\n",
+		"a step before":           "  preEdit:\n    - {run: [make, prepare]}\n",
+		"a step for some lines":   "  postEdit:\n    - {run: scripts/regen, since: v2.14, until: v2.16}\n",
+		"a strategy with values":  "  action: {name: chartsReleaseEntry, with: {package: rancher-backup}}\n",
+		"a strategy alone":        "  action: {name: chartsReleaseEntry}\n",
+		"the write's title alone": "  action: {commitTitle: \"Update {subject} package.yaml for {tag}\"}\n",
+		"a strategy step before":  "  preEdit:\n    - {strategy: {name: chartsRemovePreviousRC, with: {charts: a}}}\n    - {run: [make, prepare]}\n",
+		"a strategy step after":   "  postEdit:\n    - {strategy: {name: setValue, with: {file: f.yaml}}}\n    - {run: [make, charts]}\n",
+		"a load and a compute":    "  preEdit:\n    - {load: {holding: h-base, as: oldBase}}\n    - {compute: {holding: h-base, rule: followUpstream, base: \"{oldBase}\", from: \"{version}\", as: chartBase}}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			e, rep := loadEdit(t, spec)
@@ -67,10 +68,11 @@ func TestEditRules(t *testing.T) {
 		{"an argument with a malformed template", "  postEdit:\n    - {run: [make, \"PACKAGE={x\"]}\n", "spec.postEdit[0].run[1]", "unclosed"},
 		{"a step's commit title with a malformed template", "  postEdit:\n    - {run: x, commitTitle: \"Refresh {x\"}\n", "spec.postEdit[0].commitTitle", "unclosed"},
 		{"a strategy's commit title with a malformed template", "  action: {name: s, commitTitle: \"{x\"}\n", "spec.action.commitTitle", "unclosed"},
+		{"the write's commit title with a malformed template", "  action: {commitTitle: \"Update {x\"}\n", "spec.action.commitTitle", "unclosed"},
+		{"an action that gives nothing", "  action: {}\n", "spec.action", "nothing"},
 		{"the last postEdit step joining the next", "  postEdit:\n    - {run: x}\n    - {run: y, joinNext: true}\n", "spec.postEdit[1].joinNext", "next"},
 		{"a step that joins and gives a title", "  postEdit:\n    - {run: x, joinNext: true, commitTitle: t}\n    - {run: y}\n", "spec.postEdit[0].commitTitle", "joins"},
 		{"a load that joins", "  preEdit:\n    - {load: {holding: h, as: a}, joinNext: true}\n", "spec.preEdit[0].joinNext", "no commit"},
-		{"the write's commit title with a malformed template", "  commitTitle: \"Update {x\"\n  postEdit:\n    - {run: x}\n", "spec.commitTitle", "unclosed"},
 		{"a commit title on a load", "  preEdit:\n    - {load: {holding: h, as: a}, commitTitle: x}\n", "spec.preEdit[0].commitTitle", "no commit"},
 		{"a since that is not a line", "  postEdit:\n    - {run: x, since: 2.14}\n", "spec.postEdit[0].since", "v2.16"},
 		{"an until that is not a line", "  preEdit:\n    - {run: x, until: latest}\n", "spec.preEdit[0].until", "v2.16"},

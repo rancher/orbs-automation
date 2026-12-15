@@ -398,6 +398,7 @@ func TestDecodeErrors(t *testing.T) {
 		{"an unknown spec field", "apiVersion: gero/v1alpha2\nkind: Stream\nname: a\nspec:\n  bogus: 1\n", []string{"bogus"}},
 		{"an unknown field in a location", "apiVersion: gero/v1alpha2\nkind: Holding\nname: a\nspec:\n  at: {file: f, key: k, bogus: 1}\n", []string{"bogus"}},
 		{"an unknown field in a location of a list", "apiVersion: gero/v1alpha2\nkind: Holding\nname: a\nspec:\n  at:\n    - {file: f, key: k}\n    - {file: g, key: k, bogus: 1}\n", []string{"bogus"}},
+		{"the write's title on the Edit, which is the action's", "apiVersion: gero/v1alpha2\nkind: Edit\nname: a\nrefs: {holding: h}\nspec:\n  commitTitle: t\n  postEdit:\n    - {run: x}\n", []string{"commitTitle"}},
 		{"at that is a word", "apiVersion: gero/v1alpha2\nkind: Holding\nname: a\nspec:\n  at: go.mod\n", []string{"at"}},
 		{"a ref that is not a name or a list", "apiVersion: gero/v1alpha2\nkind: Stream\nname: a\nrefs:\n  project: {x: y}\n", []string{"project", "name"}},
 		{"a branch that is a list", "apiVersion: gero/v1alpha2\nkind: Project\nname: a\nspec:\n  branches:\n    lines:\n      - {line: v2.16, branch: [a, b]}\n", []string{"branch"}},

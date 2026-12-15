@@ -79,10 +79,9 @@ func TestAStrategyStepRunsInItsPlaceBeforeTheWriteWithItsOwnValues(t *testing.T)
 		"run before", "unit step",
 		"strategy first a=1", "unit strategy",
 		"run between", "unit step",
-		"unit edit",
-		"strategy action ", "unit strategy",
+		"strategy action ", "unit edit",
 	}, order)
-	require.Len(t, units, 5)
+	require.Len(t, units, 4)
 	assert.Equal(t, Unit{Kind: UnitStrategy, Phase: PreEdit, Edit: "bump", Strategy: "first", Index: 1}, units[1], "the step names its place")
 }
 
@@ -130,7 +129,7 @@ func TestAStrategyStepIsConfiguredWhenTheEngineIsBuilt(t *testing.T) {
 	assert.Contains(t, err.Error(), "nope")
 }
 
-func TestAnEditRunsItsPreEditStepsThenWritesThenItsStrategyThenItsPostEditSteps(t *testing.T) {
+func TestAnEditRunsItsPreEditStepsThenItsActionThenItsPostEditSteps(t *testing.T) {
 	var order []string
 	route := orderRoute(t, &order, []string{"record"},
 		d("Edit", "bump", "{holding: cons-image}", "  preEdit:\n    - {run: before}\n  action: {name: record, with: {k: v}}\n  postEdit:\n    - {run: after}\n"),
@@ -146,8 +145,7 @@ func TestAnEditRunsItsPreEditStepsThenWritesThenItsStrategyThenItsPostEditSteps(
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		"run before", "unit step",
-		"unit edit",
-		"strategy record k=v", "unit strategy",
+		"strategy record k=v", "unit edit",
 		"run after", "unit step",
-	}, order)
+	}, order, "the action is the write and its strategy, one unit")
 }

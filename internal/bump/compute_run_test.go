@@ -41,11 +41,10 @@ func TestAnEditLoadsComputesAndWritesTheOwnVersionWithWhatItWorkedOut(t *testing
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		"strategy remove base=110.0.4,up=1.0.0", "unit strategy",
-		"unit edit",
-		"strategy bump chartBase=110.0.5,to=1.0.1", "unit strategy",
+		"strategy bump chartBase=110.0.5,to=1.0.1", "unit edit",
 	}, order, "a load and a compute change no file, so they make no unit")
 	assert.Equal(t, "url: https://github.com/acme/prod/releases/download/v1.0.1/prod-1.0.1.tgz\nversion: 110.0.5\n", tree["pkg.yaml"])
-	require.Len(t, units, 3)
+	require.Len(t, units, 2)
 	assert.Len(t, units[1].Changes, 2, "the write is the chart's URL and the base")
 	assert.True(t, res.Changed)
 }
@@ -158,18 +157,17 @@ func TestAUnitsTitleIsItsCommitRenderedOverTheContext(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{
 		"strategy remove":  "Remove previous RC rancher-backup 110.0.4+up1.0.0",
-		"edit ":            "",
-		"strategy bump":    "List rancher-backup 110.0.5+up1.0.1",
+		"edit ":            "List rancher-backup 110.0.5+up1.0.1",
 		"step make clean":  "Refresh rancher-backup",
 		"step make charts": "",
 	}, titles, "a unit with no commit has no title")
 }
 
-func TestTheWritesTitleIsTheEditsCommitTitleRenderedOverItsContext(t *testing.T) {
+func TestTheWritesTitleIsTheActionsCommitTitleRenderedOverItsContext(t *testing.T) {
 	var order []string
 	route := orderRoute(t, &order, nil,
 		consBase, d("Edit", "bump", "{holding: [cons-chart, cons-base]}", "  subject: rancher-backup\n"+
-			"  commitTitle: \"Update {subject} package.yaml for {tag} to {chartBase}\"\n"+
+			"  action: {commitTitle: \"Update {subject} package.yaml for {tag} to {chartBase}\"}\n"+
 			"  preEdit:\n    - {load: {holding: cons-base, as: oldBase}}\n    - {load: {holding: cons-chart, as: oldUp}}\n"+
 			"    - {compute: {holding: cons-base, rule: followUpstream, base: \"{oldBase}\", from: \"{oldUp}\", as: chartBase}}\n"))
 	target := Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}
@@ -192,8 +190,8 @@ func TestTheWritesTitleIsTheEditsCommitTitleRenderedOverItsContext(t *testing.T)
 func TestTheEditsOfOneChangeGiveTheWriteOneTitle(t *testing.T) {
 	var order []string
 	route := orderRoute(t, &order, []string{"bump"},
-		d("Edit", "one", "{holding: cons-chart}", "  commitTitle: a\n  action: {name: bump}\n"),
-		d("Edit", "two", "{holding: cons-chart}", "  commitTitle: b\n  postEdit:\n    - {run: x}\n"))
+		d("Edit", "one", "{holding: cons-chart}", "  action: {name: bump, commitTitle: a}\n"),
+		d("Edit", "two", "{holding: cons-chart}", "  action: {commitTitle: b}\n  postEdit:\n    - {run: x}\n"))
 	target := Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}
 
 	_, err := route.WriteCommit(target)
