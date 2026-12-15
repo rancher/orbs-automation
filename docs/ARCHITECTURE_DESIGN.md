@@ -69,7 +69,7 @@ Kinds so far (names are not final):
 * `Stream`: what a project releases: the tag scheme, the stages, and the lines and version series.
 * `Artifact`: one thing each release of a stream produces, an image or a file of the GitHub release.
 * `Holding`: where a piece of a producer's release lives in a consumer's repo (one location or several), how it is written (formats `yaml`, `gomod` and `regex`), and whether it is a release, a commit or a branch. The consumer lists its holdings, and the reverse view ("who holds X") is derived.
-* `Edit`: the steps and the named strategy that run around the write of the holdings. `goBump` is built; `chartsPackageBump` is declared, not built.
+* `Edit`: the steps that run around the action, the write of the holdings, and the named strategy an action or a step may take (`goBump`, `chartsReleaseEntry`, `setValue`).
 * `RancherLines`: the Rancher lines with their lifecycle dates and Kubernetes range. The phase is derived from the dates and the current UTC time. It has no branches; each project maps its own branches to line IDs.
 * `WorkflowsConfig`: how workflows are rendered into a repo's branches. This lives in the target repo's `gero.yaml`, not centrally, and is the only kind allowed there for now. It has no Go type yet.
 

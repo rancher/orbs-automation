@@ -132,9 +132,8 @@ One change on one target: what shipping does beyond writing the forms, and in wh
 | Field | Type | Rules |
 |---|---|---|
 | `subject` | text | what the change is called in the consumer (`rancher-backup`); `{subject}` in the context is this, or the producer's config name when it is not given. The Edits of one change that give one give the same |
-| `commitTitle` | template | the title of the commit of the Holdings' write, in place of the one `gero` makes; the body is `gero`'s. The write is one commit for the change, so the Edits of one change that give one give the same |
 | `preEdit` | list of steps | run in the order written, before anything is written; a step is one of the kinds below |
-| `action` | `{name, with, commitTitle}` | the action's strategy, run after the Edit's Holdings are written. `name` is a strategy gero has (`chartsPackageBump`, `chartsRemovePreviousRC`, `chartsTrackingEntry`, `goBump`, `setValue`); `with` is a map of its own values, declared by the strategy, each a template over the context; `commitTitle` is the title of its commit, in place of the one `gero` makes |
+| `action` | `{name, with, commitTitle}` | the write of the Edit's Holdings, one commit. `name` is the strategy that does the write when it needs more than each Holding's form put at its location (`goBump`), and is left out for the engine's own write; `with` is a map of the strategy's own values, declared by it, each a template over the context; `commitTitle` is the title of the write's commit, in place of the one `gero` makes, and the body is `gero`'s |
 | `postEdit` | list of `run` and `strategy` steps | run in the order written, after the action |
 | `env` | map of templates | the environment every step and strategy of the Edit runs in, for one target. A name is `[A-Z_][A-Z0-9_]*` and not `GERO_…`, which are the engine's. A value is a template over `goToolchain`, `line`, `branch` and the context. An entry that renders empty is left out, so a repo with no go.mod gets no `GOTOOLCHAIN`. Two Edits of one route do not set one name to different values |
 
@@ -145,13 +144,13 @@ A step:
 | `run` | `{run, since, until, from, commitTitle, joinNext}` | runs a program, or a list of arguments, each a template over the context (`PACKAGE={subject}`; a literal brace is written twice); `since` and `until` select lines, `from` where the program comes from |
 | `load` | `{load: {holding, as}}` | puts the value the Holding holds on the branch now into the context as `as`: the version of the release a release Holding holds, or the text of an `ownVersion` Holding. In `preEdit` only |
 | `compute` | `{compute: {holding, rule, …, as}}` | works out a value with a named rule from values of the context, puts it in the context as `as`, and is the value the action writes to `holding`, an `ownVersion` Holding of the Edit. The rule's own inputs are templates over the context. In `preEdit` only |
-| `strategy` | `{strategy: {name, with, commitTitle}, joinNext}` | runs a rule in code at that point, with its `with` values |
+| `strategy` | `{strategy: {name, with, commitTitle}, joinNext}` | runs a rule in code at that point, with its `with` values. `name` is a strategy gero has (`chartsReleaseEntry`, `chartsRemovePreviousRC`, `chartsTrackingEntry`, `setValue`) |
 
 **`setValue`** is a strategy that sets one value in a file, for a value that is no Holding (nothing depends on it, so nothing should report it or sync it by itself), such as the app version in charts' patch of a chart: `with: {file, format, key, value}`, each a template over the context. `format` and `key` are those of a Holding's location (`yaml`, `dockerfile`, `gomod` or `regex`, with the same rules: a regex matches in exactly one place). The file's other text is left as it was. A value already there changes nothing.
 
-A step that changes files makes a commit after it. **`commitTitle`** (a template over the context) is that commit's title in place of the one `gero` makes, and the body is `gero`'s; a strategy step gives it in its `strategy`. **`joinNext: true`** makes no commit after the step: what it changed goes into the next commit made, whether a step's, the write's or a strategy's. The last step of `postEdit` has no next commit and does not join; a step that joins gives no `commitTitle`, as it makes none.
+A step that changes files makes a commit after it. **`commitTitle`** (a template over the context) is that commit's title in place of the one `gero` makes, and the body is `gero`'s; a strategy step gives it in its `strategy`. **`joinNext: true`** makes no commit after the step: what it changed goes into the next commit made, whether a step's or the action's. The last step of `postEdit` has no next commit and does not join; a step that joins gives no `commitTitle`, as it makes none.
 
-**The order is fixed:** `preEdit` in the order written; then the action, which writes every Holding of the Edit (a release Holding from the release through its `form`, an `ownVersion` Holding with its `compute` step's result) and then runs the strategy of `action`; then `postEdit` in the order written. Nothing runs outside these.
+**The order is fixed:** `preEdit` in the order written; then the action, which writes every Holding of the Edit (a release Holding from the release through its `form`, an `ownVersion` Holding with its `compute` step's result), or has its strategy write them; then `postEdit` in the order written. Nothing runs outside these, and only the action writes a Holding: a file no Holding holds is changed by a step.
 
 **The context** is the release's variables (the variables of `holds.form`), `{subject}`, and the names the steps produce. A name is used only after the step that produces it: by a later step, a `with` value, an `env` value, a step's `run` arguments or the pull request title. `{subject}` is there from the first step.
 
@@ -161,7 +160,7 @@ Rules: `goBump` needs a holding with a `gomod` location; `chartsTrackingEntry` n
 
 **`{goToolchain}`** is the Go toolchain the target branch pins, read from `go.mod` at the root of the branch: its `toolchain` line (`go1.26.10`); else its `go` line when that has a patch (`go 1.26.3` is `go1.26.3`); else, for `go 1.26`, the newest patch of that minor in the Go release list. A branch with no go.mod has none. A variable is only worked out when an `env` value uses it. It reads the root `go.mod` only; how a repo with several modules could name another is sketched in [MULTI_MODULE](MULTI_MODULE.md). A step run with `GOTOOLCHAIN=go1.26.10` is run by that Go whatever the engineer's own is, which is what keeps generated files from drifting between branches that pin different Go versions.
 
-Commits are the engine's, not a field: shipping commits after each step, after the Holding writes and after the strategy, and skips a commit when nothing changed. `goBump` over a `gomod` Holding is two commits, the `require` change and `go mod tidy`.
+Commits are the engine's, not a field: shipping commits once for the action and after each step that does not join the next, and skips a commit when nothing changed. `goBump` over a `gomod` Holding is one commit, the action's: the `require` change and `go mod tidy`.
 
 ## Templates, formats and paths
 

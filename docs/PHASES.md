@@ -60,7 +60,7 @@ v1.0.0 is about **automation we trust**: `gero` does real work in place of scrip
 The chain `kuberlr-kubectl` to BRO to `rancher/charts` to `rancher/rancher`, one `gero ship` for each hop, with the tag step between hops by hand ([CHAIN_TRACING](specs/CHAIN_TRACING.md)).
 
 * Reading what a commit or branch holding holds, the charts hop through the Assets image, the walk through several hops in `lines resolve` and `repo status`, and the check of a held tag's stage.
-* `chartsPackageBump` and BRO's tag into a charts bump, run in dry-run beside today's scripts first.
+* BRO's tag into a charts bump, run in dry-run beside today's scripts first.
 
 ### Confidence in the foundation
 

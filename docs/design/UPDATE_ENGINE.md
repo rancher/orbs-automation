@@ -1,6 +1,6 @@
 # Update Engine
 
-**Status:** implemented, except the strategy `chartsPackageBump`, which is declared and not built. The engine that ships a release into the holdings of a consumer, in `internal/bump`, built on the [chain model](CHAIN_MODEL.md). `gero ship` and `gero repo status` read it.
+**Status:** implemented. The engine that ships a release into the holdings of a consumer, in `internal/bump`, built on the [chain model](CHAIN_MODEL.md). `gero ship` and `gero repo status` read it.
 
 ## What it does
 
@@ -59,13 +59,12 @@ An edit's `env` is worked out **once for each target**, at the head of the targe
 The edits that follow the holdings of a route run around the write, for the line of the target branch, each edit once:
 
 1. every edit's `preEdit` steps whose range holds the line, in the order the edits are read
-2. the write of every holding
-3. every edit's `strategy`, a named rule that needs code
-4. every edit's `postEdit` steps whose range holds the line
+2. the action: the write of every holding, by the engine or, for an edit whose action names a strategy, by that strategy, as one commit
+3. every edit's `postEdit` steps whose range holds the line
 
-A strategy is code the engine has, found by its name: building the engine configures each strategy with its edit's `with` values and reports a mistake there, as the config loads. `chartsPackageBump` is named in the real config and is not built: it is registered so that the config is valid, and a run that needs it stops before anything is written, saying it is declared and not built.
+A strategy is code the engine has, found by its name: building the engine configures each strategy with its edit's `with` values and reports a mistake there, as the config loads. A strategy that is declared and not built is registered so that the config is valid, and a run that needs it stops before anything is written, saying it is declared and not built.
 
-The steps are run by a runner the caller supplies, so the engine starts no process. After each unit (a step, the write, a strategy) a checkpoint is called, so the caller can commit what it left behind.
+The steps are run by a runner the caller supplies, so the engine starts no process. After each unit (a step, the action) a checkpoint is called, so the caller can commit what it left behind.
 
 ## Not here
 
