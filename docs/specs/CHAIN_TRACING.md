@@ -74,7 +74,7 @@ A chart has no tag. Its releases are the versions listed in the index charts pub
 
 ## The charts bump
 
-The charts bump is an abstraction of the team's existing tooling for Charts PRs (BRO's `push-to-charts`): one Edit replicates the team's process, script by script and commit by commit, and its strategies (`chartsRemovePreviousRC`, `chartsReleaseEntry`) take their settings from `with:`, so others can use them. It turns BRO's tag into a charts bump, and each strategy reports what it wrote through `Result.Changes`. It is for charts v1, the lines up to v2.15; the lines from v2.16 are charts v2, and the v2.16 branches of the old shape are left alone. A release ships to the line its major names, or to the oldest maintained line above it when that line has ended; forward-porting it into newer lines is the chart's team's act. Tracking the chart version on `automation-core` ([O16](../design/CONFIG_UNITS.md#o16-where-is-a-release-tracked-on-a-branch-that-no-line-has)) is not part of it: the team's tooling does not do it, and it waits for the Procedure ([O18](../design/CONFIG_UNITS.md#o18-how-do-several-changes-go-together)).
+The charts bump is an abstraction of the team's existing tooling for Charts PRs (BRO's `push-to-charts`): one Edit replicates the team's process, script by script and commit by commit, and its strategies (`chartsRemovePreviousRC`, `chartsReleaseEntry`) take their settings from `with:`, so others can use them. It turns BRO's tag into a charts bump, and each strategy reports what it wrote through `Result.Changes`. It is for charts v1, the lines up to v2.15; the lines from v2.16 are charts v2, and the v2.16 branches of the old shape are left alone. A release ships to the line its major names, or to the oldest maintained line above it when that line has ended; forward-porting it into newer lines is the chart's team's act. Tracking the chart version on `automation-core` is not part of it: the team's `push-to-charts` does not do it, and it is a unit of its own, a command first and then a step a `ship` into charts can run ([O16](../design/CONFIG_UNITS.md#o16-how-is-a-release-tracked-on-automation-core)).
 
 ### What a bump does, and where each part is said
 
@@ -134,7 +134,7 @@ The Edit's `subject` names the chart (`rancher-backup`), and the strategies' and
 * The `chartVersion` scheme in `internal/tagscheme` and the read of a chart's index: the `rancher-charts` stream names it and `tagscheme.ForStream` answers that it is not built. The branch heads of a project whose scheme is not built are shown all the same.
 * A `chartVersion` series read as a floor.
 * Pull request fields on a block of `branches`, and one pull request for each shared branch: a shared branch is reported as of the first line listed for it.
-* Tracking a release on `automation-core`: a Holding's fixed `branch`, a file pattern in `at.file`, and `chartsTrackingEntry`.
+* The tracking pull request on `automation-core`, as a command and as a step of a `ship` into charts ([O16](../design/CONFIG_UNITS.md#o16-how-is-a-release-tracked-on-automation-core)).
 
 ## Decided
 

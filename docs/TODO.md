@@ -60,17 +60,22 @@ One chain runs `kuberlr-kubectl`, BRO, `rancher/charts`, `rancher/rancher`. Chai
 * **L: Walk several hops in `gero lines resolve` and `gero repo status`.** The walk is safe on cycles, prints a tree, and takes `--depth`. Done when `ob-team-charts`, `charts` and `rancher` appear as one connected path for a line. [LINES_RESOLVE](specs/LINES_RESOLVE.md)
 * **M: Check a held tag's stage against the release team's rule.** The rule comes from the release team. Done when a mismatch is reported by `repo status` or the walk.
 
-* **M: Add the `chartVersion` scheme to `internal/tagscheme`.** It reads the part after `+up` and answers Valid, LineOf, Latest, IsStable and Compare. Done when the `rancher-charts` stream resolves its newest tag instead of failing with "scheme chartVersion is not built".
-* **M: Read a `chartVersion` series as a floor.** A line takes its newest release whose major is the highest at or below its series' major, and one release serves several lines ([O14 addendum](design/CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)). Needs the `chartVersion` scheme. Done when the cases of v2.11 with v2.12 and of v2.17 with v2.16 pass as tests.
-
 ### Charts automation
 
 BRO's release becomes a PR in `rancher/charts`. The team has bash tooling for this today, and the strategy is an abstraction of it. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
 
-* **S: Give a block of `branches` its own pull request fields.** `title`, `labels` and `botLabels` on a block override the Project's for its lines ([O14](design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)); `ship`, `repo sync`, `backport` and the pull request executor read the fields of the target's line. Done when a block's title is the title of a pull request to one of its lines, and a line of another block keeps the Project's.
-* **M: Open one pull request for each shared branch.** Lines of a `stageBranches` block share their branches, so one release that two of them take lands once, and a shared branch is reported for every line it serves, not only the first listed. Done when shipping one release to two lines of `staging` plans one pull request, and `repo status` shows the branch for each line.
+* **L: Ship webhook and remotedialer-proxy into a charts v1 line.** charts' `pullRequests.title` uses `{chartBase}`, which only BRO's Edit makes, so their plan fails with "unknown placeholder {chartBase}", and `{subject}` falls back to the producer's config name, not the chart's. Explore making the chart base one mechanism that any chart feeds with its own inputs, and a title that belongs to the change rather than the Project. Done when a ship of webhook into a charts v1 line plans with a title of its own and BRO's title is unchanged.
 * **S: Let an Edit's `env` values use the names its steps make.** A strategy's `with`, a `compute` step's inputs and the pull request title use them already; `env` is rendered once, before the first step ([O4](design/CONFIG_UNITS.md#o4-what-is-the-shape-of-an-edit)). Done when an `env` value can use a name a `load` made.
 * **S: Ship a chart release whose line has ended to the oldest maintained line above it.** A release goes to the line its major names ([O14 addendum](design/CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)); a line past its end of life has no branch to take it today. Done when a release of an ended line's major is planned for the next maintained line and keeps its major.
+
+### Charts v2
+
+From v2.16 charts works from `staging` and `production`, shared by every line, and a chart's major says which lines a release serves ([rancher-charts](process/rancher-charts.md)). What `gero` writes there is decided with this work; the items below are what reading and planning need. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
+
+* **M: Add the `chartVersion` scheme to `internal/tagscheme`.** It reads the part after `+up` and answers Valid, LineOf, Latest, IsStable and Compare. Done when the `rancher-charts` stream resolves its newest tag instead of failing with "scheme chartVersion is not built".
+* **M: Read a `chartVersion` series as a floor.** A line takes its newest release whose major is the highest at or below its series' major, and one release serves several lines ([O14 addendum](design/CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)). Needs the `chartVersion` scheme. Done when the cases of v2.11 with v2.12 and of v2.17 with v2.16 pass as tests.
+* **S: Give a block of `branches` its own pull request fields.** `title`, `labels` and `botLabels` on a block override the Project's for its lines ([O14](design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)); `ship`, `repo sync`, `backport` and the pull request executor read the fields of the target's line. Done when a block's title is the title of a pull request to one of its lines, and a line of another block keeps the Project's.
+* **M: Open one pull request for each shared branch.** Lines of a `stageBranches` block share their branches, so one release that two of them take lands once, and a shared branch is reported for every line it serves, not only the first listed. Done when shipping one release to two lines of `staging` plans one pull request, and `repo status` shows the branch for each line.
 
 ### The config contract and the foundation
 
@@ -91,9 +96,18 @@ Tracking issues show where each release stands, and `gero ci:reconcile` keeps th
 * **L: Build `gero ci:reconcile`.** It brings the tracking issues in line with what the repos hold, with its reads and writes of issues, check runs and releases behind an interface of its own, and runs from both triggers. It is a stub today. Done when a fixture-driven test reconciles drift in either direction.
 * **M: Create the `gero/stale` and `gero/superseded` labels on demand and reconcile them.** Done when a superseded PR gains the label and a current one loses it.
 * **M: Honor `gero/hold`.** Check for it before work, so a held line is skipped, with a warning on workstation commands. Done when a held line is skipped and says why.
-* **L: Build the `Procedure`, the smallest form first.** Several Edits of one release, with an order or a gate between them, and a value of one Edit passed to the next ([O18](design/CONFIG_UNITS.md#o18-how-do-several-changes-go-together)). The first case is charts' tracking entry beside the bump. Done when one release opens the bump and the tracking pull request together, the base worked out in the first given to the second, and the second can also run alone from what the first merged.
-* **M: Track a chart release on `automation-core` with `chartsTrackingEntry`.** A Holding may name a fixed `branch` and an `at.file` with one `*`; the strategy sets each chart's entry in the line's open patch file to the chart version the bump makes, with its upstream's prerelease removed, as `charts:prepareRelease` of `ob-charts-tool` does in a batch ([O16](design/CONFIG_UNITS.md#o16-where-is-a-release-tracked-on-a-branch-that-no-line-has)). One pull request covers every line of the release, opened in the same run as the bump. Needs the charts bump and the `Procedure`. Done when a test against fakes opens both pull requests from one release and a dry run's entry matches one the team writes by hand.
 * **S: Define the `gero/*` label names once,** as constants the whole tool shares. Done when no label name is written twice.
+
+### Chart release tracking
+
+A chart release is tracked on charts' `automation-core` branch, the same for charts v1 and v2, as a unit of its own ([O16](design/CONFIG_UNITS.md#o16-how-is-a-release-tracked-on-automation-core)).
+
+* **L: Open the tracking pull request on `automation-core` with a command of its own.** Explore first what a tracking pull request looks like (its title, the lines it covers, the entries and flags) and what of it varies, asking the graph for what it already knows, then decide the config shape. Done when the command opens the pull request for a chart release and a dry run's entry matches one the team writes by hand.
+* **M: Run the tracking command as a step of a `ship` into `rancher-charts`.** On a workstation it follows the bump in the same run; in CI with tracking issues, after the bump has merged. Needs the command. Done when one `ship` of a BRO release plans the bump and the tracking pull request.
+
+### The Procedure
+
+* **L: Build the `Procedure`, the smallest form first.** Several changes of one release, with an order or a gate between them, and a change's declared outputs read by name by a later one ([O18](design/CONFIG_UNITS.md#o18-how-do-several-changes-go-together)). Done when one release opens two changes in order, the second reading an output of the first, and the second can also run alone from what the first merged.
 
 ### Workflow rendering and `VERSION.md`
 
