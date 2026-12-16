@@ -91,3 +91,34 @@ func TestTheChartsBumpOfTheConfigCommitsAsTheTeamsScriptDoes(t *testing.T) {
 	assert.Equal(t, "rancher-backup:\n  - 110.0.6+up11.0.7-rc.1\n  - 110.0.5+up11.0.6\nrancher-backup-crd:\n  - 110.0.6+up11.0.7-rc.1\n  - 110.0.5+up11.0.6\n", tree["release.yaml"], "the chart and its CRD chart listed")
 	assert.Equal(t, "+appVersion: v11.0.7-rc.1\n", tree["packages/rancher-backup/generated-changes/patch/Chart.yaml.patch"])
 }
+
+// A webhook release into charts v1 plans with the names of its own landing: its
+// chart, and the base by webhook's pattern, <floor>.0.<upstream patch>.
+func TestWebhookIntoChartsV1HasTheNamesOfItsOwnLanding(t *testing.T) {
+	cfg, rep := appconfig.Load(os.DirFS("../../config"), config.Context{Now: time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)})
+	require.NoError(t, rep.Err())
+	g := chain.Build(cfg)
+	e, err := NewEngine(Builtin(), g)
+	require.NoError(t, err)
+	e.ReadReleaseFilesWith(releaseFiles{
+		"https://github.com/rancher/webhook/releases/download/v0.11.4/rancher-webhook-0.11.4.tgz": chartArchive(t, ">= 2.15.0-0 < 2.16.0-0"),
+	})
+	var route Route
+	for _, r := range e.RoutesFrom(g.Project("webhook")) {
+		if r.Consumer.Name() == "rancher-charts" {
+			route = r
+		}
+	}
+	require.NotNil(t, route.Consumer, "a route from webhook into rancher-charts")
+	targets, err := route.TargetsFor("v2.15")
+	require.NoError(t, err)
+	require.NotEmpty(t, targets)
+	tree := files{"packages/rancher-webhook/package.yaml": "url: https://github.com/rancher/webhook/releases/download/v0.11.3/rancher-webhook-0.11.3.tgz\nversion: 110.0.3\n"}
+
+	got, err := route.Values(bg, tree, targets[0], "v0.11.4", "abc")
+
+	require.NoError(t, err)
+	assert.Equal(t, "rancher-webhook", got["chart"])
+	assert.Equal(t, "110.0.4", got["chartBase"])
+	assert.Equal(t, "110.0.4+up0.11.4", got["chartVersion"])
+}
