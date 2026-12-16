@@ -33,12 +33,13 @@ refs: {project: rancher-charts}
 spec:
   scheme: chartVersion         # CHART+upUPSTREAM; prerelease is read from the part after +up
   lines:
-    - {line: v2.17, series: "112.x"}
-    - {line: v2.16, series: "111.x"}
-    - {line: v2.15, series: "110.x"}
-    - {line: v2.14, series: "109.x"}
-    - {line: v2.13, series: "108.x"}
-    - {line: v2.12, series: "107.x"}
+    # The chart major of each line, a chart's floor: charts' own encoding, copied from its config/version_rules.json.
+    - {line: v2.17, floor: 112}
+    - {line: v2.16, floor: 111}
+    - {line: v2.15, floor: 110}
+    - {line: v2.14, floor: 109}
+    - {line: v2.13, floor: 108}
+    - {line: v2.12, floor: 107}
 ---
 # What charts holds of BRO: the two chart URLs in the package file, on the dev branch, until v2.15. Charts v2 keeps no
 # package file of the chart, and its path is not modelled yet.

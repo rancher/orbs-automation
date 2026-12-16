@@ -19,12 +19,9 @@ const (
 	DefaultTagPattern = "v*"
 )
 
-// A series is a major (9.x), or for semver a major and a minor (0.9.x); a chart's
-// is a major only.
-var (
-	semverSeries = regexp.MustCompile(`^([0-9]+)(?:\.([0-9]+))?\.x$`)
-	chartSeries  = regexp.MustCompile(`^([0-9]+)\.x$`)
-)
+// A series is a major (9.x), or a major and a minor (0.9.x). A chart's line gives
+// a floor in place of one.
+var semverSeries = regexp.MustCompile(`^([0-9]+)(?:\.([0-9]+))?\.x$`)
 
 // SetDefaults fills the scheme and the tag pattern.
 func (s *Stream) SetDefaults() {
@@ -82,6 +79,7 @@ func (s *Stream) validateLines(r *config.Report) {
 		series semver.Series
 	}
 	var series []taken
+	floors := map[int]string{}
 	for i, l := range spec.Lines {
 		at := fmt.Sprintf("spec.lines[%d]", i)
 		switch {
@@ -93,6 +91,9 @@ func (s *Stream) validateLines(r *config.Report) {
 			checkLineID(r, at+".line", l.Line)
 		}
 		seen[l.Line] = true
+		if l.Floor != 0 && spec.Scheme != SchemeChartVersion {
+			r.Errorf(at+".floor", "is only for a %s stream", SchemeChartVersion)
+		}
 
 		switch spec.Scheme {
 		case SchemeCalverLineStage:
@@ -101,14 +102,18 @@ func (s *Stream) validateLines(r *config.Report) {
 			}
 			continue
 		case SchemeChartVersion:
-			if l.Series == "" {
-				r.Errorf(at+".series", "is required, such as 111.x")
-				continue
+			if l.Series != "" {
+				r.Errorf(at+".series", "is not given: a chart's line gives its floor")
 			}
-			if !chartSeries.MatchString(l.Series) {
-				r.Errorf(at+".series", "%q must be a major series such as 111.x", l.Series)
-				continue
+			switch first, dup := floors[l.Floor]; {
+			case l.Floor <= 0:
+				r.Errorf(at+".floor", "is required, such as 111: the chart major of the line")
+			case dup:
+				r.Errorf(at+".floor", "%d is already the floor of line %s", l.Floor, first)
+			default:
+				floors[l.Floor] = l.Line
 			}
+			continue
 		default:
 			if l.Series == "" {
 				r.Errorf(at+".series", "is required, such as 9.x or 0.9.x")

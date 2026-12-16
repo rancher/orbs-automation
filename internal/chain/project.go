@@ -441,7 +441,7 @@ func (p *Project) ReleaseTargets() []ReleaseTarget {
 		var out []ReleaseTarget
 		for _, s := range p.streams {
 			for _, line := range s.Lines() {
-				out = append(out, ReleaseTarget{Line: line, Series: p.SeriesOf(line), Branch: p.DefaultBranch(), IsDefault: true})
+				out = append(out, ReleaseTarget{Line: line, Series: p.SeriesOf(line), Floor: p.FloorOf(line), Branch: p.DefaultBranch(), IsDefault: true})
 			}
 		}
 		if len(out) == 0 {
@@ -451,14 +451,14 @@ func (p *Project) ReleaseTargets() []ReleaseTarget {
 	}
 	var out []ReleaseTarget
 	for _, lb := range p.LineBranches() {
-		series := p.SeriesOf(lb.Line)
+		series, floor := p.SeriesOf(lb.Line), p.FloorOf(lb.Line)
 		if len(lb.Stages) == 0 {
-			out = append(out, ReleaseTarget{Line: lb.Line, Series: series, Branch: lb.Branch, IsDefault: lb.IsDefault})
+			out = append(out, ReleaseTarget{Line: lb.Line, Series: series, Floor: floor, Branch: lb.Branch, IsDefault: lb.IsDefault})
 			continue
 		}
 		for _, stage := range p.Stages() {
 			if branch, ok := lb.Stages[stage]; ok {
-				out = append(out, ReleaseTarget{Line: lb.Line, Series: series, Stage: stage, Branch: branch})
+				out = append(out, ReleaseTarget{Line: lb.Line, Series: series, Floor: floor, Stage: stage, Branch: branch})
 			}
 		}
 	}
@@ -475,6 +475,17 @@ func (p *Project) ReleaseTargetsOf(line string) []ReleaseTarget {
 		}
 	}
 	return out
+}
+
+// FloorOf is the floor a chart stream of the project gives a line, the first to
+// give one; 0 when none does.
+func (p *Project) FloorOf(line string) int {
+	for _, s := range p.streams {
+		if floor, ok := s.Floor(line); ok {
+			return floor
+		}
+	}
+	return 0
 }
 
 // SeriesOf is the version series a stream of the project gives a line, the first to

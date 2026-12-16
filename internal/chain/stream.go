@@ -103,6 +103,14 @@ func (s *Stream) Series(line string) (series string, ok bool) {
 // gives a chart whose floor is the line. ok is false when the stream does not list
 // the line or gives it no floor.
 func (s *Stream) Floor(line string) (major int, ok bool) {
+	if s.Doc.Spec.Scheme != v1alpha3.SchemeChartVersion {
+		return 0, false
+	}
+	for _, l := range s.Doc.Spec.Lines {
+		if lines.Normalize(l.Line) == lines.Normalize(line) {
+			return l.Floor, l.Floor > 0
+		}
+	}
 	return 0, false
 }
 
@@ -127,11 +135,24 @@ func (s *Stream) Stages() []v1alpha3.Stage {
 }
 
 // LineOf returns the line a tag is of, for a stream whose lines are version
-// series: the line whose series holds the tag's version. ok is false for a tag in
-// no series, for a universal stream, and for a calver stream, whose tag carries
-// its line and is read by the tag scheme.
+// series: the line whose series holds the tag's version, or for a chart version
+// the line whose floor is its major. ok is false for a tag in no series or of no
+// floor, for a universal stream, and for a calver stream, whose tag carries its
+// line and is read by the tag scheme.
 func (s *Stream) LineOf(tag string) (line string, ok bool) {
 	if s.Doc.Spec.Universal || s.Doc.Spec.Scheme == v1alpha3.SchemeCalverLineStage {
+		return "", false
+	}
+	if s.Doc.Spec.Scheme == v1alpha3.SchemeChartVersion {
+		v, ok := semver.Parse(tag)
+		if !ok {
+			return "", false
+		}
+		for _, l := range s.Doc.Spec.Lines {
+			if l.Floor > 0 && uint64(l.Floor) == v.Major {
+				return l.Line, true
+			}
+		}
 		return "", false
 	}
 	for _, l := range s.Doc.Spec.Lines {
