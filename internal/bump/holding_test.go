@@ -74,6 +74,32 @@ func TestReleaseOfAFile(t *testing.T) {
 	}, rel)
 }
 
+func TestReleaseOfAHelmChartIsItsPackagedFile(t *testing.T) {
+	g := chaintest.Load(t,
+		chaintest.Lines("v2.16"),
+		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
+		chaintest.Doc("Stream", "prod", "{project: prod}", "  universal: true\n"),
+		chaintest.Doc("Artifact", "chart", "{stream: prod}", "  kind: helmChart\n  name: prod-chart\n"),
+		chaintest.Doc("Artifact", "odd-chart", "{stream: prod}", "  kind: helmChart\n  name: odd\n  file: \"odd-{tag}.tgz\"\n"),
+		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n"),
+		chaintest.Doc("Holding", "h0", "{project: cons, artifact: chart}", "  at: {file: package.yaml, key: url}\n  holds: {kind: release, form: \"{url}\"}\n"),
+		chaintest.Doc("Holding", "h1", "{project: cons, artifact: odd-chart}", "  at: {file: odd.yaml, key: url}\n  holds: {kind: release, form: \"{url}\"}\n"),
+	)
+	byName := map[string]*chain.Holding{}
+	for _, h := range g.Holdings() {
+		byName[h.Name()] = h
+	}
+
+	rel, err := ReleaseOf(byName["h0"], "v1.2.0", "abc123")
+	require.NoError(t, err)
+	assert.Equal(t, "prod-chart-1.2.0.tgz", rel.File, "Helm's name for the package of a chart")
+	assert.Equal(t, "https://github.com/acme/prod/releases/download/v1.2.0/prod-chart-1.2.0.tgz", rel.URL)
+
+	rel, err = ReleaseOf(byName["h1"], "v1.2.0", "abc123")
+	require.NoError(t, err)
+	assert.Equal(t, "odd-v1.2.0.tgz", rel.File, "the file the chart says")
+}
+
 func TestReleaseOfATagWithAPrefix(t *testing.T) {
 	h := holdingsOfStream(t, "  tagPattern: \"pkg-a/v*\"\n  universal: true\n", imageHolding, chartHolding)
 

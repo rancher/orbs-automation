@@ -557,6 +557,27 @@ func TestAFileNameIsUniqueWithinAStreamNotAProject(t *testing.T) {
 	})
 }
 
+func TestAHelmChartIsUniqueInItsStream(t *testing.T) {
+	const chart = "  kind: helmChart\n  name: rancher-backup\n"
+	base := []string{
+		doc("Project", "p", "", projectSpec),
+		doc("Stream", "s1", "{project: p}", streamSpec),
+		doc("Stream", "s2", "{project: p}", streamSpec+"  tagPattern: \"w*\"\n"),
+		doc("Artifact", "c1", "{stream: s1}", chart),
+	}
+
+	t.Run("one chart in the streams of two minors is fine", func(t *testing.T) {
+		rep := validateSet(t, append(base, doc("Artifact", "c2", "{stream: s2}", chart))...)
+
+		assert.Empty(t, rep.Findings)
+	})
+	t.Run("twice in one stream is not", func(t *testing.T) {
+		rep := validateSet(t, append(base, doc("Artifact", "c2", "{stream: s1}", chart))...)
+
+		assert.True(t, hasSetError(rep, `Artifact "c2"`, "spec.name", `already an artifact of Stream "s1"`), "%v", rep.Findings)
+	})
+}
+
 func TestAProjectDoesNotHoldSomethingOfItself(t *testing.T) {
 	p := doc("Project", "p", "", projectSpec)
 	s := doc("Stream", "s", "{project: p}", streamSpec)

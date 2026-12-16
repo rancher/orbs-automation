@@ -30,6 +30,8 @@ func TestAValidArtifactHasNoFindings(t *testing.T) {
 		"a file named by the tag":        "  kind: file\n  name: \"libfoo-{tag}.zip\"\n",
 		"a file with a modifier":         "  kind: file\n  name: \"x-{tag|trimprefix:v}.tgz\"\n",
 		"a Go module":                    "  kind: gomod\n  name: github.com/rancher/wrangler/v3\n",
+		"a Helm chart":                   "  kind: helmChart\n  name: rancher-backup\n",
+		"a Helm chart with its file":     "  kind: helmChart\n  name: rancher-backup\n  file: \"rancher-backup-v{version}.tgz\"\n",
 		"a Go module in a subdirectory":  "  kind: gomod\n  name: github.com/rancher/ob-charts-tool/helmtools\n",
 		"a range of lines":               "  kind: image\n  name: a/b\n  lines: {since: v2.14, until: v2.16}\n",
 		"a range with the same two ends": "  kind: image\n  name: a/b\n  lines: {since: v2.15, until: v2.15}\n",
@@ -47,8 +49,13 @@ func TestArtifactRules(t *testing.T) {
 	tests := []struct {
 		name, spec, path, want string
 	}{
-		{"no kind", "  name: a/b\n", "spec.kind", "image, file or gomod"},
-		{"a kind that is neither", "  kind: chart\n  name: a/b\n", "spec.kind", "image, file or gomod"},
+		{"no kind", "  name: a/b\n", "spec.kind", "image, file, helmChart or gomod"},
+		{"a kind that is neither", "  kind: chart\n  name: a/b\n", "spec.kind", "image, file, helmChart or gomod"},
+		{"a chart name with a variable", "  kind: helmChart\n  name: \"rancher-backup-{version}\"\n", "spec.name", "chart's name"},
+		{"a chart name that is not lowercase", "  kind: helmChart\n  name: Rancher-Backup\n", "spec.name", "chart's name"},
+		{"a chart's file with an unknown variable", "  kind: helmChart\n  name: a\n  file: \"a-{nope}.tgz\"\n", "spec.file", "unknown placeholder {nope}"},
+		{"a file on what is not a Helm chart", "  kind: file\n  name: x\n  file: y\n", "spec.file", "helmChart"},
+		{"registries on a Helm chart", "  kind: helmChart\n  name: a\n  registries: [dockerhub]\n", "spec.registries", "image"},
 		{"no name", "  kind: image\n", "spec.name", "required"},
 		{"an image name with a variable", "  kind: image\n  name: \"rancher/{tag}\"\n", "spec.name", "variables"},
 		{"a file name with an unknown variable", "  kind: file\n  name: \"x-{nope}.tgz\"\n", "spec.name", "unknown placeholder {nope}"},
@@ -130,4 +137,14 @@ func TestArtifactPinRules(t *testing.T) {
 			assert.True(t, hasError(rep, tt.path, tt.want), "want an error at %s containing %q, got %v", tt.path, tt.want, rep.Findings)
 		})
 	}
+}
+
+func TestAHelmChartsFileIsHelmsPackageNameUnlessWritten(t *testing.T) {
+	a, rep := loadArtifact(t, "  kind: helmChart\n  name: rancher-backup\n")
+	require.Empty(t, rep.Findings)
+	assert.Equal(t, "rancher-backup-{version}.tgz", a.Spec.File)
+
+	a, rep = loadArtifact(t, "  kind: helmChart\n  name: rancher-backup\n  file: \"rancher-backup-{tag}.tgz\"\n")
+	require.Empty(t, rep.Findings)
+	assert.Equal(t, "rancher-backup-{tag}.tgz", a.Spec.File)
 }
