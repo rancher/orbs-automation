@@ -84,7 +84,7 @@ func (r resolution) checkTarget(ctx context.Context, ws Reader, sp spec, in Inpu
 	}
 	// What the steps run in is only worked out for a target that has a PR to make:
 	// one that holds what it should has nothing to run, whatever its go.mod says.
-	env, err := r.route.EnvOf(ctx, tree, sp.target)
+	env, err := r.route.EnvOf(ctx, tree, sp.target, sp.release.Tag)
 	if err != nil {
 		tp.Status = StatusBlocked
 		tp.Blockers = append(tp.Blockers, "toolchain: "+err.Error())

@@ -70,7 +70,7 @@ func TestEnvOfTheToolchainLineOfGoMod(t *testing.T) {
 	route, target := envRoute(t, goEdit("regen", toolchainEnv))
 	tree := &goTree{files: map[string]string{"go.mod": "module m\n\ngo 1.26\n\ntoolchain go1.26.10\n"}}
 
-	got, err := route.EnvOf(bg, tree, target)
+	got, err := route.EnvOf(bg, tree, target, "v1.2.0")
 
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"GOTOOLCHAIN": "go1.26.10"}, got)
@@ -80,7 +80,7 @@ func TestEnvOfAGoLineWithAPatchWhenThereIsNoToolchainLine(t *testing.T) {
 	route, target := envRoute(t, goEdit("regen", toolchainEnv))
 	tree := &goTree{files: map[string]string{"go.mod": "module m\n\ngo 1.26.3\n"}}
 
-	got, err := route.EnvOf(bg, tree, target)
+	got, err := route.EnvOf(bg, tree, target, "v1.2.0")
 
 	require.NoError(t, err)
 	assert.Equal(t, "go1.26.3", got["GOTOOLCHAIN"], "no release list was needed")
@@ -92,7 +92,7 @@ func TestEnvOfAGoLineWithNoPatchIsTheNewestPatchOfTheMinor(t *testing.T) {
 	route.GoReleases = list
 	tree := &goTree{files: map[string]string{"go.mod": "module m\n\ngo 1.26\n"}}
 
-	got, err := route.EnvOf(bg, tree, target)
+	got, err := route.EnvOf(bg, tree, target, "v1.2.0")
 
 	require.NoError(t, err)
 	assert.Equal(t, "go1.26.10", got["GOTOOLCHAIN"])
@@ -103,14 +103,14 @@ func TestEnvOfAGoLineWithNoPatchAndNoReleaseListSaysToNameAToolchain(t *testing.
 	route, target := envRoute(t, goEdit("regen", toolchainEnv))
 	tree := &goTree{files: map[string]string{"go.mod": "module m\n\ngo 1.26\n"}}
 
-	_, err := route.EnvOf(bg, tree, target)
+	_, err := route.EnvOf(bg, tree, target, "v1.2.0")
 
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "go 1.26")
 	assert.ErrorContains(t, err, "toolchain line")
 
 	route.GoReleases = &releases{err: errors.New("offline")}
-	_, err = route.EnvOf(bg, tree, target)
+	_, err = route.EnvOf(bg, tree, target, "v1.2.0")
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "offline", "and why the list could not say")
 	assert.ErrorContains(t, err, "toolchain line")
@@ -119,7 +119,7 @@ func TestEnvOfAGoLineWithNoPatchAndNoReleaseListSaysToNameAToolchain(t *testing.
 func TestEnvOfABranchWithNoGoModLeavesTheEntryOut(t *testing.T) {
 	route, target := envRoute(t, goEdit("regen", toolchainEnv+"    GOFLAGS: -mod=mod\n"))
 
-	got, err := route.EnvOf(bg, &goTree{files: map[string]string{}}, target)
+	got, err := route.EnvOf(bg, &goTree{files: map[string]string{}}, target, "v1.2.0")
 
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"GOFLAGS": "-mod=mod"}, got, "a value that renders empty is not set, so the local Go is not told it is the empty string")
@@ -128,11 +128,11 @@ func TestEnvOfABranchWithNoGoModLeavesTheEntryOut(t *testing.T) {
 func TestEnvOfAGoModThatCannotBeReadOrParsedIsAnError(t *testing.T) {
 	route, target := envRoute(t, goEdit("regen", toolchainEnv))
 
-	_, err := route.EnvOf(bg, &goTree{err: errors.New("rate limited")}, target)
+	_, err := route.EnvOf(bg, &goTree{err: errors.New("rate limited")}, target, "v1.2.0")
 	require.Error(t, err, "a read that failed is not a file that is not there")
 	assert.ErrorContains(t, err, "rate limited")
 
-	_, err = route.EnvOf(bg, &goTree{files: map[string]string{"go.mod": "module m\n\ngo\n"}}, target)
+	_, err = route.EnvOf(bg, &goTree{files: map[string]string{"go.mod": "module m\n\ngo\n"}}, target, "v1.2.0")
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "go.mod")
 }
@@ -141,7 +141,7 @@ func TestEnvOfReadsGoModOnlyWhenAValueUsesIt(t *testing.T) {
 	route, target := envRoute(t, goEdit("regen", "    GOFLAGS: -mod=mod\n    NOTE: \"{line} on {branch}\"\n"))
 	tree := &goTree{files: map[string]string{"go.mod": "module m\n\ngo 1.26.3\n"}}
 
-	got, err := route.EnvOf(bg, tree, target)
+	got, err := route.EnvOf(bg, tree, target, "v1.2.0")
 
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"GOFLAGS": "-mod=mod", "NOTE": "v2.15 on r15"}, got)
@@ -152,7 +152,7 @@ func TestEnvOfReadsGoModOnceForAllTheValuesThatUseIt(t *testing.T) {
 	route, target := envRoute(t, goEdit("regen", toolchainEnv+"    ALSO: \"{goToolchain}\"\n"))
 	tree := &goTree{files: map[string]string{"go.mod": "module m\n\ngo 1.26.3\n"}}
 
-	got, err := route.EnvOf(bg, tree, target)
+	got, err := route.EnvOf(bg, tree, target, "v1.2.0")
 
 	require.NoError(t, err)
 	assert.Equal(t, "go1.26.3", got["ALSO"])
@@ -163,12 +163,12 @@ func TestEnvOfTwoEditsThatAgreeIsOneEntryAndThatDisagreeIsAnError(t *testing.T) 
 	tree := &goTree{files: map[string]string{"go.mod": "module m\n\ngo 1.26.3\n"}}
 
 	route, target := envRoute(t, goEdit("a", toolchainEnv), goEdit("b", toolchainEnv+"    GOFLAGS: -mod=mod\n"))
-	got, err := route.EnvOf(bg, tree, target)
+	got, err := route.EnvOf(bg, tree, target, "v1.2.0")
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"GOTOOLCHAIN": "go1.26.3", "GOFLAGS": "-mod=mod"}, got)
 
 	route, target = envRoute(t, goEdit("a", "    GOFLAGS: -mod=mod\n"), goEdit("b", "    GOFLAGS: -mod=vendor\n"))
-	_, err = route.EnvOf(bg, tree, target)
+	_, err = route.EnvOf(bg, tree, target, "v1.2.0")
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "GOFLAGS")
 	assert.ErrorContains(t, err, `"a"`)
@@ -178,7 +178,7 @@ func TestEnvOfTwoEditsThatAgreeIsOneEntryAndThatDisagreeIsAnError(t *testing.T) 
 func TestEnvOfAnEditWithNoEnvIsEmpty(t *testing.T) {
 	route, target := envRoute(t, chaintest.Doc("Edit", "plain", "{holding: bro-holds-wr}", "  postEdit:\n    - {run: x}\n"))
 
-	got, err := route.EnvOf(bg, &goTree{files: map[string]string{}}, target)
+	got, err := route.EnvOf(bg, &goTree{files: map[string]string{}}, target, "v1.2.0")
 
 	require.NoError(t, err)
 	assert.Empty(t, got)

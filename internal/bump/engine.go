@@ -340,7 +340,7 @@ type GoReleases interface {
 // the edits' env values rendered for the target, each variable read from the tree
 // only when a value uses it. An entry that renders empty is left out. Two edits that
 // set one name to different values are an error.
-func (r Route) EnvOf(ctx context.Context, tree Tree, t Target) (map[string]string, error) {
+func (r Route) EnvOf(ctx context.Context, tree Tree, t Target, tag string) (map[string]string, error) {
 	vars := map[string]string{"line": t.Line, "branch": t.Branch}
 	haveToolchain := false
 	out, setBy := map[string]string{}, map[string]string{}
@@ -822,7 +822,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 	if len(holdings) > 0 {
 		pattern = tagPatternOf(holdings[0])
 	}
-	edits, err := r.EnvOf(ctx, tree, t) // before anything is written: a toolchain it cannot name stops the run
+	edits, err := r.EnvOf(ctx, tree, t, tag) // before anything is written: a toolchain it cannot name stops the run
 	if err != nil {
 		return Result{}, err
 	}
