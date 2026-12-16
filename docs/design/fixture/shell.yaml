@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
 # shell: owned, one stream for each line, one image; Rancher holds it.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: shell
 spec:
@@ -14,7 +14,7 @@ spec:
       - {line: v2.13, branch: release/v2.13}
       - {line: v2.12, branch: release/v2.12}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: shell
 refs: {project: shell}
@@ -28,7 +28,7 @@ spec:
     - {line: v2.13, series: "0.6.x"}
     - {line: v2.12, series: "0.5.x"}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: shell-image
 refs: {stream: shell}

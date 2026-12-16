@@ -65,7 +65,7 @@ func TestDecodeFixture(t *testing.T) {
 
 func TestDecodeEnvelope(t *testing.T) {
 	p := decodeOne[*Project](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: shell
 spec:
@@ -88,7 +88,7 @@ func TestDecodeManagedByIsOneIdOrAList(t *testing.T) {
 		"a list of one": {"[orbs]", ManagedBy{"orbs"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			p := decodeOne[*Project](t, "apiVersion: gero/v1alpha2\nkind: Project\nname: p\nspec:\n  repo: {name: a/b, managedBy: "+tt.written+"}\n")
+			p := decodeOne[*Project](t, "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: p\nspec:\n  repo: {name: a/b, managedBy: "+tt.written+"}\n")
 
 			assert.Equal(t, tt.want, p.Spec.Repo.ManagedBy)
 		})
@@ -97,7 +97,7 @@ func TestDecodeManagedByIsOneIdOrAList(t *testing.T) {
 
 func TestDecodeTeams(t *testing.T) {
 	ts := decodeOne[*Teams](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Teams
 name: rancher
 spec:
@@ -112,7 +112,7 @@ spec:
 
 func TestDecodeProject(t *testing.T) {
 	p := decodeOne[*Project](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: rancher-charts
 spec:
@@ -155,7 +155,7 @@ spec:
 
 func TestDecodeExternalRepo(t *testing.T) {
 	p := decodeOne[*Project](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: example-sdk
 spec:
@@ -167,7 +167,7 @@ spec:
 
 func TestDecodeRepoIsNotExternalByDefault(t *testing.T) {
 	p := decodeOne[*Project](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: shell
 spec:
@@ -179,7 +179,7 @@ spec:
 
 func TestDecodeStream(t *testing.T) {
 	s := decodeOne[*Stream](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: shell
 refs: {project: shell}
@@ -209,7 +209,7 @@ spec:
 
 func TestDecodeArtifact(t *testing.T) {
 	a := decodeOne[*Artifact](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: rancher-server-image
 refs: {stream: rancher}
@@ -228,7 +228,7 @@ spec:
 
 func TestDecodeHolding(t *testing.T) {
 	h := decodeOne[*Holding](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: assets-pins-charts
 refs: {project: rancher-assets, from: rancher-charts}
@@ -252,7 +252,7 @@ spec:
 
 func TestDecodeHoldingWithLocations(t *testing.T) {
 	h := decodeOne[*Holding](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: rancher-holds-lasso
 refs: {project: rancher, artifact: lasso-v0-2-module}
@@ -271,7 +271,7 @@ spec:
 
 func TestDecodeEdit(t *testing.T) {
 	e := decodeOne[*Edit](t, `
-apiVersion: gero/v1alpha2
+apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: rancher-build-yaml-steps
 refs: {holding: [rancher-holds-shell, rancher-holds-assets]}
@@ -297,7 +297,7 @@ spec:
 
 func TestAStrategyValueIsAStringOrAListOfThem(t *testing.T) {
 	e := decodeOne[*Edit](t, `
-apiVersion: gero/v1alpha2
+apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: e
 refs: {holding: [h]}
@@ -317,7 +317,7 @@ func TestAStrategyValueIsNoMappingAndNoListOfThem(t *testing.T) {
 		"a list with a mapping": "{charts: [a, {b: c}]}",
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, rep := decodeReport(t, "apiVersion: gero/v1alpha2\nkind: Edit\nname: e\nrefs: {holding: [h]}\nspec:\n  action: {name: s, with: "+with+"}\n")
+			_, rep := decodeReport(t, "apiVersion: mechanics.gero/v1alpha3\nkind: Edit\nname: e\nrefs: {holding: [h]}\nspec:\n  action: {name: s, with: "+with+"}\n")
 
 			require.Error(t, rep.Err())
 			assert.Contains(t, rep.Err().Error(), "string or a list of strings")
@@ -327,7 +327,7 @@ func TestAStrategyValueIsNoMappingAndNoListOfThem(t *testing.T) {
 
 func TestDecodeRancherLines(t *testing.T) {
 	l := decodeOne[*RancherLines](t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: RancherLines
 name: rancher
 spec:
@@ -353,18 +353,18 @@ spec:
 
 func TestDecodeSeveralDocuments(t *testing.T) {
 	objs := decodeAll(t, `
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: a
 spec: {repo: {name: acme/a}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: a
 refs: {project: a}
 spec: {universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: a-image
 refs: {stream: a}
@@ -388,20 +388,20 @@ func TestDecodeErrors(t *testing.T) {
 		name, src string
 		want      []string
 	}{
-		{"an apiVersion of the old shape", "apiVersion: gero/v1alpha1\nkind: Project\nname: a\n", []string{"apiVersion", "gero/v1alpha1", "gero/v1alpha2"}},
+		{"an apiVersion of the old shape", "apiVersion: gero/v1alpha1\nkind: Project\nname: a\n", []string{"apiVersion", "gero/v1alpha1", "graph.gero/v1alpha3"}},
 		{"no apiVersion", "kind: Project\nname: a\n", []string{"apiVersion"}},
-		{"an unknown kind", "apiVersion: gero/v1alpha2\nkind: Widget\nname: a\n", []string{"kind", "Widget"}},
-		{"no kind", "apiVersion: gero/v1alpha2\nname: a\n", []string{"kind"}},
-		{"no name", "apiVersion: gero/v1alpha2\nkind: Project\n", []string{"name is required"}},
-		{"an unknown top level field", "apiVersion: gero/v1alpha2\nkind: Project\nname: a\nmetadata: {}\n", []string{"metadata"}},
-		{"the owned field, which is worked out from managedBy", "apiVersion: gero/v1alpha2\nkind: Project\nname: a\nspec:\n  repo: {name: a/b, owned: true}\n", []string{"owned"}},
-		{"an unknown spec field", "apiVersion: gero/v1alpha2\nkind: Stream\nname: a\nspec:\n  bogus: 1\n", []string{"bogus"}},
-		{"an unknown field in a location", "apiVersion: gero/v1alpha2\nkind: Holding\nname: a\nspec:\n  at: {file: f, key: k, bogus: 1}\n", []string{"bogus"}},
-		{"an unknown field in a location of a list", "apiVersion: gero/v1alpha2\nkind: Holding\nname: a\nspec:\n  at:\n    - {file: f, key: k}\n    - {file: g, key: k, bogus: 1}\n", []string{"bogus"}},
-		{"the write's title on the Edit, which is the action's", "apiVersion: gero/v1alpha2\nkind: Edit\nname: a\nrefs: {holding: h}\nspec:\n  commitTitle: t\n  postEdit:\n    - {run: x}\n", []string{"commitTitle"}},
-		{"at that is a word", "apiVersion: gero/v1alpha2\nkind: Holding\nname: a\nspec:\n  at: go.mod\n", []string{"at"}},
-		{"a ref that is not a name or a list", "apiVersion: gero/v1alpha2\nkind: Stream\nname: a\nrefs:\n  project: {x: y}\n", []string{"project", "name"}},
-		{"a branch that is a list", "apiVersion: gero/v1alpha2\nkind: Project\nname: a\nspec:\n  branches:\n    lines:\n      - {line: v2.16, branch: [a, b]}\n", []string{"branch"}},
+		{"an unknown kind", "apiVersion: graph.gero/v1alpha3\nkind: Widget\nname: a\n", []string{"kind", "Widget"}},
+		{"no kind", "apiVersion: graph.gero/v1alpha3\nname: a\n", []string{"kind"}},
+		{"no name", "apiVersion: graph.gero/v1alpha3\nkind: Project\n", []string{"name is required"}},
+		{"an unknown top level field", "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: a\nmetadata: {}\n", []string{"metadata"}},
+		{"the owned field, which is worked out from managedBy", "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: a\nspec:\n  repo: {name: a/b, owned: true}\n", []string{"owned"}},
+		{"an unknown spec field", "apiVersion: graph.gero/v1alpha3\nkind: Stream\nname: a\nspec:\n  bogus: 1\n", []string{"bogus"}},
+		{"an unknown field in a location", "apiVersion: graph.gero/v1alpha3\nkind: Holding\nname: a\nspec:\n  at: {file: f, key: k, bogus: 1}\n", []string{"bogus"}},
+		{"an unknown field in a location of a list", "apiVersion: graph.gero/v1alpha3\nkind: Holding\nname: a\nspec:\n  at:\n    - {file: f, key: k}\n    - {file: g, key: k, bogus: 1}\n", []string{"bogus"}},
+		{"the write's title on the Edit, which is the action's", "apiVersion: mechanics.gero/v1alpha3\nkind: Edit\nname: a\nrefs: {holding: h}\nspec:\n  commitTitle: t\n  postEdit:\n    - {run: x}\n", []string{"commitTitle"}},
+		{"at that is a word", "apiVersion: graph.gero/v1alpha3\nkind: Holding\nname: a\nspec:\n  at: go.mod\n", []string{"at"}},
+		{"a ref that is not a name or a list", "apiVersion: graph.gero/v1alpha3\nkind: Stream\nname: a\nrefs:\n  project: {x: y}\n", []string{"project", "name"}},
+		{"a branch that is a list", "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: a\nspec:\n  branches:\n    lines:\n      - {line: v2.16, branch: [a, b]}\n", []string{"branch"}},
 	}
 	require.NotEmpty(t, tests)
 	for _, tt := range tests {
@@ -419,16 +419,16 @@ func TestDecodeErrors(t *testing.T) {
 
 func TestDecodeReportsEveryBadDocument(t *testing.T) {
 	objs, err := Decode(strings.NewReader(`
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Widget
 name: first
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: good
 spec: {repo: {name: acme/good}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 `), "mixed.yaml")
 

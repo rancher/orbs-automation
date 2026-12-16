@@ -9,7 +9,7 @@ import (
 )
 
 func holdingDoc(spec string) string {
-	return "apiVersion: gero/v1alpha2\nkind: Holding\nname: h\nrefs: {project: p, artifact: a}\nspec:\n" + spec
+	return "apiVersion: graph.gero/v1alpha3\nkind: Holding\nname: h\nrefs: {project: p, artifact: a}\nspec:\n" + spec
 }
 
 func loadHolding(t *testing.T, spec string) (*Holding, config.Report) {

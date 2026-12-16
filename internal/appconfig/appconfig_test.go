@@ -16,9 +16,9 @@ import (
 var ctx = config.Context{Now: time.Date(2026, 11, 7, 0, 0, 0, 0, time.UTC)}
 
 const (
-	project = "apiVersion: gero/v1alpha2\nkind: Project\nname: p\nspec:\n  repo: {name: acme/a}\n"
-	stream  = "apiVersion: gero/v1alpha2\nkind: Stream\nname: s\nrefs: {project: p}\nspec:\n  scheme: semver\n  universal: true\n"
-	lines   = "apiVersion: gero/v1alpha2\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.16\n"
+	project = "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: p\nspec:\n  repo: {name: acme/a}\n"
+	stream  = "apiVersion: graph.gero/v1alpha3\nkind: Stream\nname: s\nrefs: {project: p}\nspec:\n  scheme: semver\n  universal: true\n"
+	lines   = "apiVersion: graph.gero/v1alpha3\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.16\n"
 )
 
 func files(m map[string]string) fstest.MapFS {
@@ -102,7 +102,7 @@ func TestLoadReadsTheDesignFixture(t *testing.T) {
 func TestLoadNamesTheFileAndTheDocumentOfAProblem(t *testing.T) {
 	_, rep := Load(files(map[string]string{
 		"a/good.yaml": project,
-		"a/bad.yaml":  project + "---\napiVersion: gero/v1alpha2\nkind: Project\nname: q\nspec:\n  repo: {name: nope}\n",
+		"a/bad.yaml":  project + "---\napiVersion: graph.gero/v1alpha3\nkind: Project\nname: q\nspec:\n  repo: {name: nope}\n",
 	}), ctx)
 
 	text := errorText(rep)
@@ -114,7 +114,7 @@ func TestLoadReportsTheProblemsOfEveryFile(t *testing.T) {
 	_, rep := Load(files(map[string]string{
 		"a.yaml": "apiVersion: gero/v1alpha1\nkind: Project\nname: old\nspec: {}\n",
 		"b.yaml": "kind: Project\nname: q\nspec:\n  repo: {name: nope}\n",
-		"c.yaml": "apiVersion: gero/v1alpha2\nkind: Project\nname: [unclosed\n",
+		"c.yaml": "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: [unclosed\n",
 	}), ctx)
 
 	text := errorText(rep)
@@ -138,7 +138,7 @@ func TestLoadChecksTheSetOnceEveryDocumentIsValid(t *testing.T) {
 
 func TestLoadDoesNotCheckTheSetWhenADocumentIsInvalid(t *testing.T) {
 	_, rep := Load(files(map[string]string{
-		"a.yaml": "apiVersion: gero/v1alpha2\nkind: Project\nname: p\nspec:\n  repo: {name: nope}\n",
+		"a.yaml": "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: p\nspec:\n  repo: {name: nope}\n",
 		"b.yaml": stream,
 	}), ctx)
 
@@ -149,8 +149,8 @@ func TestLoadDoesNotCheckTheSetWhenADocumentIsInvalid(t *testing.T) {
 
 func TestLoadKeepsWarningsAndTheConfig(t *testing.T) {
 	cfg, rep := Load(files(map[string]string{
-		"lines.yaml": "apiVersion: gero/v1alpha2\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n      dates: {ga: 2026-08-27}\n",
-		"p.yaml":     "apiVersion: gero/v1alpha2\nkind: Project\nname: p\nspec:\n  repo: {name: acme/a}\n  branches:\n    layout: perLine\n    lines: [{line: v2.15}]\n",
+		"lines.yaml": "apiVersion: graph.gero/v1alpha3\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n      dates: {ga: 2026-08-27}\n",
+		"p.yaml":     "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: p\nspec:\n  repo: {name: acme/a}\n  branches:\n    layout: perLine\n    lines: [{line: v2.15}]\n",
 	}), ctx)
 
 	require.NoError(t, rep.Err())

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
 # kuberlr-kubectl: owned, one release stream for each line, one image, takes nothing in.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: kuberlr-kubectl
 spec:
@@ -15,7 +15,7 @@ spec:
       - {line: v2.13, branch: release/v6.x}
       - {line: v2.12, branch: release/v5.x}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: kuberlr-kubectl
 refs: {project: kuberlr-kubectl}
@@ -29,7 +29,7 @@ spec:
     - {line: v2.13, series: "6.x"}
     - {line: v2.12, series: "5.x"}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: kuberlr-kubectl-image
 refs: {stream: kuberlr-kubectl}

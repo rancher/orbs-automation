@@ -27,6 +27,7 @@ kind: Holding
 name: h
 spec:
   at: {file: go.mod, key: k, format: gomod}
+  holds: {kind: release}
 ---
 apiVersion: mechanics.gero/v1alpha3
 kind: Edit

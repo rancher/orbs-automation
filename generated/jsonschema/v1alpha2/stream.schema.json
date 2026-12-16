@@ -53,7 +53,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -162,5 +162,5 @@
       "description": "StreamSpec is the fields of a Stream."
     }
   },
-  "title": "gero gero/v1alpha2 Stream"
+  "title": "gero graph.gero/v1alpha3 Stream"
 }

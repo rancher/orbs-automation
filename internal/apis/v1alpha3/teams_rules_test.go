@@ -9,7 +9,7 @@ import (
 
 func loadTeams(t *testing.T, spec string) (*Teams, bool, func(path, want string) bool) {
 	t.Helper()
-	objs, rep := decodeReport(t, "apiVersion: gero/v1alpha2\nkind: Teams\nname: rancher\nspec:\n"+spec)
+	objs, rep := decodeReport(t, "apiVersion: graph.gero/v1alpha3\nkind: Teams\nname: rancher\nspec:\n"+spec)
 	var ts *Teams
 	if len(objs) > 0 {
 		require.Len(t, objs, 1)

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
 # backup-restore-operator: owned, one stream for each line, an image and two chart packages.
 # It holds the kuberlr image in its chart values, and its chart packages are held by rancher-charts.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: backup-restore-operator
 spec:
@@ -15,7 +15,7 @@ spec:
       - {line: v2.13, branch: release/v9.x}
       - {line: v2.12, branch: release/v8.x}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: backup-restore-operator
 refs: {project: backup-restore-operator}
@@ -29,26 +29,26 @@ spec:
     - {line: v2.13, series: "9.x"}
     - {line: v2.12, series: "8.x"}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: bro-image
 refs: {stream: backup-restore-operator}
 spec: {kind: image, name: rancher/backup-restore-operator}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: bro-chart
 refs: {stream: backup-restore-operator}
 spec: {kind: file, name: "rancher-backup-{version}.tgz"}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: bro-crd-chart
 refs: {stream: backup-restore-operator}
 spec: {kind: file, name: "rancher-backup-crd-{version}.tgz"}
 ---
 # What BRO holds: the kuberlr image tag in its chart values.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: bro-holds-kuberlr
 refs: {project: backup-restore-operator, artifact: kuberlr-kubectl-image}
@@ -62,7 +62,7 @@ spec:
 # (Rancher holds 3.6 and 3.3). Those lines stay unresolved until BRO moves or a Stream is added.
 # cmd/tool is a nested module (v2.14 and later) that requires wrangler and lasso indirectly; `replace` directives
 # (cmd/tool replaces BRO with ../../) are not modelled.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: bro-holds-wrangler-3-7
 refs: {project: backup-restore-operator, artifact: wrangler-v3-7-module}
@@ -72,7 +72,7 @@ spec:
     - {file: cmd/tool/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.14}}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.15, until: v2.16}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: bro-holds-wrangler-3-3
 refs: {project: backup-restore-operator, artifact: wrangler-v3-3-module}
@@ -81,7 +81,7 @@ spec:
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.13, until: v2.13}}
 ---
 # lasso is held in go.mod by every line (v2.16 holds v0.2.10, v2.12 holds v0.2.3). Observed only.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: bro-holds-lasso
 refs: {project: backup-restore-operator, artifact: lasso-v0-2-module}

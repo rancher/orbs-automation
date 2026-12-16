@@ -23,21 +23,21 @@ const Commit = "0123abc"
 // Config is a central config of one project, with a stream, for each name: the
 // least that is valid, in a file of its own, and the Teams that manage them.
 func Config(names ...string) fstest.MapFS {
-	cfg := fstest.MapFS{"teams.yaml": &fstest.MapFile{Data: []byte(`apiVersion: gero/v1alpha2
+	cfg := fstest.MapFS{"teams.yaml": &fstest.MapFile{Data: []byte(`apiVersion: graph.gero/v1alpha3
 kind: Teams
 name: rancher
 spec:
   teams: [{id: orbs, github: orbs}]
 `)}}
 	for _, n := range names {
-		cfg[n+".yaml"] = &fstest.MapFile{Data: []byte(`apiVersion: gero/v1alpha2
+		cfg[n+".yaml"] = &fstest.MapFile{Data: []byte(`apiVersion: graph.gero/v1alpha3
 kind: Project
 name: ` + n + `
 spec:
   repo: {name: rancher/` + n + `, managedBy: orbs}
   branches: {layout: single}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: ` + n + `
 refs: {project: ` + n + `}

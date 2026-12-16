@@ -141,7 +141,7 @@ func TestAnEditFollowsHoldingsAndHasStepsForALine(t *testing.T) {
 }
 
 func TestAHoldingSaysWhetherItsDocumentAcknowledgesAWarning(t *testing.T) {
-	holdingDoc := "apiVersion: gero/v1alpha2\nkind: Holding\nname: h\nrefs: {project: cons, artifact: a}\n" +
+	holdingDoc := "apiVersion: graph.gero/v1alpha3\nkind: Holding\nname: h\nrefs: {project: cons, artifact: a}\n" +
 		"acknowledge:\n" +
 		"  - {rule: locations-differ, reason: nested modules lag, lines: {since: v2.15, until: v2.16}}\n" +
 		"  - {rule: circular-holding, reason: they build each other}\n" +

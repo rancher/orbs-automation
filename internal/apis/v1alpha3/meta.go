@@ -6,8 +6,8 @@ import "github.com/rancher/orbs-automation/internal/apis/meta"
 // (docs/design/GRAPH_AND_MECHANICS.md): the graph's kinds, and the mechanics'
 // Edit. They share one package until one group moves to a version of its own.
 const (
-	GraphAPIVersion     = "gero/v1alpha2"
-	MechanicsAPIVersion = "gero/v1alpha2"
+	GraphAPIVersion     = "graph.gero/v1alpha3"
+	MechanicsAPIVersion = "mechanics.gero/v1alpha3"
 )
 
 // APIVersionOf is the apiVersion of a kind: the mechanics' group for an Edit,

@@ -6,7 +6,7 @@
 # team is written @org/team.
 # Only teams that manage a project here are listed. A project's managedBy was seeded
 # from its CODEOWNERS once, and is not kept in step with it.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Teams
 name: rancher
 spec:

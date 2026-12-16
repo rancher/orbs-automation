@@ -169,7 +169,7 @@ func TestConfigCheckValid(t *testing.T) {
 
 func TestConfigCheckWarnsOfTheConfigsWarnings(t *testing.T) {
 	g, rep := chaintest.LoadFS(fstest.MapFS{
-		"lines.yaml": {Data: []byte("apiVersion: gero/v1alpha2\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n      dates: {ga: 2026-08-27}\n")},
+		"lines.yaml": {Data: []byte("apiVersion: graph.gero/v1alpha3\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n      dates: {ga: 2026-08-27}\n")},
 		"p.yaml":     {Data: []byte(chaintest.Doc("Project", "p", "", "  repo: {name: acme/a}\n  branches:\n    layout: perLine\n    lines: [{line: v2.15}]\n"))},
 	})
 	require.NoError(t, rep.Err())
@@ -185,8 +185,8 @@ func TestConfigCheckWarnsOfTheConfigsWarnings(t *testing.T) {
 
 func TestConfigCheckDoesNotCountAnAcknowledgedWarning(t *testing.T) {
 	g, rep := chaintest.LoadFS(fstest.MapFS{
-		"lines.yaml": {Data: []byte("apiVersion: gero/v1alpha2\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n      dates: {ga: 2026-08-27}\n")},
-		"p.yaml":     {Data: []byte("apiVersion: gero/v1alpha2\nkind: Project\nname: p\nacknowledge:\n  - {rule: default-branch-past-development, reason: read from main by design}\nspec:\n  repo: {name: acme/a}\n  branches:\n    layout: perLine\n    lines: [{line: v2.15}]\n")},
+		"lines.yaml": {Data: []byte("apiVersion: graph.gero/v1alpha3\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n      dates: {ga: 2026-08-27}\n")},
+		"p.yaml":     {Data: []byte("apiVersion: graph.gero/v1alpha3\nkind: Project\nname: p\nacknowledge:\n  - {rule: default-branch-past-development, reason: read from main by design}\nspec:\n  repo: {name: acme/a}\n  branches:\n    layout: perLine\n    lines: [{line: v2.15}]\n")},
 	})
 	require.NoError(t, rep.Err())
 

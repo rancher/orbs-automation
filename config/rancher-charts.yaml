@@ -3,7 +3,7 @@
 # (from v2.16) has two branches shared by every line. A chart's major is its floor: a version serves its floor's line
 # and the lines above it that its range allows.
 # A chart's releases are versions in a list; one stream for each chart. rancher-backup shown.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: rancher-charts
 spec:
@@ -26,7 +26,7 @@ spec:
         - {line: v2.13, branch: {dev: dev-v2.13, stable: release-v2.13}}
         - {line: v2.12, branch: {dev: dev-v2.12, stable: release-v2.12}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: rancher-charts
 refs: {project: rancher-charts}
@@ -42,7 +42,7 @@ spec:
 ---
 # What charts holds of BRO: the two chart URLs in the package file, on the dev branch, until v2.15. Charts v2 keeps no
 # package file of the chart, and its path is not modelled yet.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-bro-chart
 refs: {project: rancher-charts, artifact: bro-chart}
@@ -50,7 +50,7 @@ spec:
   at: {file: packages/rancher-backup/package.yaml, key: url, format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-bro-crd-chart
 refs: {project: rancher-charts, artifact: bro-crd-chart}
@@ -60,7 +60,7 @@ spec:
 ---
 # The chart's own base version, which a chart version is made of with BRO's ({base}+up{version}). It is no release of
 # BRO: its compute step moves it as BRO's version moved. Its major is the chart's floor, which moves with BRO's major.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-bro-base
 refs: {project: rancher-charts, artifact: bro-chart}
@@ -71,7 +71,7 @@ spec:
 # Shipping a BRO release into a charts v1 branch, in the order and with the commits of the team's push to charts: work
 # out the base, take out the previous RC, write the URLs and the base, set the app version in the chart's patch so it
 # still applies and refresh the patches, regenerate the chart, and list the new version.
-apiVersion: gero/v1alpha2
+apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: charts-bump-rancher-backup
 refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-base]}
@@ -106,7 +106,7 @@ spec:
 # The charts path from v2.16 is a different process and is not modelled. No Edit follows these Holdings yet: `repo sync`
 # only reports them, and a `ship` of webhook or remotedialer-proxy writes the URL alone, with none of charts' steps. The chart version charts assigns (the package file's version) and the
 # version Rancher holds (chart version plus the project's, from the charts index) are not held here.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-webhook-chart
 refs: {project: rancher-charts, artifact: webhook-chart}
@@ -114,7 +114,7 @@ spec:
   at: {file: packages/rancher-webhook/package.yaml, key: url, format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-remotedialer-proxy-chart
 refs: {project: rancher-charts, artifact: remotedialer-proxy-chart}

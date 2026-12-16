@@ -92,7 +92,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -256,5 +256,5 @@
       "description": "Repo identifies the repository."
     }
   },
-  "title": "gero gero/v1alpha2 Project"
+  "title": "gero graph.gero/v1alpha3 Project"
 }

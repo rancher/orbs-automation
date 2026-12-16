@@ -45,7 +45,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "mechanics.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -244,5 +244,5 @@
       "description": "StrategyRef names a strategy and gives it its own values."
     }
   },
-  "title": "gero gero/v1alpha2 Edit"
+  "title": "gero mechanics.gero/v1alpha3 Edit"
 }

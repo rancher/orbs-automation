@@ -54,7 +54,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -184,5 +184,5 @@
       "description": "Range limits something to the Rancher lines from Since to Until, either of which may be left out."
     }
   },
-  "title": "gero gero/v1alpha2 Holding"
+  "title": "gero graph.gero/v1alpha3 Holding"
 }

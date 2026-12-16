@@ -1,21 +1,21 @@
 # A Go module we own, tagged with a path prefix in a repo with two modules, and held in a go.mod.
 # ob-charts-tool holds the CLI at the root (tags v0.7.1) and helmtools in a subdirectory (tags helmtools/v0.1.2);
 # only helmtools is consumed (the CLI requires it by `replace`, which is not modelled). Assets holds v0.1.1. No lines, no stages.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: ob-charts-tool
 spec:
   repo: {name: rancher/ob-charts-tool, managedBy: orbs}
   branches: {layout: single}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: ob-charts-tool-helmtools
 refs: {project: ob-charts-tool}
 spec: {scheme: semver, tagPattern: "helmtools/v*", universal: true}
 ---
 # A release exists when the tag is on the repo and the version is on the Go module proxy.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: helmtools-module
 refs: {stream: ob-charts-tool-helmtools}
@@ -23,7 +23,7 @@ spec: {kind: gomod, name: github.com/rancher/ob-charts-tool/helmtools}
 ---
 # rancher-assets (managed by the release team; see ../rancher-assets.yaml) requires helmtools in its go.mod.
 # The tag is helmtools/v0.1.2 and go.mod needs v0.1.2, which is {bareTag}.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: assets-holds-helmtools
 refs: {project: rancher-assets, artifact: helmtools-module}
@@ -33,7 +33,7 @@ spec:
 ---
 # go.mod is not the whole change: go mod tidy follows, in the action's one commit with the require line.
 # An example of the strategy only: Assets is observed and gero is not shipping into it yet.
-apiVersion: gero/v1alpha2
+apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: assets-bump-helmtools
 refs: {holding: assets-holds-helmtools}

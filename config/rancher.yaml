@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
 # rancher: the destination, owned by every team. It holds components in one build file;
 # an older line also keeps a charts branch in its Dockerfile.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: rancher
 spec:
@@ -18,7 +18,7 @@ spec:
       - {line: v2.13, branch: release/v2.13}
       - {line: v2.12, branch: release/v2.12}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: rancher
 refs: {project: rancher}
@@ -32,25 +32,25 @@ spec:
     - {line: v2.13, series: "2.13.x"}
     - {line: v2.12, series: "2.12.x"}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: rancher-image
 refs: {stream: rancher}
 spec: {kind: image, name: rancher/rancher}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: rancher-agent-image
 refs: {stream: rancher}
 spec: {kind: image, name: rancher/rancher-agent}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: rancher-server-image
 refs: {stream: rancher}
 spec: {kind: image, name: rancher/rancher-server, lines: {since: v2.16}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: rancher-holds-shell
 refs: {project: rancher, artifact: shell-image}
@@ -58,7 +58,7 @@ spec:
   at: {file: build.yaml, key: defaultShellVersion, format: yaml}
   holds: {kind: release, form: "{image}:{tag}", accept: all}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: rancher-holds-scc-operator
 refs: {project: rancher, artifact: scc-operator-image}
@@ -66,7 +66,7 @@ spec:
   at: {file: build.yaml, key: defaultSccOperatorImage, format: yaml}
   holds: {kind: release, form: "{image}:{tag}", accept: all}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: rancher-holds-assets
 refs: {project: rancher, artifact: assets-image}
@@ -74,7 +74,7 @@ spec:
   at: {file: build.yaml, key: defaultAssetsImage, format: yaml}
   holds: {kind: release, form: "{image}:{tag}", accept: all, lines: {since: v2.16}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: rancher-follows-charts-branch
 refs: {project: rancher, from: rancher-charts}
@@ -86,7 +86,7 @@ spec:
 # pkg/plan, which exists from v2.15). Each line stays on one wrangler minor, so a Holding for each minor and the
 # lines that hold it; the locations of one Holding should hold the same version. Observed only: both are unowned.
 # `replace` directives (v2.12's pkg/client pins wrangler v3.2.2) are not modelled.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: rancher-holds-wrangler-3-8
 acknowledge:
@@ -102,7 +102,7 @@ spec:
     - {file: pkg/plan/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.15}}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.16}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: rancher-holds-wrangler-3-7
 refs: {project: rancher, artifact: wrangler-v3-7-module}
@@ -114,7 +114,7 @@ spec:
     - {file: pkg/plan/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.15}}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.15, until: v2.15}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: rancher-holds-wrangler-3-6
 refs: {project: rancher, artifact: wrangler-v3-6-module}
@@ -125,7 +125,7 @@ spec:
     - {file: pkg/client/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.14, until: v2.14}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: rancher-holds-wrangler-3-3
 refs: {project: rancher, artifact: wrangler-v3-3-module}
@@ -140,7 +140,7 @@ spec:
 # the same files for the same lines (the root and pkg/apis, where it is indirect, and pkg/plan from v2.15; pkg/client
 # is skipped where it does not require lasso). The wrangler Holdings cover v2.12 to v2.16, so lasso is covered on every line.
 # After any change to build.yaml, Rancher regenerates its build config (a step of the consumer, not of the producer).
-apiVersion: gero/v1alpha2
+apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: rancher-build-yaml-steps
 refs: {holding: [rancher-holds-shell, rancher-holds-scc-operator, rancher-holds-assets]}

@@ -9,7 +9,7 @@ import (
 )
 
 func linesDoc(spec string) string {
-	return "apiVersion: gero/v1alpha2\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n" + spec
+	return "apiVersion: graph.gero/v1alpha3\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n" + spec
 }
 
 func loadLines(t *testing.T, spec string) (*RancherLines, config.Report) {

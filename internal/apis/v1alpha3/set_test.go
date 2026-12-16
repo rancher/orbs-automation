@@ -15,7 +15,7 @@ import (
 
 // doc writes a document of a kind, with its refs and spec as flow or block YAML.
 func doc(kind, name, refs, spec string) string {
-	d := "apiVersion: gero/v1alpha2\nkind: " + kind + "\nname: " + name + "\n"
+	d := "apiVersion: " + APIVersionOf(kind) + "\nkind: " + kind + "\nname: " + name + "\n"
 	if refs != "" {
 		d += "refs: " + refs + "\n"
 	}

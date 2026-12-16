@@ -63,7 +63,7 @@ func TestAKindSchemaPinsItsVersionAndKindAndRequiresTheEnvelope(t *testing.T) {
 	assert.Equal(t, "#/$defs/Project", doc["$ref"])
 
 	project := dig(t, doc, "$defs", "Project")
-	assert.Equal(t, "gero/v1alpha2", dig(t, project, "properties", "apiVersion", "const"))
+	assert.Equal(t, "graph.gero/v1alpha3", dig(t, project, "properties", "apiVersion", "const"))
 	assert.Equal(t, "Project", dig(t, project, "properties", "kind", "const"))
 	assert.Equal(t, `^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`, dig(t, project, "properties", "name", "pattern"))
 	assert.ElementsMatch(t, []any{"apiVersion", "kind", "name", "spec"}, dig(t, project, "required"))

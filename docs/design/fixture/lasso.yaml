@@ -3,20 +3,20 @@
 # in their go.mod files. Managed by another team, so gero only observes what is held of it.
 # One Stream: every v0.2.* release goes with any wrangler v3.*.*, and consumers hold different patches, not
 # different minors. A v0.3 would be a new Stream and Artifact. The module path has no major suffix below v2.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: lasso
 spec:
   repo: {name: rancher/lasso, managedBy: frameworks}
   branches: {layout: single}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: lasso-v0-2
 refs: {project: lasso}
 spec: {scheme: semver, tagPattern: "v0.2.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: lasso-v0-2-module
 refs: {stream: lasso-v0-2}

@@ -105,7 +105,7 @@ func inCentralRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "config"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "config", "rancher.yaml"), []byte("apiVersion: gero/v1alpha2\nkind: Project\nname: rancher\nspec:\n  repo: {name: rancher/rancher}\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "config", "rancher.yaml"), []byte("apiVersion: graph.gero/v1alpha3\nkind: Project\nname: rancher\nspec:\n  repo: {name: rancher/rancher}\n"), 0o600))
 	t.Chdir(dir)
 	wd, err := os.Getwd()
 	require.NoError(t, err)
@@ -176,7 +176,7 @@ func TestConfigValidateAcceptsTheDesignFixture(t *testing.T) {
 func TestConfigValidateReportsProblems(t *testing.T) {
 	isolateGero(t)
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.yaml"), []byte(`apiVersion: gero/v1alpha2
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.yaml"), []byte(`apiVersion: graph.gero/v1alpha3
 kind: Project
 name: a
 spec:
@@ -206,7 +206,7 @@ func centralWith(t *testing.T, slugs ...string) string {
 	dir := t.TempDir()
 	for _, slug := range slugs {
 		_, name, _ := strings.Cut(slug, "/")
-		require.NoError(t, os.WriteFile(filepath.Join(dir, name+".yaml"), []byte(`apiVersion: gero/v1alpha2
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name+".yaml"), []byte(`apiVersion: graph.gero/v1alpha3
 kind: Project
 name: `+name+`
 spec:

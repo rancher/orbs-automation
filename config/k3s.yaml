@@ -5,92 +5,92 @@
 # one Kubernetes minor and takes its patches, so each minor is its own Stream (as wrangler's are), universal, and which line holds
 # which minor is written on the consumer's Holdings with `lines`, not here. The minors are those of the ranges in
 # rancher.lines.yaml. The Artifact is the binary of the release.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: k3s
 spec:
   repo: {name: k3s-io/k3s, external: true}
   branches: {layout: single}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: k3s-1-31
 refs: {project: k3s}
 spec: {scheme: semver, tagPattern: "v1.31.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: k3s-1-31-binary
 refs: {stream: k3s-1-31}
 spec: {kind: file, name: k3s}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: k3s-1-32
 refs: {project: k3s}
 spec: {scheme: semver, tagPattern: "v1.32.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: k3s-1-32-binary
 refs: {stream: k3s-1-32}
 spec: {kind: file, name: k3s}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: k3s-1-33
 refs: {project: k3s}
 spec: {scheme: semver, tagPattern: "v1.33.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: k3s-1-33-binary
 refs: {stream: k3s-1-33}
 spec: {kind: file, name: k3s}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: k3s-1-34
 refs: {project: k3s}
 spec: {scheme: semver, tagPattern: "v1.34.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: k3s-1-34-binary
 refs: {stream: k3s-1-34}
 spec: {kind: file, name: k3s}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: k3s-1-35
 refs: {project: k3s}
 spec: {scheme: semver, tagPattern: "v1.35.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: k3s-1-35-binary
 refs: {stream: k3s-1-35}
 spec: {kind: file, name: k3s}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: k3s-1-36
 refs: {project: k3s}
 spec: {scheme: semver, tagPattern: "v1.36.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: k3s-1-36-binary
 refs: {stream: k3s-1-36}
 spec: {kind: file, name: k3s}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: k3s-1-37
 refs: {project: k3s}
 spec: {scheme: semver, tagPattern: "v1.37.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: k3s-1-37-binary
 refs: {stream: k3s-1-37}

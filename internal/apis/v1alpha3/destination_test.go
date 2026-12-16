@@ -114,7 +114,7 @@ func TestWhatIsNotComparedHasNoWarning(t *testing.T) {
 			holder("perLine"),
 			doc("Stream", "other", "{project: lib}", "  scheme: semver\n  tagPattern: \"v9.*\"\n  universal: true\n"),
 			doc("Artifact", "other-module", "{stream: other}", "  kind: gomod\n  name: github.com/acme/other\n"),
-			"apiVersion: gero/v1alpha2\nkind: Holding\nname: svc-holds-other\nrefs: {project: svc, artifact: other-module}\nspec:\n  at: {file: go.mod, key: github.com/acme/other, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n",
+			"apiVersion: graph.gero/v1alpha3\nkind: Holding\nname: svc-holds-other\nrefs: {project: svc, artifact: other-module}\nspec:\n  at: {file: go.mod, key: github.com/acme/other, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n",
 		},
 	}
 	for name, extra := range tests {

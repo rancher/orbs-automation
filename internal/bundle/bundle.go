@@ -98,7 +98,7 @@ const Name = "gero-config-bundle.yaml"
 
 const (
 	// bundleAPIVersion is not a config kind: the header is read by the reader of
-	// the bundle, before the config, and is not part of gero/v1alpha2.
+	// the bundle, before the config, and is part of no config group.
 	bundleAPIVersion = "gero-bundle/v1"
 	formatVersion    = 1
 

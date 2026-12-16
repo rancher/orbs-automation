@@ -9,7 +9,7 @@ import (
 )
 
 func editDoc(spec string) string {
-	return "apiVersion: gero/v1alpha2\nkind: Edit\nname: e\nrefs: {holding: h}\nspec:\n" + spec
+	return "apiVersion: mechanics.gero/v1alpha3\nkind: Edit\nname: e\nrefs: {holding: h}\nspec:\n" + spec
 }
 
 func loadEdit(t *testing.T, spec string) (*Edit, config.Report) {

@@ -9,7 +9,7 @@ import (
 )
 
 func artifactDoc(spec string) string {
-	return "apiVersion: gero/v1alpha2\nkind: Artifact\nname: a\nrefs: {stream: s}\nspec:\n" + spec
+	return "apiVersion: graph.gero/v1alpha3\nkind: Artifact\nname: a\nrefs: {stream: s}\nspec:\n" + spec
 }
 
 func loadArtifact(t *testing.T, spec string) (*Artifact, config.Report) {
@@ -83,7 +83,7 @@ func TestAnImageNameHasNoSpaces(t *testing.T) {
 }
 
 func pinningDoc(kind, refs, spec string) string {
-	return "apiVersion: gero/v1alpha2\nkind: Artifact\nname: a\nrefs: " + refs + "\nspec:\n  kind: " + kind + "\n  name: github.com/rancher/wrangler/v3\n" + spec
+	return "apiVersion: graph.gero/v1alpha3\nkind: Artifact\nname: a\nrefs: " + refs + "\nspec:\n  kind: " + kind + "\n  name: github.com/rancher/wrangler/v3\n" + spec
 }
 
 func loadPinning(t *testing.T, kind, refs, spec string) (*Artifact, config.Report) {

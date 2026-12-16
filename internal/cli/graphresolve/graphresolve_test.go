@@ -695,7 +695,7 @@ func TestGraphManagedByKeepsAProjectThatListsTheTeam(t *testing.T) {
 
 func TestGraphManagedByTakesATeamIdAndNotAGitHubName(t *testing.T) {
 	g := chaintest.Load(t,
-		"apiVersion: gero/v1alpha2\nkind: Teams\nname: rancher\nspec:\n  teams: [{id: frameworks, github: rancher-squad-frameworks}]\n",
+		"apiVersion: graph.gero/v1alpha3\nkind: Teams\nname: rancher\nspec:\n  teams: [{id: frameworks, github: rancher-squad-frameworks}]\n",
 		project("lib", "  repo: {name: acme/lib, managedBy: frameworks}\n"),
 	)
 

@@ -24,7 +24,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -260,7 +260,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "mechanics.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -347,7 +347,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -518,7 +518,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -639,7 +639,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -850,7 +850,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -975,7 +975,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",

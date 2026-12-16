@@ -109,7 +109,8 @@ func defaultCredentials() (host, token string) {
 
 // CentralConfigDir returns the central config directory: the centralConfigDir setting when
 // set (flag, env or user file), else ./config when the working directory holds
-// a YAML file there with documents of gero's (an apiVersion of gero/). It returns
+// a YAML file there with documents of the central config (an apiVersion of
+// graph.gero/ or mechanics.gero/). It returns
 // ErrNotFound when neither names one.
 func (w *Workspace) CentralConfigDir() (CentralConfigDir, error) {
 	if w.settings.CentralConfigDir != "" {
@@ -133,7 +134,7 @@ func hasGeroConfig(fsys fs.FS) bool {
 			continue
 		}
 		for _, m := range matches {
-			if data, err := fs.ReadFile(fsys, m); err == nil && bytes.Contains(data, []byte("apiVersion: gero/")) {
+			if data, err := fs.ReadFile(fsys, m); err == nil && (bytes.Contains(data, []byte("apiVersion: graph.gero/")) || bytes.Contains(data, []byte("apiVersion: mechanics.gero/"))) {
 				return true
 			}
 		}

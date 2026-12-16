@@ -53,7 +53,7 @@
       "properties": {
         "apiVersion": {
           "type": "string",
-          "const": "gero/v1alpha2"
+          "const": "graph.gero/v1alpha3"
         },
         "kind": {
           "type": "string",
@@ -116,5 +116,5 @@
       "description": "TeamsSpec is the fields of Teams."
     }
   },
-  "title": "gero gero/v1alpha2 Teams"
+  "title": "gero graph.gero/v1alpha3 Teams"
 }

@@ -9,7 +9,7 @@ import (
 )
 
 func streamDoc(spec string) string {
-	return "apiVersion: gero/v1alpha2\nkind: Stream\nname: s\nrefs: {project: p}\nspec:\n" + spec
+	return "apiVersion: graph.gero/v1alpha3\nkind: Stream\nname: s\nrefs: {project: p}\nspec:\n" + spec
 }
 
 func loadStream(t *testing.T, spec string) (*Stream, config.Report) {

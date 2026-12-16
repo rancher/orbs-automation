@@ -23,7 +23,7 @@ func decodeReport(t *testing.T, src string) ([]Object, config.Report) {
 }
 
 func projectDoc(spec string) string {
-	return "apiVersion: gero/v1alpha2\nkind: Project\nname: p\nspec:\n" + spec
+	return "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: p\nspec:\n" + spec
 }
 
 func loadProject(t *testing.T, spec string) (*Project, config.Report) {
