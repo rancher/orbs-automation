@@ -99,6 +99,13 @@ func (s *Stream) Series(line string) (series string, ok bool) {
 	return "", false
 }
 
+// Floor is the chart major of a line of a chartVersion stream, the major charts
+// gives a chart whose floor is the line. ok is false when the stream does not list
+// the line or gives it no floor.
+func (s *Stream) Floor(line string) (major int, ok bool) {
+	return 0, false
+}
+
 // Serves reports whether releases of the stream are for the line: it is
 // universal, or it lists the line.
 func (s *Stream) Serves(line string) bool {

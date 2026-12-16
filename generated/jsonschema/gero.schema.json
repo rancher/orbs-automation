@@ -911,11 +911,15 @@
         },
         "series": {
           "type": "string"
+        },
+        "floor": {
+          "type": "integer",
+          "description": "Floor is the chart major of the line, for a chartVersion stream: the major\ncharts gives a chart whose floor is this line."
         }
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "StreamLine is one Rancher line a stream serves, and its version series."
+      "description": "StreamLine is one Rancher line a stream serves, and its version series, or for a chart its floor."
     },
     "StreamSpec": {
       "properties": {

@@ -420,6 +420,9 @@ type ReleaseTarget struct {
 	// line the streams of a single layout list. Series is empty for a line no stream
 	// gives one.
 	Line, Series string
+	// Floor is the chart major of the line, for a project whose stream is a
+	// chart's, in place of a series; 0 for any other.
+	Floor int
 	// Stage is set for a line that has a branch for each stage.
 	Stage string
 	// Branch is empty for a line that has none yet.

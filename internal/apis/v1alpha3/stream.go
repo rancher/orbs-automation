@@ -25,8 +25,12 @@ type Stage struct {
 	Prerelease bool   `yaml:"prerelease"`
 }
 
-// StreamLine is one Rancher line a stream serves, and its version series.
+// StreamLine is one Rancher line a stream serves, and its version series, or for
+// a chart its floor.
 type StreamLine struct {
 	Line   string `yaml:"line"`
 	Series string `yaml:"series"`
+	// Floor is the chart major of the line, for a chartVersion stream: the major
+	// charts gives a chart whose floor is this line.
+	Floor int `yaml:"floor"`
 }
