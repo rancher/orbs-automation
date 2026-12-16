@@ -180,6 +180,10 @@
       "properties": {
         "pattern": {
           "type": "string",
+          "enum": [
+            "followUpstream",
+            "upstreamPatch"
+          ],
           "description": "followUpstream or upstreamPatch"
         }
       },

@@ -29,6 +29,8 @@ var (
 		{def: "At", key: "format", enum: []string{v1alpha3.FormatYAML, v1alpha3.FormatDockerfile, v1alpha3.FormatGoMod, v1alpha3.FormatRegex}},
 		{def: "Holds", key: "kind", enum: []string{v1alpha3.HoldsRelease, v1alpha3.HoldsCommit, v1alpha3.HoldsBranch, v1alpha3.HoldsSeries, v1alpha3.HoldsOwnVersion}},
 		{def: "Holds", key: "accept", enum: []string{v1alpha3.AcceptStable, v1alpha3.AcceptAll}},
+		{def: "Landing", key: "pattern", enum: []string{v1alpha3.PatternFollowUpstream, v1alpha3.PatternUpstreamPatch}},
+		{def: "IntakePlace", key: "format", enum: []string{v1alpha3.FormatYAML, v1alpha3.FormatDockerfile, v1alpha3.FormatGoMod, v1alpha3.FormatRegex}},
 		{def: "Step", key: "from", enum: []string{v1alpha3.FromConsumer, v1alpha3.FromProducer, v1alpha3.FromCentral}},
 		{def: "PullRequests", key: "pushTo", enum: pushTo},
 		{def: "BranchBlock", key: "layout", enum: []string{v1alpha3.LayoutSingle, v1alpha3.LayoutPerLine, v1alpha3.LayoutStageBranches}},

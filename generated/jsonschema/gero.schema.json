@@ -533,7 +533,13 @@
           "type": "string"
         },
         "format": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "yaml",
+            "dockerfile",
+            "gomod",
+            "regex"
+          ]
         }
       },
       "additionalProperties": false,
@@ -557,6 +563,10 @@
       "properties": {
         "pattern": {
           "type": "string",
+          "enum": [
+            "followUpstream",
+            "upstreamPatch"
+          ],
           "description": "followUpstream or upstreamPatch"
         }
       },
