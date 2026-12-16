@@ -26,7 +26,7 @@ The repo as a place. `refs`: none.
 | `repo.managedBy` | team id, or a list of them | none: unspecified | the team or teams responsible, each an `id` in `Teams`, never a GitHub name. A project is **owned** when the active team ([CLI_CONFIG](../specs/CLI_CONFIG.md)) is any one of them, and gero ships from what it owns; there is no `owned` field. `shared` is a sentinel for every team and is not in `Teams`: no team's context owns it, and any team may ship into it. It stands alone, never in a list |
 | `repo.defaultBranch` | string | `main` | |
 | `finalDestination` | bool | `false` | at most one Project |
-| `pullRequests.title`, `.branchPrefix` | template | none | `branchPrefix` is a lead-in only: `gero` always appends the key `{source}-{tag}-{branch}` to it ([PUSH_TO_REPO](../specs/PUSH_TO_REPO.md#branches-and-pr-identity)), and `{key}` is a read-only variable of the title that no setting can assign. The names it reads are in [the names](#templates-formats-and-paths) |
+| `pullRequests.title`, `.branchPrefix` | template | none | `branchPrefix` is a lead-in only: `gero` always appends the key `{source}-{tag}-{branch|trimprefix:release/}` to it ([PUSH_TO_REPO](../specs/PUSH_TO_REPO.md#branches-and-pr-identity)), and `{key}` is a read-only variable of the title that no setting can assign. The names it reads are in [the names](#templates-formats-and-paths) |
 | `pullRequests.labels`, `.botLabels` | list | none | |
 | `pullRequests.pushTo` | `fork` or `upstream` | none | |
 | `branches` | a block, or a list of blocks | one `single` block | a list when the repo works one way for some lines and another way for others ([CONFIG_UNITS](CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)) |
@@ -199,7 +199,7 @@ Commits are the engine's, not a field: shipping commits once for the action and 
   | change | `{changedFiles}`, `{changedFrom}`, `{changedTo}` | what the change wrote: its files, their old and their new values | `build.yaml` |
   | | `{changes}` | a list of what was changed | |
   | | `{companions}` | the releases that go with this one, empty when none | `lasso to v0.2.10` |
-  | | `{key}` | the branch key `{source}-{tag}-{branch}`, read-only: a text can say it, a `branchPrefix` cannot | |
+  | | `{key}` | the branch key `{source}-{tag}-{branch\|trimprefix:release/}`, read-only: a text can say it, a `branchPrefix` cannot | |
   | | `{marker}` | the hidden block that identifies the pull request, in its body only | |
 
   | Place | Reads |
