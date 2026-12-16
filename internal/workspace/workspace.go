@@ -54,6 +54,7 @@ type Workspace struct {
 	// The network reads, injected so tests need no network or credentials.
 	remoteRefs  func(ctx context.Context, url, token string) (git.Refs, error)
 	remoteFile  func(ctx context.Context, host, token, slug, ref, path string) ([]byte, error)
+	releaseFile func(ctx context.Context, token, url string) ([]byte, error)
 	credentials func() (host, token string)
 
 	// The central config is read once for the invocation: every method that needs
@@ -84,6 +85,7 @@ func open(s clicfg.Settings, cwd string, cwdFS fs.FS) *Workspace {
 		settings: s, cwd: cwd, cwdFS: cwdFS,
 		remoteRefs:  repo.ListRemoteRefs,
 		remoteFile:  rawFile,
+		releaseFile: releaseFile,
 		credentials: defaultCredentials,
 		bundle:      bundleFor(s),
 	}
@@ -93,6 +95,10 @@ func open(s clicfg.Settings, cwd string, cwdFS fs.FS) *Workspace {
 // up after a while.
 func rawFile(ctx context.Context, host, token, slug, ref, path string) ([]byte, error) {
 	return github.RawFile(ctx, &http.Client{Timeout: 30 * time.Second}, host, token, slug, ref, path)
+}
+
+func releaseFile(ctx context.Context, token, url string) ([]byte, error) {
+	return github.ReleaseFile(ctx, &http.Client{Timeout: 30 * time.Second}, token, url)
 }
 
 // defaultCredentials is the host gero talks to and the token for it, empty when
