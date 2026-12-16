@@ -26,7 +26,7 @@ func files(m map[string]string) fstest.MapFS {
 
 func TestLoadJoinsTheConfigAndKeepsItsWarnings(t *testing.T) {
 	g, rep := chainload.Load(files(map[string]string{
-		"lines.yaml": "apiVersion: gero/v1alpha2\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n      dates: {ga: 2026-08-27}\n",
+		"lines.yaml": "apiVersion: graph.gero/v1alpha3\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n      dates: {ga: 2026-08-27}\n",
 		"p.yaml":     project("p", "  repo: {name: acme/a}\n  branches:\n    layout: perLine\n    lines: [{line: v2.15}]\n"),
 	}), ctx)
 

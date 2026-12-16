@@ -1,0 +1,1326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Acknowledgement": {
+      "properties": {
+        "rule": {
+          "type": "string",
+          "description": "the id of the rule of the warning"
+        },
+        "reason": {
+          "type": "string",
+          "description": "why the warning is expected"
+        },
+        "lines": {
+          "$ref": "#/$defs/Range",
+          "description": "only for a warning about these lines; every line when not given"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Acknowledgement says a warning of a rule on this document is expected, so it is not shown as one."
+    },
+    "Artifact": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "graph.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Artifact"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/ArtifactSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "Artifact is one thing each release of a stream produces."
+    },
+    "ArtifactPart": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "registries": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "ArtifactPart is one thing of a partnered Artifact: the fields of its kind."
+    },
+    "ArtifactPins": {
+      "properties": {
+        "file": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "ArtifactPins is what a pin reads: the file of the pinning release that says which version of each pinned Artifact goes with it."
+    },
+    "ArtifactSpec": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "image",
+            "file",
+            "helmChart",
+            "gomod"
+          ],
+          "description": "image, file, helmChart or gomod"
+        },
+        "name": {
+          "type": "string",
+          "description": "an image's repository path, a file name template, a chart's name or a Go module path"
+        },
+        "file": {
+          "type": "string",
+          "description": "File is the file of the release that is a helmChart's packaged chart, a name\ntemplate; {name}-{version}.tgz when it is not written."
+        },
+        "lines": {
+          "$ref": "#/$defs/Range"
+        },
+        "registries": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "dockerhub",
+              "prime-staging",
+              "prime-production"
+            ]
+          },
+          "type": "array"
+        },
+        "pins": {
+          "$ref": "#/$defs/ArtifactPins",
+          "description": "Pins qualifies refs.pins, the Artifacts a release of this one pins."
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/ArtifactPart"
+          },
+          "type": "array",
+          "description": "Parts are partners of the Artifact's kind that ship together as one release\nartifact, such as a chart and its CRD chart, in place of a name of its own."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "ArtifactSpec is the fields of an Artifact."
+    },
+    "At": {
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "a template"
+        },
+        "key": {
+          "type": "string",
+          "description": "a template, then a path in the format's own style"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "yaml",
+            "dockerfile",
+            "gomod",
+            "regex"
+          ],
+          "description": "yaml, dockerfile or gomod"
+        },
+        "lines": {
+          "$ref": "#/$defs/Range",
+          "description": "the lines the file exists for"
+        },
+        "part": {
+          "type": "string",
+          "description": "Part is the part held here, for a Holding of a whole Artifact with parts."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "At is one place to look."
+    },
+    "BranchBlock": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "names the block in output"
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "single",
+            "perLine",
+            "stageBranches"
+          ],
+          "description": "single, perLine or stageBranches"
+        },
+        "stages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "for a layout whose stages are branches"
+        },
+        "branch": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object",
+          "description": "Branch is the branch of each stage, shared by every line of the block, for\nthe stageBranches layout."
+        },
+        "lines": {
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "properties": {
+                  "line": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array",
+          "description": "Lines are the lines of the block: for stageBranches, line ids only."
+        },
+        "intake": {
+          "$ref": "#/$defs/Intake",
+          "description": "Intake is the receiving repo's rules for what lands on the block's branches."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "BranchBlock is how the releases of some lines are laid out over branches."
+    },
+    "CompositeStep": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "mechanics.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Step"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/CompositeStepSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "CompositeStep is a document of kind Step: a sequence of steps several Edits share, which an Edit runs at one point with uses."
+    },
+    "CompositeStepSpec": {
+      "properties": {
+        "inputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Inputs are the names an Edit gives the Step with uses' with, each required."
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "type": "array",
+          "description": "Steps are run in order, as if written where the Step is used."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "CompositeStepSpec is the fields of a Step."
+    },
+    "Dates": {
+      "properties": {
+        "ga": {
+          "type": "string",
+          "format": "date"
+        },
+        "eom": {
+          "type": "string",
+          "format": "date"
+        },
+        "eol": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Dates are the lifecycle dates of a line, as published on the SUSE lifecycle page."
+    },
+    "Edit": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "mechanics.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Edit"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/EditSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "Edit is one change on one target: what shipping does beyond writing the forms of its holdings, and in what order."
+    },
+    "EditSpec": {
+      "properties": {
+        "preEdit": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "type": "array"
+        },
+        "postEdit": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "type": "array"
+        },
+        "action": {
+          "$ref": "#/$defs/StrategyRef",
+          "description": "Action is the Edit's action, the write of its Holdings as one commit: the\nstrategy that adds to the write, its values and the commit's title, each\noptional; nil when the Edit gives none, and the Holdings still write themselves."
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object",
+          "description": "Env is the environment every step and strategy of the Edit runs in for one\ntarget: names to templates (templates.EnvVars)."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "EditSpec is the fields of an Edit."
+    },
+    "HelmChartIntake": {
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/IntakePlace"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "HelmChartIntake is how a helmChart lands: where its base version is kept."
+    },
+    "Holding": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "graph.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Holding"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/HoldingSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "Holding is a named rule for where a piece of information lives in a repo, and what it holds of a producer."
+    },
+    "HoldingSpec": {
+      "properties": {
+        "at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/At"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/At"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "holds": {
+          "$ref": "#/$defs/Holds"
+        },
+        "landing": {
+          "$ref": "#/$defs/Landing",
+          "description": "Landing is what varies for a landing that makes a new version in the\nreceiving repo, such as a chart in charts."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "HoldingSpec is the fields of a Holding."
+    },
+    "Holds": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "release",
+            "commit",
+            "branch",
+            "series"
+          ],
+          "description": "release, commit, branch, series or ownVersion"
+        },
+        "form": {
+          "type": "string",
+          "description": "a template: how the text is written"
+        },
+        "lines": {
+          "$ref": "#/$defs/Range"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "stages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "accept": {
+          "type": "string",
+          "enum": [
+            "stable",
+            "all"
+          ],
+          "description": "stable or all"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Holds is what the place holds of a producer."
+    },
+    "Intake": {
+      "properties": {
+        "helmChart": {
+          "$ref": "#/$defs/HelmChartIntake"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Intake is how an artifact of a kind lands on a block's branches."
+    },
+    "IntakePlace": {
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "yaml",
+            "dockerfile",
+            "gomod",
+            "regex"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "IntakePlace is a place in the receiving repo: a file and a key, templates over {chart}, and the format."
+    },
+    "KubernetesRange": {
+      "properties": {
+        "min": {
+          "type": "string"
+        },
+        "max": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "KubernetesRange is the supported Kubernetes minor range of a line."
+    },
+    "Landing": {
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "followUpstream",
+            "upstreamPatch"
+          ],
+          "description": "followUpstream or upstreamPatch"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Landing is what varies for one landing: how its team forms the version it makes."
+    },
+    "Line": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "phase": {
+          "type": "string",
+          "enum": [
+            "development",
+            "ga",
+            "eom",
+            "eol"
+          ],
+          "description": "optional override: development, ga, eom or eol"
+        },
+        "dates": {
+          "$ref": "#/$defs/Dates"
+        },
+        "kubernetes": {
+          "$ref": "#/$defs/KubernetesRange"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Line is one Rancher line."
+    },
+    "Project": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "graph.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Project"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/ProjectSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "Project is a repo as a place: who owns it, how its pull requests look, and which branch each Rancher line is on."
+    },
+    "ProjectSpec": {
+      "properties": {
+        "repo": {
+          "$ref": "#/$defs/Repo"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "shorthand names, as good as the name to find the Project"
+        },
+        "finalDestination": {
+          "type": "boolean"
+        },
+        "pullRequests": {
+          "$ref": "#/$defs/PullRequests"
+        },
+        "branches": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/BranchBlock"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/BranchBlock"
+              },
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "ProjectSpec is the fields of a Project."
+    },
+    "PullRequests": {
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "branchPrefix": {
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "botLabels": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pushTo": {
+          "type": "string",
+          "enum": [
+            "fork",
+            "upstream"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "PullRequests holds the conventions for PRs opened against the repo."
+    },
+    "RancherLines": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "graph.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "RancherLines"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/RancherLinesSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "RancherLines is the set of Rancher lines and facts about each."
+    },
+    "RancherLinesSpec": {
+      "properties": {
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "RancherLinesSpec is the fields of RancherLines."
+    },
+    "Range": {
+      "properties": {
+        "since": {
+          "type": "string",
+          "description": "a line id: from this line on"
+        },
+        "until": {
+          "type": "string",
+          "description": "a line id: up to and including this line"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Range limits something to the Rancher lines from Since to Until, either of which may be left out."
+    },
+    "Repo": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "owner/name"
+        },
+        "external": {
+          "type": "boolean",
+          "description": "outside our organization"
+        },
+        "managedBy": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "defaultBranch": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Repo identifies the repository."
+    },
+    "Stage": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "prerelease": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Stage is a tier of a stream's releases."
+    },
+    "Step": {
+      "properties": {
+        "run": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "strategy": {
+          "$ref": "#/$defs/StrategyRef",
+          "description": "Strategy is a rule in code run at this point, in a preEdit step only."
+        },
+        "uses": {
+          "$ref": "#/$defs/UsesRef",
+          "description": "Uses runs a composite Step at this point."
+        },
+        "since": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string",
+          "enum": [
+            "consumer",
+            "producer",
+            "central"
+          ],
+          "description": "where the program comes from"
+        },
+        "commitTitle": {
+          "type": "string",
+          "description": "CommitTitle is the title of the commit after a run step, a template over the\nEdit's context, in place of the one gero makes."
+        },
+        "joinNext": {
+          "type": "boolean",
+          "description": "JoinNext makes no commit after the step: what it changed goes into the next\ncommit made."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Step is one thing done around an edit, optionally only for a range of lines: a program or a strategy."
+    },
+    "StrategyRef": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "declared by the strategy"
+        },
+        "commitTitle": {
+          "type": "string",
+          "description": "CommitTitle is the title of the strategy's commit, a template over the\nEdit's context, in place of the one gero makes."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "StrategyRef names a strategy and gives it its own values."
+    },
+    "Stream": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "graph.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Stream"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/StreamSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "Stream is what a project releases: the versions, and the lines they serve."
+    },
+    "StreamLine": {
+      "properties": {
+        "line": {
+          "type": "string"
+        },
+        "series": {
+          "type": "string"
+        },
+        "floor": {
+          "type": "integer",
+          "description": "Floor is the chart major of the line, for a chartVersion stream: the major\ncharts gives a chart whose floor is this line."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "StreamLine is one Rancher line a stream serves, and its version series, or for a chart its floor."
+    },
+    "StreamSpec": {
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "enum": [
+            "semver",
+            "calverLineStage",
+            "chartVersion"
+          ],
+          "description": "semver, calverLineStage or chartVersion"
+        },
+        "tagPattern": {
+          "type": "string"
+        },
+        "tagExclude": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/Stage"
+          },
+          "type": "array"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/StreamLine"
+          },
+          "type": "array"
+        },
+        "universal": {
+          "type": "boolean"
+        },
+        "requiresPrerelease": {
+          "type": "boolean"
+        },
+        "allowRetag": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "StreamSpec is the fields of a Stream."
+    },
+    "Team": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "github": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Team is one team: the id every other place names it by, and its GitHub team, bare for a team of the rancher organization or @org/team for another."
+    },
+    "Teams": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "graph.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Teams"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/TeamsSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "Teams is the set of teams that manage Projects: each an id gero uses, and the GitHub team it stands for."
+    },
+    "TeamsSpec": {
+      "properties": {
+        "teams": {
+          "items": {
+            "$ref": "#/$defs/Team"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "TeamsSpec is the fields of Teams."
+    },
+    "UsesRef": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "a value for each of the Step's inputs"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "UsesRef names a Step an Edit runs at one point, and gives its inputs."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Artifact"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Artifact"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Edit"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Edit"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Holding"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Holding"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Project"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Project"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "RancherLines"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/RancherLines"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Step"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/CompositeStep"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Stream"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Stream"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Teams"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Teams"
+      }
+    }
+  ],
+  "title": "gero documents"
+}

@@ -50,9 +50,9 @@ internal/...           domain packages as they arrive, such as the reconciler's
 
 internal/apis/meta/    what every version of the config API shares: the envelope of a document (apiVersion, kind, name, refs) and the Scheme that decodes a YAML stream into the kinds each version registers
 internal/apis/lines/    what every version of the config API says of a Rancher line: its id, a range of lines, a line's dates, phase and Kubernetes range
-internal/apis/v1alpha2/  the kinds of apiVersion gero/v1alpha2: their types, YAML form, defaults and rules, and the rules across a set of documents   (docs/design/CONFIG_SCHEMA.md)
-internal/appconfig/    application config provider of gero/v1alpha2: reads every YAML file of a directory, validates each document and the set
-internal/chain/        the resolved model commands read, and the only adapter from an API version to the domain (the `oneversion` lint rule keeps v1alpha2 to appconfig, chain and chainload): projects, streams, artifacts, holdings and edits joined, and the answers across them   (CHAIN_MODEL)
+internal/apis/v1alpha3/  the kinds of graph.gero/v1alpha3 and mechanics.gero/v1alpha3: their types, YAML form, defaults and rules, and the rules across a set of documents   (docs/design/CONFIG_SCHEMA.md)
+internal/appconfig/    application config provider of the graph's and the mechanics' groups: reads every YAML file of a directory, validates each document and the set
+internal/chain/        the resolved model commands read, and the only adapter from an API version to the domain (the `oneversion` lint rule keeps v1alpha3 to appconfig, chain and chainload): projects, streams, artifacts, holdings and edits joined, and the answers across them   (CHAIN_MODEL)
 internal/chainload/    reads a directory into the chain's graph (workspace only)
 
 internal/gero/actor/        who commits are attributed to: the engineer's git identity, or the bot's in CI   (EXECUTION_CONTEXT)
@@ -76,10 +76,11 @@ internal/platform/semver/     release tag classification, as the check-semver sc
 internal/platform/git/        pure logic about git refs, tags and commits: the newest releases among tags, the owner/name of a remote URL, the short commit; no go-git, no exec
 internal/platform/git/repo/   local repository access with go-git; the only importer of go-git
 internal/platform/git/gitcli/ the git client for everything that touches a working tree, and the short commit: runs the git binary through execx   (GITHUB_ACCESS)
-internal/platform/github/     gero's access to GitHub: the host and token, the REST client, the rate limit, raw file reads
+internal/platform/github/     gero's access to GitHub: the host and token, the REST client, the rate limit, raw file reads and a release's files
 internal/platform/github/pulls/  the PR service: find, create, comment on, close and label pull requests, in plain types; where go-github's pull request calls stay
 internal/platform/ociregistry/ asks an image registry whether an image exists: the manifest request and the anonymous token, no knowledge of which registries gero uses
 internal/platform/yamledit/   changes one YAML value in place without reflowing the file
+internal/platform/helmchart/  reads an annotation of a packaged Helm chart, through yamledit
 internal/platform/gomodedit/  reads and replaces the version of a module in a go.mod; the only importer of x/mod/modfile
 internal/platform/regexedit/  reads and replaces the capture group of a pattern in any file
 internal/platform/goproxy/    asks a Go module proxy whether a version of a module exists

@@ -98,7 +98,7 @@ File-only keys, all **(leaning)**:
 | `fork` | Remote that holds the developer's fork |
 | `pushTo` | Where `gero ship` pushes branches, `fork` or `upstream`. Without it, the fork when one is set, else the upstream ([PUSH_TO_REPO](PUSH_TO_REPO.md#where-the-branch-is-pushed)) |
 | `githubUser` | Used to build fork refs for PRs |
-| `branchPrefix` | Lead-in for branches `gero` creates (for example `dan/`). Unset, the project's own prefix applies, else `githubUser` and a slash, shown by `gero config show` as a default. The key `{source}-{tag}-{branch}` is always appended and cannot be set ([PUSH_TO_REPO](PUSH_TO_REPO.md#branches-and-pr-identity)) |
+| `branchPrefix` | Lead-in for branches `gero` creates (for example `dan/`). Unset, the project's own prefix applies, else `githubUser` and a slash, shown by `gero config show` as a default. The key `{source}-{tag}-{branch|trimprefix:release/}` is always appended and cannot be set ([PUSH_TO_REPO](PUSH_TO_REPO.md#branches-and-pr-identity)) |
 | `signCommits` | `true` makes git sign the commits `gero ship` makes, with the engineer's own key, and `false` never does. Unset, it is what git says (`commit.gpgSign`) in the clone. Env `GERO_SIGN_COMMITS` beats the file. A commit that cannot be signed fails the target, never falls back to unsigned ([EXECUTION_CONTEXT](EXECUTION_CONTEXT.md#push-credentials-and-signing)) |
 | `signTags` | The same for the tags `gero repo tag` makes. Unset, it is what git says in the clone: `tag.gpgSign`, or `tag.forceSignAnnotated`, since the tags are annotated. Env `GERO_SIGN_TAGS` beats the file. A tag that cannot be signed is not made, and never falls back to unsigned |
 | `repos.paths` | Map of central-config repo slug (`spec.repo.name`, `owner/name`) to a local clone path |

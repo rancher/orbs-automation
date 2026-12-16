@@ -84,7 +84,7 @@ func (r resolution) checkTarget(ctx context.Context, ws Reader, sp spec, in Inpu
 	}
 	// What the steps run in is only worked out for a target that has a PR to make:
 	// one that holds what it should has nothing to run, whatever its go.mod says.
-	env, err := r.route.EnvOf(ctx, tree, sp.target)
+	env, err := r.route.EnvOf(ctx, tree, sp.target, sp.release.Tag)
 	if err != nil {
 		tp.Status = StatusBlocked
 		tp.Blockers = append(tp.Blockers, "toolchain: "+err.Error())
@@ -105,7 +105,7 @@ func (r resolution) checkTarget(ctx context.Context, ws Reader, sp spec, in Inpu
 	}
 	pre, post := r.route.Steps(sp.target)
 	preview, err := renderPreview(previewInput{
-		producer: r.producer, consumer: r.route.Consumer, release: sp.release, target: target,
+		producer: r.producer, consumer: r.route.Consumer, release: sp.release, target: target, line: sp.target.Line,
 		checks: stale, steps: append(pre, post...), skipped: r.route.SkippedSteps(sp.target), pins: pins, env: env, userPrefix: in.BranchPrefix,
 		values: values, commit: commit,
 	})

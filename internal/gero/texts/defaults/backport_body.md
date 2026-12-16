@@ -1,5 +1,5 @@
 ## Summary
-Backport of {url} to `{targetBranch}`.
+Backport of {url} to `{branch}`.
 
 ## Commits
 {commits}

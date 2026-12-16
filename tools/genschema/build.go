@@ -5,13 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/invopop/jsonschema"
 
 	"github.com/rancher/orbs-automation/internal/apis/meta"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 	"github.com/rancher/orbs-automation/internal/gero/clicfg"
 )
 
@@ -22,7 +23,7 @@ const module = "github.com/rancher/orbs-automation"
 var commentDirs = []string{
 	"internal/apis/lines",
 	"internal/apis/meta",
-	"internal/apis/v1alpha2",
+	"internal/apis/v1alpha3",
 	"internal/gero/clicfg",
 }
 
@@ -43,11 +44,11 @@ func build() (map[string][]byte, error) {
 		return nil, err
 	}
 	for kind, s := range app.byKind {
-		if files["v1alpha2/"+strings.ToLower(kind)+".schema.json"], err = encode(s); err != nil {
+		if files[v1alpha3.APIVersionOf(kind)+"/"+strings.ToLower(kind)+".schema.json"], err = encode(s); err != nil {
 			return nil, err
 		}
 	}
-	if files["gero.v1alpha2.schema.json"], err = encode(app.all); err != nil {
+	if files["gero.schema.json"], err = encode(app.all); err != nil {
 		return nil, err
 	}
 
@@ -85,30 +86,30 @@ func mapper(t reflect.Type) *jsonschema.Schema {
 	switch t {
 	case reflect.TypeFor[time.Time]():
 		return &jsonschema.Schema{Type: "string", Format: "date"}
-	case reflect.TypeFor[v1alpha2.Branch]():
+	case reflect.TypeFor[v1alpha3.Branch]():
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{
 			text(),
 			{Type: "object", AdditionalProperties: text()},
 		}}
-	case reflect.TypeFor[v1alpha2.Branches]():
+	case reflect.TypeFor[v1alpha3.Branches]():
 		block := func() *jsonschema.Schema { return &jsonschema.Schema{Ref: defsPrefix + "BranchBlock"} }
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{block(), {Type: "array", Items: block()}}}
-	case reflect.TypeFor[v1alpha2.BranchLine]():
+	case reflect.TypeFor[v1alpha3.BranchLine]():
 		props := jsonschema.NewProperties()
 		props.Set("line", text())
-		props.Set("branch", mapper(reflect.TypeFor[v1alpha2.Branch]()))
+		props.Set("branch", mapper(reflect.TypeFor[v1alpha3.Branch]()))
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{
 			text(),
 			{Type: "object", Properties: props, AdditionalProperties: jsonschema.FalseSchema},
 		}}
-	case reflect.TypeFor[v1alpha2.Locations]():
+	case reflect.TypeFor[v1alpha3.Locations]():
 		at := func() *jsonschema.Schema { return &jsonschema.Schema{Ref: defsPrefix + "At"} }
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{at(), {Type: "array", Items: at()}}}
-	case reflect.TypeFor[v1alpha2.Value]():
+	case reflect.TypeFor[v1alpha3.Value]():
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{text(), listOfText()}}
-	case reflect.TypeFor[v1alpha2.ManagedBy]():
+	case reflect.TypeFor[v1alpha3.ManagedBy]():
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{text(), listOfText()}}
-	case reflect.TypeFor[v1alpha2.Command]():
+	case reflect.TypeFor[v1alpha3.Command]():
 		return &jsonschema.Schema{OneOf: []*jsonschema.Schema{text(), listOfText()}}
 	case reflect.TypeFor[meta.Refs]():
 		return &jsonschema.Schema{Type: "object", AdditionalProperties: &jsonschema.Schema{
@@ -126,19 +127,29 @@ type kinds struct {
 
 func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 	scheme := meta.NewScheme()
-	v1alpha2.AddToScheme(scheme)
+	v1alpha3.AddToScheme(scheme)
 
 	defs := jsonschema.Definitions{}
-	kindNames := scheme.Kinds(v1alpha2.APIVersion)
+	var kindNames []string
+	for _, version := range []string{v1alpha3.GraphAPIVersion, v1alpha3.MechanicsAPIVersion} {
+		for _, kind := range scheme.Kinds(version) {
+			if !slices.Contains(kindNames, kind) {
+				kindNames = append(kindNames, kind)
+			}
+		}
+	}
+	slices.Sort(kindNames)
+	defOf := map[string]string{} // each kind's definition: its Go type's name, which a Step's is not
 	for _, kind := range kindNames {
-		obj, _ := scheme.New(v1alpha2.APIVersion, kind)
+		obj, _ := scheme.New(v1alpha3.APIVersionOf(kind), kind)
+		defOf[kind] = reflect.TypeOf(obj).Elem().Name()
 		for name, def := range r.ReflectFromType(reflect.TypeOf(obj)).Definitions {
 			defs[name] = def
 		}
 	}
 	// Locations and Branches are described by the mapper, so their items are
 	// reflected here.
-	for _, item := range []reflect.Type{reflect.TypeFor[v1alpha2.At](), reflect.TypeFor[v1alpha2.BranchBlock]()} {
+	for _, item := range []reflect.Type{reflect.TypeFor[v1alpha3.At](), reflect.TypeFor[v1alpha3.BranchBlock]()} {
 		for name, def := range r.ReflectFromType(item).Definitions {
 			defs[name] = def
 		}
@@ -146,13 +157,8 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 	if err := applyHints(defs, appHints); err != nil {
 		return kinds{}, err
 	}
-	// A compute step's rule takes its own inputs, written beside the step's fields,
-	// so any other key of it is a template.
-	if def := defs["ComputeStep"]; def != nil {
-		def.AdditionalProperties = &jsonschema.Schema{Type: "string"}
-	}
 	for _, kind := range kindNames {
-		if err := pinKind(defs, kind); err != nil {
+		if err := pinKind(defs, defOf[kind], kind); err != nil {
 			return kinds{}, err
 		}
 	}
@@ -160,21 +166,21 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 	out := kinds{byKind: map[string]*jsonschema.Schema{}}
 	all := &jsonschema.Schema{
 		Version:     jsonschema.Version,
-		Title:       "gero " + v1alpha2.APIVersion + " documents",
+		Title:       "gero documents",
 		Definitions: defs,
 	}
 	for _, kind := range kindNames {
 		out.byKind[kind] = &jsonschema.Schema{
 			Version:     jsonschema.Version,
-			Title:       "gero " + v1alpha2.APIVersion + " " + kind,
-			Ref:         defsPrefix + kind,
-			Definitions: reachable(defs, kind),
+			Title:       "gero " + v1alpha3.APIVersionOf(kind) + " " + kind,
+			Ref:         defsPrefix + defOf[kind],
+			Definitions: reachable(defs, defOf[kind]),
 		}
 		is := jsonschema.NewProperties()
 		is.Set("kind", &jsonschema.Schema{Const: kind})
 		all.AllOf = append(all.AllOf, &jsonschema.Schema{
 			If:   &jsonschema.Schema{Properties: is, Required: []string{"kind"}},
-			Then: &jsonschema.Schema{Ref: defsPrefix + kind},
+			Then: &jsonschema.Schema{Ref: defsPrefix + defOf[kind]},
 		})
 	}
 	out.all = all
@@ -183,12 +189,12 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 
 // pinKind makes the envelope of a kind exact: the one apiVersion and kind it can
 // have, a name that is a slug, and the four keys every document has.
-func pinKind(defs jsonschema.Definitions, kind string) error {
-	def := defs[kind]
+func pinKind(defs jsonschema.Definitions, defName, kind string) error {
+	def := defs[defName]
 	if def == nil || def.Properties == nil {
 		return fmt.Errorf("no definition for the kind %s", kind)
 	}
-	for key, want := range map[string]any{"apiVersion": v1alpha2.APIVersion, "kind": kind} {
+	for key, want := range map[string]any{"apiVersion": v1alpha3.APIVersionOf(kind), "kind": kind} {
 		field, ok := def.Properties.Get(key)
 		if !ok {
 			return fmt.Errorf("%s has no %s", kind, key)

@@ -15,18 +15,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const schemaComment = "# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json\n"
+const schemaComment = "# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json\n"
 
 // project is the config of one project with a stream, the least that is valid.
 func project(name string) string {
-	return `apiVersion: gero/v1alpha2
+	return `apiVersion: graph.gero/v1alpha3
 kind: Project
 name: ` + name + `
 spec:
   repo: {name: rancher/` + name + `}
   branches: {layout: single}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: ` + name + `
 refs: {project: ` + name + `}
@@ -43,7 +43,7 @@ var header = Header{
 	CompiledAt:   time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
 }
 
-const wantHeader = `apiVersion: gero-bundle/v1
+const wantHeader = `apiVersion: bundle.gero/v1
 kind: Bundle
 formatVersion: 1
 geroVersion: v0.5.0
@@ -135,7 +135,7 @@ func TestCompileAddsAFinalNewline(t *testing.T) {
 
 func TestCompileRefusesConfigThatDoesNotValidate(t *testing.T) {
 	for name, fsys := range map[string]fstest.MapFS{
-		"a version that is not known": {"a.yaml": {Data: []byte(strings.Replace(project("alpha"), "gero/v1alpha2", "gero/v9", 1))}},
+		"a version that is not known": {"a.yaml": {Data: []byte(strings.Replace(project("alpha"), "graph.gero/v1alpha3", "graph.gero/v9", 1))}},
 		"a stream of no project":      {"a.yaml": {Data: []byte(strings.Replace(project("alpha"), "refs: {project: alpha}", "refs: {project: nope}", 1))}},
 		"not YAML":                    {"a.yaml": {Data: []byte("a: [\n")}},
 		"no config at all":            {"README.md": {Data: []byte("# nothing\n")}},
@@ -232,7 +232,7 @@ func TestTheBodyDoesNotDependOnTheHeader(t *testing.T) {
 // warningFixture is a config that is valid and has one warning: a line at general
 // availability, at the date of the header, that has no branch written.
 func warningFixture() fstest.MapFS {
-	return fstest.MapFS{"w.yaml": {Data: []byte(`apiVersion: gero/v1alpha2
+	return fstest.MapFS{"w.yaml": {Data: []byte(`apiVersion: graph.gero/v1alpha3
 kind: RancherLines
 name: rancher
 spec:
@@ -241,7 +241,7 @@ spec:
     - id: v2.15
       dates: {ga: 2025-08-27, eom: 2026-08-27}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: w
 spec:

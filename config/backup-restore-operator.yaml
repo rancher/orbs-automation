@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # backup-restore-operator: owned, one stream for each line, an image and two chart packages.
 # It holds the kuberlr image in its chart values, and its chart packages are held by rancher-charts.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: backup-restore-operator
 spec:
@@ -16,7 +16,7 @@ spec:
       - {line: v2.13, branch: release/v9.x}
       - {line: v2.12, branch: release/v8.x}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: backup-restore-operator
 refs: {project: backup-restore-operator}
@@ -30,26 +30,25 @@ spec:
     - {line: v2.13, series: "9.x"}
     - {line: v2.12, series: "8.x"}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: bro-image
 refs: {stream: backup-restore-operator}
 spec: {kind: image, name: rancher/backup-restore-operator}
 ---
-apiVersion: gero/v1alpha2
+# BRO's chart and its CRD chart: two parts of one release artifact, which ship together.
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
-name: bro-chart
+name: bro-charts
 refs: {stream: backup-restore-operator}
-spec: {kind: file, name: "rancher-backup-{version}.tgz"}
----
-apiVersion: gero/v1alpha2
-kind: Artifact
-name: bro-crd-chart
-refs: {stream: backup-restore-operator}
-spec: {kind: file, name: "rancher-backup-crd-{version}.tgz"}
+spec:
+  kind: helmChart
+  parts:
+    - {name: rancher-backup}
+    - {name: rancher-backup-crd}
 ---
 # What BRO holds: the kuberlr image tag in its chart values.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: bro-holds-kuberlr
 refs: {project: backup-restore-operator, artifact: kuberlr-kubectl-image}
@@ -63,7 +62,7 @@ spec:
 # (Rancher holds 3.6 and 3.3). Those lines stay unresolved until BRO moves or a Stream is added.
 # cmd/tool is a nested module (v2.14 and later) that requires wrangler and lasso indirectly; `replace` directives
 # (cmd/tool replaces BRO with ../../) are not modelled.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: bro-holds-wrangler-3-8
 refs: {project: backup-restore-operator, artifact: wrangler-v3-8-module}
@@ -73,7 +72,7 @@ spec:
     - {file: cmd/tool/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.14}}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.16}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: bro-holds-wrangler-3-7
 refs: {project: backup-restore-operator, artifact: wrangler-v3-7-module}
@@ -83,7 +82,7 @@ spec:
     - {file: cmd/tool/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.14}}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.15, until: v2.15}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: bro-holds-wrangler-3-6
 refs: {project: backup-restore-operator, artifact: wrangler-v3-6-module}
@@ -93,7 +92,7 @@ spec:
     - {file: cmd/tool/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.14}}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.14, until: v2.14}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: bro-holds-wrangler-3-3
 refs: {project: backup-restore-operator, artifact: wrangler-v3-3-module}
@@ -103,7 +102,7 @@ spec:
 ---
 # go.mod is not the whole change: go mod tidy follows in each module the require line was written in, as a commit of
 # its own. The Edit follows every Go module BRO holds of another team's library.
-apiVersion: gero/v1alpha2
+apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: bro-bump-go-modules
 refs: {holding: [bro-holds-wrangler-3-8, bro-holds-wrangler-3-7, bro-holds-wrangler-3-6, bro-holds-wrangler-3-3]}

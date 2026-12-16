@@ -12,8 +12,10 @@ type Release struct {
 	Image      string // the artifact's repository path, for an image
 	File       string // the artifact's file name, for a file
 	URL        string // where the file is among the release's files, for a file
+	Source     string // the producer's config name
 	SourceRepo string // the producer's owner/name
 	Commit     string // the commit the tag is at
+	Stable     bool   // a release, and not a prerelease, by the scheme of its stream
 }
 
 // Relation says how the value a release wants compares with what the consumer
@@ -69,8 +71,14 @@ type LocationCheck struct {
 
 // Differ reports whether the locations of the holding hold different values.
 func (c Check) Differ() bool {
+	first := map[string]string{} // the first value held of each part, "" for a Holding of one
 	for _, loc := range c.Locations {
-		if loc.Current != c.Locations[0].Current {
+		held, seen := first[loc.Place.Part]
+		if !seen {
+			first[loc.Place.Part] = loc.Current
+			continue
+		}
+		if loc.Current != held {
 			return true
 		}
 	}
@@ -93,6 +101,13 @@ func (c Check) Changes() []Change {
 type Result struct {
 	Changed bool // false when the consumer already held every value
 	Changes []Change
+}
+
+// ReleaseFiles reads the files of a producer's release, such as a chart archive
+// whose annotation gives the chart's floor.
+type ReleaseFiles interface {
+	// ReadReleaseFile returns the bytes of a release's file at its address.
+	ReadReleaseFile(ctx context.Context, url string) ([]byte, error)
 }
 
 // Tree is where files are read from: the consumer at some commit on the host, or

@@ -11,7 +11,7 @@ import (
 )
 
 func projectDocV2(name, slug string) string {
-	return "apiVersion: gero/v1alpha2\nkind: Project\nname: " + name + "\nspec:\n  repo: {name: " + slug + "}\n"
+	return "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: " + name + "\nspec:\n  repo: {name: " + slug + "}\n"
 }
 
 // chainConfig writes a config directory with the documents, by file name, and
@@ -166,7 +166,7 @@ func TestProjectConfigErrors(t *testing.T) {
 
 func TestChainRefusesAnActiveTeamThatIsNotInTeams(t *testing.T) {
 	files := map[string]string{
-		"a.yaml": "apiVersion: gero/v1alpha2\nkind: Teams\nname: rancher\nspec:\n  teams: [{id: orbs, github: orbs}]\n---\n" + projectDocV2("a", "o/a"),
+		"a.yaml": "apiVersion: graph.gero/v1alpha3\nkind: Teams\nname: rancher\nspec:\n  teams: [{id: orbs, github: orbs}]\n---\n" + projectDocV2("a", "o/a"),
 	}
 	dir := chainConfig(t, files)
 

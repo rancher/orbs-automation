@@ -26,7 +26,7 @@ Milestones are major versions of `gero`, and each has an **audience** and a **me
 | **v3.0.0** | QA bridge | Engineering and QA leadership | "Engineering and QA are in sync through shared tooling" | QA results appear on release tracking |
 | Moonshot | Dashboard | Managers and leadership | "Anyone can see the state of releases" | Whenever it is ready; unversioned |
 
-From v1.0.0 only stable tags of `gero` are released. Config documents use `apiVersion: gero/v1alpha2` until v1.0.0, so the team can agree on the shapes before they become `gero/v1`.
+From v1.0.0 only stable tags of `gero` are released. Config documents are in groups at alpha versions until v1.0.0, so the team can agree on the shapes; the graph's group reaches `v1` first.
 
 ---
 
@@ -35,7 +35,7 @@ From v1.0.0 only stable tags of `gero` are released. Config documents use `apiVe
 What the team can use today, by theme. The status of any part is in its spec, and `gero --help` is the list of commands.
 
 * **The tool.** The CLI skeleton and its layers, GitHub access, settings from flags, environment and a user file, `gero doctor`, `gero config`, the REPL and styled output, and tagged, signed binary releases with `gero doctor self-update`.
-* **The config model.** `gero/v1alpha2` documents of small kinds, the engine that decodes, defaults and validates them, the graph every command reads, JSON Schemas for editors, and the real configs of the projects of the chain ([CONFIG_UNITS](design/CONFIG_UNITS.md), [CHAIN_MODEL](design/CHAIN_MODEL.md)).
+* **The config model.** Documents of small kinds, in the graph's and the mechanics' groups, the engine that decodes, defaults and validates them, the graph every command reads, JSON Schemas for editors, and the real configs of the projects of the chain ([CONFIG_UNITS](design/CONFIG_UNITS.md), [CHAIN_MODEL](design/CHAIN_MODEL.md)).
 * **Read-only insight.** The line map (`gero lines resolve`), a project's releases and who holds them (`gero repo status`), and the release-line rules in one place.
 * **The update engine and the workstation bump.** Routes, targets, holdings written in place in `yaml`, `gomod` and `regex` formats, edits with steps and strategies, and `gero ship`: commits, PRs, superseding, `--refresh` and fan-out with per-target status. `gero repo branch` and `gero repo tag` do the pieces by hand ([UPDATE_ENGINE](design/UPDATE_ENGINE.md)).
 * **Onboarding.** `gero init`, `gero repo clone`, `gero shell install`, and the config bundle each release carries, so a fresh workstation needs no checkout ([CENTRAL_BUNDLE](specs/CENTRAL_BUNDLE.md)).
@@ -63,7 +63,7 @@ The chain `kuberlr-kubectl` to BRO to `rancher/charts` to `rancher/rancher`, one
 
 ### Confidence in the foundation
 
-* The config kinds and field names settled, so `gero/v1alpha2` becomes `gero/v1`.
+* The config kinds and field names settled, so `graph.gero` reaches `v1`.
 * The exit-code helper, and a release that is signed, installed and self-updated by the team in practice.
 * A contribution guide and a backlog of well-sized issues someone else can pick up without the author ([TODO](TODO.md)).
 * A review with the team: show the CI bump and the chain from a workstation, review the config shapes and the direction, and fold feedback in.

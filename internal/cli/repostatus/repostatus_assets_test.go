@@ -77,7 +77,7 @@ func chartsWorkspace(t *testing.T) *fakeWorkspace {
 		docs: []string{
 			chaintest.Lines("v2.15"),
 			chaintest.Doc("Project", "rancher-charts", "", "  repo: {name: rancher/charts, managedBy: release-team}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines:\n      - {line: v2.15, branch: {dev: dev-v2.15, stable: release-v2.15}}\n"),
-			chaintest.Doc("Stream", "rancher-charts", "{project: rancher-charts}", "  scheme: chartVersion\n  lines: [{line: v2.15, series: \"110.x\"}]\n"),
+			chaintest.Doc("Stream", "rancher-charts", "{project: rancher-charts}", "  scheme: chartVersion\n  lines: [{line: v2.15, floor: 110}]\n"),
 		},
 		current:  "rancher/charts",
 		paths:    map[string]workspace.RepoPath{"rancher/charts": {Path: "/src/charts", Source: workspace.PathCwd}},
@@ -92,6 +92,8 @@ func TestStatusShowsTheBranchHeadsOfAProjectWhoseSchemeIsNotBuilt(t *testing.T) 
 	require.Len(t, got.Targets, 2)
 	assert.Equal(t, "dev-v2.15", got.Targets[0].Branch)
 	assert.Equal(t, "sha-dev", got.Targets[0].Head, "the head is the host's fact, whatever the scheme")
+	assert.Equal(t, 110, got.Targets[0].Floor, "a chart's line gives its floor")
+	assert.Empty(t, got.Targets[0].Series)
 	assert.Equal(t, "sha-rel", got.Targets[1].Head)
 	assert.Nil(t, got.Targets[0].LatestStable, "its releases cannot be listed yet")
 	assert.Empty(t, got.Targets[0].State)

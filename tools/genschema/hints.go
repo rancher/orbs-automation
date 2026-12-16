@@ -6,7 +6,7 @@ import (
 	"github.com/invopop/jsonschema"
 
 	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 	"github.com/rancher/orbs-automation/internal/gero/clicfg"
 )
 
@@ -21,18 +21,20 @@ type hint struct {
 // The allowed values of the fields that have a fixed set, built from the
 // constants the rules check against, so the schema and the rules cannot differ.
 var (
-	pushTo = []string{v1alpha2.PushToFork, v1alpha2.PushToUpstream}
+	pushTo = []string{v1alpha3.PushToFork, v1alpha3.PushToUpstream}
 
 	appHints = []hint{
-		{def: "ArtifactSpec", key: "kind", enum: []string{v1alpha2.ArtifactImage, v1alpha2.ArtifactFile, v1alpha2.ArtifactGoMod}},
-		{def: "ArtifactSpec", key: "registries", enum: []string{v1alpha2.RegistryDockerHub, v1alpha2.RegistryPrimeStaging, v1alpha2.RegistryPrimeProduction}},
-		{def: "At", key: "format", enum: []string{v1alpha2.FormatYAML, v1alpha2.FormatDockerfile, v1alpha2.FormatGoMod, v1alpha2.FormatRegex}},
-		{def: "Holds", key: "kind", enum: []string{v1alpha2.HoldsRelease, v1alpha2.HoldsCommit, v1alpha2.HoldsBranch, v1alpha2.HoldsSeries, v1alpha2.HoldsOwnVersion}},
-		{def: "Holds", key: "accept", enum: []string{v1alpha2.AcceptStable, v1alpha2.AcceptAll}},
-		{def: "Step", key: "from", enum: []string{v1alpha2.FromConsumer, v1alpha2.FromProducer, v1alpha2.FromCentral}},
+		{def: "ArtifactSpec", key: "kind", enum: []string{v1alpha3.ArtifactImage, v1alpha3.ArtifactFile, v1alpha3.ArtifactHelmChart, v1alpha3.ArtifactGoMod}},
+		{def: "ArtifactSpec", key: "registries", enum: []string{v1alpha3.RegistryDockerHub, v1alpha3.RegistryPrimeStaging, v1alpha3.RegistryPrimeProduction}},
+		{def: "At", key: "format", enum: []string{v1alpha3.FormatYAML, v1alpha3.FormatDockerfile, v1alpha3.FormatGoMod, v1alpha3.FormatRegex}},
+		{def: "Holds", key: "kind", enum: []string{v1alpha3.HoldsRelease, v1alpha3.HoldsCommit, v1alpha3.HoldsBranch, v1alpha3.HoldsSeries}},
+		{def: "Holds", key: "accept", enum: []string{v1alpha3.AcceptStable, v1alpha3.AcceptAll}},
+		{def: "Landing", key: "pattern", enum: []string{v1alpha3.PatternFollowUpstream, v1alpha3.PatternUpstreamPatch}},
+		{def: "IntakePlace", key: "format", enum: []string{v1alpha3.FormatYAML, v1alpha3.FormatDockerfile, v1alpha3.FormatGoMod, v1alpha3.FormatRegex}},
+		{def: "Step", key: "from", enum: []string{v1alpha3.FromConsumer, v1alpha3.FromProducer, v1alpha3.FromCentral}},
 		{def: "PullRequests", key: "pushTo", enum: pushTo},
-		{def: "BranchBlock", key: "layout", enum: []string{v1alpha2.LayoutSingle, v1alpha2.LayoutPerLine, v1alpha2.LayoutStageBranches}},
-		{def: "StreamSpec", key: "scheme", enum: []string{v1alpha2.SchemeSemver, v1alpha2.SchemeCalverLineStage, v1alpha2.SchemeChartVersion}},
+		{def: "BranchBlock", key: "layout", enum: []string{v1alpha3.LayoutSingle, v1alpha3.LayoutPerLine, v1alpha3.LayoutStageBranches}},
+		{def: "StreamSpec", key: "scheme", enum: []string{v1alpha3.SchemeSemver, v1alpha3.SchemeCalverLineStage, v1alpha3.SchemeChartVersion}},
 		{def: "Line", key: "phase", enum: []string{lines.PhaseDevelopment, lines.PhaseGA, lines.PhaseEOM, lines.PhaseEOL}},
 	}
 

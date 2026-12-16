@@ -1,15 +1,15 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # rancher-assets: managed by the release team, one branch, lines and stages in the tags.
 # It holds a charts commit for each line and stage in its lock file.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: rancher-assets
 spec:
   repo: {name: rancher/rancher-assets, managedBy: release}
-  pullRequests: {title: "[{branch}] Update {source} to {version}", labels: [status/auto-created, team/release-team]}
+  pullRequests: {title: "[{branch|trimprefix:release/}] Update {source} to {version}", labels: [status/auto-created, team/release-team]}
   branches: {layout: single}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: rancher-assets
 refs: {project: rancher-assets}
@@ -18,13 +18,13 @@ spec:
   lines:
     - {line: v2.16}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: assets-image
 refs: {stream: rancher-assets}
 spec: {kind: image, name: rancher/rancher-assets}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: assets-pins-charts
 refs: {project: rancher-assets, from: rancher-charts}

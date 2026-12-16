@@ -9,7 +9,7 @@
 # For now only `kind: WorkflowsConfig` is allowed in a repo's gero.yaml; any other kind
 # is an error. Moving other config (e.g. a Project) into repos is a later decision.
 ---
-apiVersion: gero/v1alpha1
+apiVersion: config.gero/v1alpha3
 kind: WorkflowsConfig
 name: backup-restore-operator
 spec:

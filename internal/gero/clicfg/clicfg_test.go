@@ -952,13 +952,13 @@ func TestLoadRejectsATeamThatIsNotASlug(t *testing.T) {
 }
 
 func TestAUserPrefixThatRepeatsTheKeyIsAWarning(t *testing.T) {
-	s, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{tag}-\n"), UserFileName: "config.yaml"})
+	s, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{branch}-\n"), UserFileName: "config.yaml"})
 
 	require.NoError(t, err)
-	assert.Equal(t, "dan/{tag}-", s.BranchPrefix, "it still renders")
+	assert.Equal(t, "dan/{branch}-", s.BranchPrefix, "it still renders")
 	require.Len(t, s.Warnings, 1)
 	assert.Contains(t, s.Warnings[0], "branchPrefix")
-	assert.Contains(t, s.Warnings[0], "{tag}")
+	assert.Contains(t, s.Warnings[0], "{branch}")
 	assert.Contains(t, s.Warnings[0], "[branch-prefix-redundant-var]")
 }
 
@@ -1023,4 +1023,15 @@ func TestLoadRefreshRejectsAnythingElseNamingWhereItCameFrom(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "GERO_REFRESH")
 	assert.Contains(t, err.Error(), "auto")
+}
+
+func TestTheUserFilesBranchPrefixReadsOnlyTheTargetsNames(t *testing.T) {
+	_, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{source}-\n"), UserFileName: "config.yaml"})
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "branchPrefix")
+	assert.Contains(t, err.Error(), "source")
+
+	_, err = Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{consumer}-\n"), UserFileName: "config.yaml"})
+	assert.NoError(t, err)
 }

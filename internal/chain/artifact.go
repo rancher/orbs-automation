@@ -2,12 +2,14 @@ package chain
 
 import (
 	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 )
 
-// Artifact is one thing each release of a stream produces.
+// Artifact is one thing each release of a stream produces. A part of a partnered
+// Artifact is one of its own, named artifact/part.
 type Artifact struct {
-	Doc    *v1alpha2.Artifact
+	// Doc is the document, or for a part a copy of it narrowed to the part.
+	Doc    *v1alpha3.Artifact
 	stream *Stream
 
 	pins     []*Artifact
@@ -36,13 +38,23 @@ func (a *Artifact) Stream() *Stream { return a.stream }
 func (a *Artifact) Project() *Project { return a.stream.project }
 
 // IsImage reports whether the artifact is a container image, and not a file.
-func (a *Artifact) IsImage() bool { return a.Doc.Spec.Kind == v1alpha2.ArtifactImage }
+func (a *Artifact) IsImage() bool { return a.Doc.Spec.Kind == v1alpha3.ArtifactImage }
 
 // IsGoMod reports whether the artifact is a Go module.
-func (a *Artifact) IsGoMod() bool { return a.Doc.Spec.Kind == v1alpha2.ArtifactGoMod }
+func (a *Artifact) IsGoMod() bool { return a.Doc.Spec.Kind == v1alpha3.ArtifactGoMod }
 
-// Ref is the artifact's name: an image's repository path, or a file's name
-// template.
+// FileName is the name template of the file of a release that is the artifact,
+// for an artifact that is not an image or a Go module: a chart's package file, or
+// a file's name.
+func (a *Artifact) FileName() string {
+	if a.Doc.Spec.Kind == v1alpha3.ArtifactHelmChart {
+		return a.Doc.Spec.File
+	}
+	return a.Doc.Spec.Name
+}
+
+// Ref is the artifact's name: an image's repository path, a file's name
+// template, a chart's name or a module path.
 func (a *Artifact) Ref() string { return a.Doc.Spec.Name }
 
 // Registries are the registries an image is checked in: those written, else

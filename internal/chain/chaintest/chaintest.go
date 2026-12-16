@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 	"github.com/rancher/orbs-automation/internal/appconfig"
 	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/chainload"
@@ -44,7 +45,7 @@ func Load(t testing.TB, docs ...string) *chain.Graph {
 // Doc writes a document of a kind. refs is a flow mapping such as {project: p},
 // or empty; spec is the block of the spec's fields, indented two spaces.
 func Doc(kind, name, refs, spec string) string {
-	d := "apiVersion: gero/v1alpha2\nkind: " + kind + "\nname: " + name + "\n"
+	d := "apiVersion: " + v1alpha3.APIVersionOf(kind) + "\nkind: " + kind + "\nname: " + name + "\n"
 	if refs != "" {
 		d += "refs: " + refs + "\n"
 	}

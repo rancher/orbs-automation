@@ -384,7 +384,7 @@ func syncPreview(in Input, holder *chain.Project, b Branch) (proposal.Preview, e
 	}
 	vars := map[string]string{
 		"holdings": strings.Join(holdings, ", "), "count": noun, "line": strings.Join(linesOf, ", "),
-		"branch": strings.TrimPrefix(b.Branch, "release/"), "targetBranch": b.Branch, "consumer": holder.Slug(),
+		"branch": b.Branch, "consumer": holder.Name(), "consumerRepo": holder.Slug(),
 		"changes": strings.Join(changes, "\n"), "marker": b.marker(holder.Slug()).String(),
 		"key": proposal.BranchKey("sync", b.fingerprint, b.Branch),
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/rancher/orbs-automation/internal/platform/semver"
 	"github.com/rancher/orbs-automation/internal/platform/templates"
 	"github.com/rancher/orbs-automation/internal/platform/yamledit"
+	"github.com/rancher/orbs-automation/internal/tagscheme"
 )
 
 // ErrFormatNotBuilt is returned for a holding whose format gero cannot read or write
@@ -45,16 +47,35 @@ func ReleaseOf(h *chain.Holding, tag, commit string) (Release, error) {
 		return Release{}, fmt.Errorf("Holding %q holds no artifact of a release", h.Name())
 	}
 	rel := newRelease(tag, tagPatternOf(h), h.Producer().Slug(), commit)
+	rel.Source, rel.Stable = h.Producer().Name(), stableIn(a.Stream(), tag)
+	return releaseOfArtifact(a, rel)
+}
+
+// stableIn reports whether a tag of a stream is a release and not a prerelease, by
+// the stream's scheme; a scheme gero cannot list tags of reads it as semver does.
+func stableIn(st *chain.Stream, tag string) bool {
+	if st != nil {
+		if scheme, err := tagscheme.ForStream(st); err == nil && scheme != nil {
+			return scheme.IsStable(tag)
+		}
+	}
+	return !semver.Classify(tag).HasPrerelease
+}
+
+// releaseOfArtifact fills what a release is of one artifact: its image, or its
+// file and where the file is among the release's files.
+func releaseOfArtifact(a *chain.Artifact, rel Release) (Release, error) {
+	rel.Image, rel.File, rel.URL = "", "", ""
 	if a.IsImage() {
 		rel.Image = a.Ref()
 		return rel, nil
 	}
-	file, err := templates.Render(a.Ref(), map[string]string{"tag": rel.Tag, "version": rel.Version})
+	file, err := templates.Render(a.FileName(), releaseVars(rel))
 	if err != nil {
-		return Release{}, fmt.Errorf("Artifact %q: name %q: %w", a.Name(), a.Ref(), err)
+		return Release{}, fmt.Errorf("Artifact %q: file %q: %w", a.Name(), a.FileName(), err)
 	}
 	rel.File = file
-	rel.URL = fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", rel.SourceRepo, tag, file)
+	rel.URL = fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", rel.SourceRepo, rel.Tag, file)
 	return rel, nil
 }
 
@@ -83,6 +104,9 @@ type Place struct {
 	File   string
 	Key    string
 	Format string
+	// Part is the part held at the place, for a Holding of a whole Artifact with
+	// parts.
+	Part string
 }
 
 // PlacesOf renders where a holding is found for a line and a branch of the
@@ -90,7 +114,8 @@ type Place struct {
 // file and key with the line, the holding's stage and the branch. A location
 // limited to other lines is left out, so a holding can have none for a line.
 func PlacesOf(h *chain.Holding, line, branch string) ([]Place, error) {
-	vars := map[string]string{"line": line, "stage": h.Stage(), "branch": branch}
+	vars := targetVars(h.Holder(), line, branch)
+	vars["stage"] = h.Stage()
 	var places []Place
 	for _, at := range h.Locations() {
 		if !at.AppliesTo(line) {
@@ -104,7 +129,7 @@ func PlacesOf(h *chain.Holding, line, branch string) ([]Place, error) {
 		if err != nil {
 			return nil, fmt.Errorf("Holding %q: at.key %q: %w", h.Name(), at.Key, err)
 		}
-		places = append(places, Place{File: file, Key: key, Format: at.Format})
+		places = append(places, Place{File: file, Key: key, Format: at.Format, Part: at.Part})
 	}
 	return places, nil
 }
@@ -138,10 +163,12 @@ func ReadValue(ctx context.Context, src Tree, h *chain.Holding, line, branch str
 }
 
 // FormOf renders how a holding writes the release: its form, with the release's
-// variables.
-func FormOf(h *chain.Holding, rel Release) (string, error) {
+// names and the target's, of the holder's branch of a line.
+func FormOf(h *chain.Holding, rel Release, line, branch string) (string, error) {
 	form := h.Form()
-	value, err := templates.Render(form, releaseVars(rel))
+	vars := releaseVars(rel)
+	maps.Copy(vars, targetVars(h.Holder(), line, branch))
+	value, err := templates.Render(form, vars)
 	if err != nil {
 		return "", fmt.Errorf("Holding %q: form %q: %w", h.Name(), form, err)
 	}
@@ -151,19 +178,29 @@ func FormOf(h *chain.Holding, rel Release) (string, error) {
 // releaseVars are the variables of a release that a form, and an Edit's context,
 // have.
 func releaseVars(rel Release) map[string]string {
+	releaseType := "prerelease"
+	if rel.Stable {
+		releaseType = "stable"
+	}
 	return map[string]string{
-		"image": rel.Image, "tag": rel.Tag, "prefix": rel.Prefix, "bareTag": rel.BareTag, "version": rel.Version, "url": rel.URL, "file": rel.File,
-		"sourceRepo": rel.SourceRepo, "commit": rel.Commit, "base": "", "upstream": "",
+		"tag": rel.Tag, "prefix": rel.Prefix, "bareTag": rel.BareTag, "version": rel.Version, "releaseType": releaseType, "commit": rel.Commit,
+		"source": rel.Source, "sourceRepo": rel.SourceRepo, "sourceReleaseURL": "https://github.com/" + rel.SourceRepo + "/releases/tag/" + rel.Tag,
+		"image": rel.Image, "url": rel.URL, "file": rel.File,
 	}
 }
 
-// LoadedValue is what a load step gives for the text a holding holds: the version
-// in it for a holding of a release, such as 11.0.5 in a chart's URL, and the text
-// as it is for an ownVersion.
-func LoadedValue(h *chain.Holding, text string) (string, error) {
-	if h.Kind() == chain.HoldsOwnVersion {
-		return text, nil
+// targetVars are the names of a target: the consumer, and its branch of a line.
+func targetVars(consumer *chain.Project, line, branch string) map[string]string {
+	vars := map[string]string{"line": line, "branch": branch}
+	if consumer != nil {
+		vars["consumer"], vars["consumerRepo"] = consumer.Name(), consumer.Slug()
 	}
+	return vars
+}
+
+// LoadedValue is the version in the text a holding of a release holds, such as
+// 11.0.5 in a chart's URL.
+func LoadedValue(h *chain.Holding, text string) (string, error) {
 	token := versionToken.FindString(text)
 	if token == "" {
 		return "", fmt.Errorf("Holding %q holds %q, which has no version in it", h.Name(), text)
@@ -174,7 +211,7 @@ func LoadedValue(h *chain.Holding, text string) (string, error) {
 // SeriesFormOf renders how a series holding writes the series its stream has for the
 // line: its form, over the series, its major and its minor. It is an error when the
 // stream has no series for the line, or the form asks for a minor the series has none of.
-func SeriesFormOf(h *chain.Holding, line string) (string, error) {
+func SeriesFormOf(h *chain.Holding, line, branch string) (string, error) {
 	stream := h.Stream()
 	if stream == nil {
 		return "", fmt.Errorf("Holding %q holds no stream of a series", h.Name())
@@ -187,7 +224,8 @@ func SeriesFormOf(h *chain.Holding, line string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("Stream %q: %q is not a series", stream.Name(), text)
 	}
-	vars := map[string]string{"series": series.String()}
+	vars := targetVars(h.Holder(), line, branch)
+	vars["series"] = series.String()
 	vars["major"], _ = series.Major()
 	uses, err := templates.Placeholders(h.Form())
 	if err != nil {
@@ -208,40 +246,49 @@ func SeriesFormOf(h *chain.Holding, line string) (string, error) {
 // resolveHolding finds the places and the value a holding wants for a target. It
 // refuses a holding with no location for the line, and a format that is not
 // built, before anything is read or written.
-func resolveHolding(h *chain.Holding, line, branch string, rel Release) ([]Place, string, error) {
+func resolveHolding(h *chain.Holding, line, branch string, rel Release) ([]Place, []string, error) {
 	places, err := PlacesOf(h, line, branch)
 	if err != nil {
-		return nil, "", err
+		return nil, nil, err
 	}
 	if len(places) == 0 {
-		return nil, "", fmt.Errorf("Holding %q has no location for %s", h.Name(), line)
+		return nil, nil, fmt.Errorf("Holding %q has no location for %s", h.Name(), line)
 	}
 	for _, place := range places {
 		if _, built := formats[place.Format]; !built {
-			return nil, "", fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
+			return nil, nil, fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
 		}
 	}
-	form := FormOf
+	form := func(h *chain.Holding, r Release) (string, error) { return FormOf(h, r, line, branch) }
 	if h.Kind() == chain.HoldsSeries {
-		form = func(h *chain.Holding, _ Release) (string, error) { return SeriesFormOf(h, line) }
+		form = func(h *chain.Holding, _ Release) (string, error) { return SeriesFormOf(h, line, branch) }
 	}
-	want, err := form(h, rel)
-	if err != nil {
-		return nil, "", err
+	wants := make([]string, len(places))
+	for i, place := range places {
+		r := rel
+		if place.Part != "" { // the release of the part held here, by its own file
+			if r, err = releaseOfArtifact(h.ArtifactAt(chain.Location{Part: place.Part}), rel); err != nil {
+				return nil, nil, err
+			}
+		}
+		if wants[i], err = form(h, r); err != nil {
+			return nil, nil, err
+		}
 	}
-	return places, want, nil
+	return places, wants, nil
 }
 
 // CheckHolding reads what a holding holds, in each of its locations, in src for a
 // line and a branch, and says how it compares with what the release wants. It
 // never writes.
 func CheckHolding(ctx context.Context, src Tree, h *chain.Holding, line, branch string, rel Release) (Check, error) {
-	places, want, err := resolveHolding(h, line, branch, rel)
+	places, wants, err := resolveHolding(h, line, branch, rel)
 	if err != nil {
 		return Check{}, err
 	}
-	check := Check{Want: want, UpToDate: true}
-	for _, place := range places {
+	check := Check{Want: wants[0], UpToDate: true}
+	for i, place := range places {
+		want := wants[i]
 		data, err := src.ReadFile(ctx, place.File)
 		if err != nil {
 			return Check{}, fmt.Errorf("read %s: %w", place.File, err)
@@ -282,40 +329,22 @@ func CheckHolding(ctx context.Context, src Tree, h *chain.Holding, line, branch 
 // set before any file is written, so a location that cannot be written leaves the
 // tree as it was.
 func ApplyHolding(ctx context.Context, dst WritableTree, h *chain.Holding, line, branch string, rel Release) (Result, error) {
-	places, want, err := resolveHolding(h, line, branch, rel)
+	places, wants, err := resolveHolding(h, line, branch, rel)
 	if err != nil {
 		return Result{}, err
 	}
-	return applyPlaces(ctx, dst, h, places, want)
+	return applyPlaces(ctx, dst, h, places, wants)
 }
 
-// ApplyValue writes a value into each of the holding's locations in dst, as
-// ApplyHolding writes a release: for an ownVersion holding, whose value its
-// compute step works out.
-func ApplyValue(ctx context.Context, dst WritableTree, h *chain.Holding, line, branch, want string) (Result, error) {
-	places, err := PlacesOf(h, line, branch)
-	if err != nil {
-		return Result{}, err
-	}
-	if len(places) == 0 {
-		return Result{}, fmt.Errorf("Holding %q has no location for %s", h.Name(), line)
-	}
-	for _, place := range places {
-		if _, built := formats[place.Format]; !built {
-			return Result{}, fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
-		}
-	}
-	return applyPlaces(ctx, dst, h, places, want)
-}
-
-// applyPlaces sets want at each place, changing only those values, and says what
-// changed. Every place is read and set before any file is written.
-func applyPlaces(ctx context.Context, dst WritableTree, h *chain.Holding, places []Place, want string) (Result, error) {
+// applyPlaces sets each place's want at it, changing only those values, and says
+// what changed. Every place is read and set before any file is written.
+func applyPlaces(ctx context.Context, dst WritableTree, h *chain.Holding, places []Place, wants []string) (Result, error) {
 	var err error
 	pending := map[string][]byte{} // each file as it is once the places so far are set
 	var order []string             // the files that changed, in the order they first did
 	var res Result
-	for _, place := range places {
+	for i, place := range places {
+		want := wants[i]
 		data, read := pending[place.File]
 		if !read {
 			if data, err = dst.ReadFile(ctx, place.File); err != nil {

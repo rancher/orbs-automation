@@ -217,7 +217,7 @@ func TestAProjectIsOwnedByEachTeamItsManagedByLists(t *testing.T) {
 }
 
 func TestTheGraphKnowsATeamByItsIdAndNotByItsGitHubName(t *testing.T) {
-	g := chaintest.Load(t, "apiVersion: gero/v1alpha2\nkind: Teams\nname: rancher\nspec:\n  teams:\n    - {id: frameworks, github: rancher-squad-frameworks}\n", project("a", "  repo: {name: acme/a}\n"))
+	g := chaintest.Load(t, "apiVersion: graph.gero/v1alpha3\nkind: Teams\nname: rancher\nspec:\n  teams:\n    - {id: frameworks, github: rancher-squad-frameworks}\n", project("a", "  repo: {name: acme/a}\n"))
 
 	assert.NoError(t, g.CheckTeam("frameworks"))
 	assert.ErrorContains(t, g.CheckTeam("rancher-squad-frameworks"), "not a team in Teams")

@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Stream",
+  "$defs": {
+    "Acknowledgement": {
+      "properties": {
+        "rule": {
+          "type": "string",
+          "description": "the id of the rule of the warning"
+        },
+        "reason": {
+          "type": "string",
+          "description": "why the warning is expected"
+        },
+        "lines": {
+          "$ref": "#/$defs/Range",
+          "description": "only for a warning about these lines; every line when not given"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Acknowledgement says a warning of a rule on this document is expected, so it is not shown as one."
+    },
+    "Range": {
+      "properties": {
+        "since": {
+          "type": "string",
+          "description": "a line id: from this line on"
+        },
+        "until": {
+          "type": "string",
+          "description": "a line id: up to and including this line"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Range limits something to the Rancher lines from Since to Until, either of which may be left out."
+    },
+    "Stage": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "prerelease": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Stage is a tier of a stream's releases."
+    },
+    "Stream": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "graph.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Stream"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/StreamSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "Stream is what a project releases: the versions, and the lines they serve."
+    },
+    "StreamLine": {
+      "properties": {
+        "line": {
+          "type": "string"
+        },
+        "series": {
+          "type": "string"
+        },
+        "floor": {
+          "type": "integer",
+          "description": "Floor is the chart major of the line, for a chartVersion stream: the major\ncharts gives a chart whose floor is this line."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "StreamLine is one Rancher line a stream serves, and its version series, or for a chart its floor."
+    },
+    "StreamSpec": {
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "enum": [
+            "semver",
+            "calverLineStage",
+            "chartVersion"
+          ],
+          "description": "semver, calverLineStage or chartVersion"
+        },
+        "tagPattern": {
+          "type": "string"
+        },
+        "tagExclude": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/Stage"
+          },
+          "type": "array"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/StreamLine"
+          },
+          "type": "array"
+        },
+        "universal": {
+          "type": "boolean"
+        },
+        "requiresPrerelease": {
+          "type": "boolean"
+        },
+        "allowRetag": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "StreamSpec is the fields of a Stream."
+    }
+  },
+  "title": "gero graph.gero/v1alpha3 Stream"
+}

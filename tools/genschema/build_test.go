@@ -45,25 +45,26 @@ func TestBuildMakesAFileForEachKindThePairAndTheUserFile(t *testing.T) {
 	}
 	sort.Strings(names)
 	assert.Equal(t, []string{
-		"gero.v1alpha2.schema.json",
+		"gero.schema.json",
+		"graph.gero/v1alpha3/artifact.schema.json",
+		"graph.gero/v1alpha3/holding.schema.json",
+		"graph.gero/v1alpha3/project.schema.json",
+		"graph.gero/v1alpha3/rancherlines.schema.json",
+		"graph.gero/v1alpha3/stream.schema.json",
+		"graph.gero/v1alpha3/teams.schema.json",
+		"mechanics.gero/v1alpha3/edit.schema.json",
+		"mechanics.gero/v1alpha3/step.schema.json",
 		"user-config.schema.json",
-		"v1alpha2/artifact.schema.json",
-		"v1alpha2/edit.schema.json",
-		"v1alpha2/holding.schema.json",
-		"v1alpha2/project.schema.json",
-		"v1alpha2/rancherlines.schema.json",
-		"v1alpha2/stream.schema.json",
-		"v1alpha2/teams.schema.json",
 	}, names)
 }
 
 func TestAKindSchemaPinsItsVersionAndKindAndRequiresTheEnvelope(t *testing.T) {
-	doc := built(t)["v1alpha2/project.schema.json"]
+	doc := built(t)["graph.gero/v1alpha3/project.schema.json"]
 	assert.Equal(t, "https://json-schema.org/draft/2020-12/schema", doc["$schema"])
 	assert.Equal(t, "#/$defs/Project", doc["$ref"])
 
 	project := dig(t, doc, "$defs", "Project")
-	assert.Equal(t, "gero/v1alpha2", dig(t, project, "properties", "apiVersion", "const"))
+	assert.Equal(t, "graph.gero/v1alpha3", dig(t, project, "properties", "apiVersion", "const"))
 	assert.Equal(t, "Project", dig(t, project, "properties", "kind", "const"))
 	assert.Equal(t, `^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`, dig(t, project, "properties", "name", "pattern"))
 	assert.ElementsMatch(t, []any{"apiVersion", "kind", "name", "spec"}, dig(t, project, "required"))
@@ -71,7 +72,7 @@ func TestAKindSchemaPinsItsVersionAndKindAndRequiresTheEnvelope(t *testing.T) {
 }
 
 func TestFieldsAreNamedByTheirYAMLKeyAndAreNotRequired(t *testing.T) {
-	spec := dig(t, built(t)["v1alpha2/project.schema.json"], "$defs", "ProjectSpec")
+	spec := dig(t, built(t)["graph.gero/v1alpha3/project.schema.json"], "$defs", "ProjectSpec")
 	assert.Contains(t, dig(t, spec, "properties"), "finalDestination")
 	assert.Contains(t, dig(t, spec, "properties"), "pullRequests")
 	assert.NotContains(t, dig(t, spec, "properties"), "FinalDestination")
@@ -80,14 +81,14 @@ func TestFieldsAreNamedByTheirYAMLKeyAndAreNotRequired(t *testing.T) {
 
 func TestAFieldWithAFixedSetOfValuesListsThem(t *testing.T) {
 	docs := built(t)
-	assert.Equal(t, []any{"release", "commit", "branch", "series", "ownVersion"}, dig(t, docs["v1alpha2/holding.schema.json"], "$defs", "Holds", "properties", "kind", "enum"))
-	assert.Equal(t, []any{"single", "perLine", "stageBranches"}, dig(t, docs["v1alpha2/project.schema.json"], "$defs", "BranchBlock", "properties", "layout", "enum"))
-	assert.Equal(t, []any{"dockerhub", "prime-staging", "prime-production"}, dig(t, docs["v1alpha2/artifact.schema.json"], "$defs", "ArtifactSpec", "properties", "registries", "items", "enum"), "for a list, the values of an item")
+	assert.Equal(t, []any{"release", "commit", "branch", "series"}, dig(t, docs["graph.gero/v1alpha3/holding.schema.json"], "$defs", "Holds", "properties", "kind", "enum"))
+	assert.Equal(t, []any{"single", "perLine", "stageBranches"}, dig(t, docs["graph.gero/v1alpha3/project.schema.json"], "$defs", "BranchBlock", "properties", "layout", "enum"))
+	assert.Equal(t, []any{"dockerhub", "prime-staging", "prime-production"}, dig(t, docs["graph.gero/v1alpha3/artifact.schema.json"], "$defs", "ArtifactSpec", "properties", "registries", "items", "enum"), "for a list, the values of an item")
 }
 
 func TestATypeThatDecodesItselfIsDescribedByTheFormsItReads(t *testing.T) {
 	docs := built(t)
-	doc := docs["v1alpha2/project.schema.json"]
+	doc := docs["graph.gero/v1alpha3/project.schema.json"]
 	line := dig(t, doc, "$defs", "BranchBlock", "properties", "lines", "items", "oneOf").([]any)
 	require.Len(t, line, 2, "a line id, or a line and its branch")
 	assert.Equal(t, "string", dig(t, line[0], "type"))
@@ -101,28 +102,28 @@ func TestATypeThatDecodesItselfIsDescribedByTheFormsItReads(t *testing.T) {
 	assert.Equal(t, "object", dig(t, refs, "type"))
 	assert.NotNil(t, dig(t, refs, "additionalProperties", "oneOf"), "a name or a list of names")
 
-	value := dig(t, docs["v1alpha2/edit.schema.json"], "$defs", "StrategyRef", "properties", "with", "additionalProperties", "oneOf").([]any)
+	value := dig(t, docs["mechanics.gero/v1alpha3/edit.schema.json"], "$defs", "StrategyRef", "properties", "with", "additionalProperties", "oneOf").([]any)
 	require.Len(t, value, 2, "a strategy's value is a string or a list of strings")
 	assert.Equal(t, "string", dig(t, value[0], "type"))
 	assert.Equal(t, "array", dig(t, value[1], "type"))
 }
 
 func TestADateIsADateAndNotATimestamp(t *testing.T) {
-	dates := dig(t, built(t)["v1alpha2/rancherlines.schema.json"], "$defs", "Dates", "properties", "ga")
+	dates := dig(t, built(t)["graph.gero/v1alpha3/rancherlines.schema.json"], "$defs", "Dates", "properties", "ga")
 	assert.Equal(t, "string", dig(t, dates, "type"))
 	assert.Equal(t, "date", dig(t, dates, "format"))
 }
 
 func TestTheGoCommentsAreTheDescriptions(t *testing.T) {
-	doc := built(t)["v1alpha2/project.schema.json"]
+	doc := built(t)["graph.gero/v1alpha3/project.schema.json"]
 	assert.NotEmpty(t, dig(t, doc, "$defs", "Project", "description"))
 	assert.NotEmpty(t, dig(t, doc, "$defs", "Repo", "properties", "name", "description"))
 }
 
 func TestThePairPicksTheSchemaOfAKindByItsKind(t *testing.T) {
-	doc := built(t)["gero.v1alpha2.schema.json"]
+	doc := built(t)["gero.schema.json"]
 	branches := dig(t, doc, "allOf").([]any)
-	require.Len(t, branches, 7, "one for each kind")
+	require.Len(t, branches, 8, "one for each kind")
 	kinds := map[any]any{}
 	for _, b := range branches {
 		kinds[dig(t, b, "if", "properties", "kind", "const")] = dig(t, b, "then", "$ref")
@@ -163,11 +164,16 @@ func TestAHintOnAFieldThatDoesNotExistIsAnError(t *testing.T) {
 }
 
 func TestManagedByIsOneIdOrAListOfThem(t *testing.T) {
-	doc := built(t)["v1alpha2/project.schema.json"]
+	doc := built(t)["graph.gero/v1alpha3/project.schema.json"]
 
 	oneOf := dig(t, doc, "$defs", "Repo", "properties", "managedBy", "oneOf").([]any)
 
 	require.Len(t, oneOf, 2)
 	assert.Equal(t, "string", dig(t, oneOf[0], "type"))
 	assert.Equal(t, "array", dig(t, oneOf[1], "type"))
+}
+
+func TestTheEditSchemaPinsTheMechanicsGroup(t *testing.T) {
+	doc := built(t)["mechanics.gero/v1alpha3/edit.schema.json"]
+	assert.Equal(t, "mechanics.gero/v1alpha3", dig(t, doc, "$defs", "Edit", "properties", "apiVersion", "const"))
 }

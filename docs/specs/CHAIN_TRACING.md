@@ -66,11 +66,11 @@ A holding's `holds.lines` is a `{since, until}` range of lines, so each holding 
 
 ### Charts branches by line
 
-Up to v2.15 charts has a pair of branches for each line, `dev-v2.X` and `release-v2.X`, and a package file is on the dev one. From v2.16 the two stages are carried by branches shared by every line (`staging` for dev, `production` for stable, as Assets' `lock.yaml` names them and Rancher follows), and a chart's version prefix says which lines it serves. The v2.16 pair of the old shape exists and mirrors the shared branches; nothing is made there. A `stageBranches` block of `branches` says the shared branches, and the Stream's series, read as a floor, says which release a line takes ([O14](../design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)). The config holds the lines from v2.16 in such a block, and nothing is read through the shared branches yet: a holding in charts stops at v2.15, and no hop through them is traced.
+Up to v2.15 charts has a pair of branches for each line, `dev-v2.X` and `release-v2.X`, and a package file is on the dev one. From v2.16 the two stages are carried by branches shared by every line (`staging` for dev, `production` for stable, as Assets' `lock.yaml` names them and Rancher follows), and a chart's version prefix says which lines it serves. The v2.16 pair of the old shape exists and mirrors the shared branches; nothing is made there. A `stageBranches` block of `branches` says the shared branches, and the Stream's `floor` of each line says which release a line takes ([O14](../design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)). The config holds the lines from v2.16 in such a block, and nothing is read through the shared branches yet: a holding in charts stops at v2.15, and no hop through them is traced.
 
 ### Charts releases
 
-A chart has no tag. Its releases are the versions listed in the index charts publishes on a branch: each entry has a `version` (`CHART+upUPSTREAM`), an `appVersion` (the project's own version, which is what a chart's PR was made from) and an annotation that states the Rancher range it serves. The `chartVersion` scheme reads a chart's releases from the index of the stage's branch, orders them by the chart's version, and tells stable from prerelease by the part after `+up`. The major of the chart version is the lowest Rancher version the chart supports, and it is the only part charts gives a rule: the minor and patch are the owning team's choice. A major is a floor: one release serves every line whose series' major it is the highest at or below, and a release ships to the line its major names ([O14 addendum](../design/CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)).
+A chart has no tag. Its releases are the versions listed in the index charts publishes on a branch: each entry has a `version` (`CHART+upUPSTREAM`), an `appVersion` (the project's own version, which is what a chart's PR was made from) and an annotation that states the Rancher range it serves. The `chartVersion` scheme reads a chart's releases from the index of the stage's branch, orders them by the chart's version, and tells stable from prerelease by the part after `+up`. The major of the chart version is the lowest Rancher version the chart supports, and it is the only part charts gives a rule: the minor and patch are the owning team's choice. A major is a floor: one release serves every line whose `floor` it is the highest major at or below, and a release ships to the line its major names ([O14 addendum](../design/CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)).
 
 ## The charts bump
 
@@ -78,23 +78,22 @@ The charts bump is an abstraction of the team's existing tooling for Charts PRs 
 
 ### What a bump does, and where each part is said
 
-Everything that varies by project, file or line is config, and code holds only the rules that have no name in config yet. More of it moves to config as those rules get names, such as a Holding `format`, a `compute` rule or an Edit `strategy` that another project can use.
+Everything that varies by project, file or line is config, and code holds only the rules that have no name in config yet. More of it moves to config as those rules get names, such as a Holding `format`, a landing's `pattern` or an Edit `strategy` that another project can use.
 
-The bump of one line is one Edit, in the order of its three parts ([CONFIG_UNITS](../design/CONFIG_UNITS.md#o4-what-is-the-shape-of-an-edit)):
+The bump of one line is one landing and one Edit, in the order of the Edit's three parts ([CONFIG_UNITS](../design/CONFIG_UNITS.md#o4-what-is-the-shape-of-an-edit)):
 
 | # | Part | Where | How | The team's script |
 |---|---|---|---|---|
-| 1 | The base version and the release the package holds now | `preEdit` | Two `load` steps: the base version's Holding (`ownVersion`) and the chart URL's Holding | read in `remove-previous-rc` and `update-package-yaml` |
-| 2 | The new base version | `preEdit` | A `compute` step with the rule `followUpstream`, for the base version's Holding: kept when the upstream's version less its prerelease is unchanged (an RC to an RC, or an RC to its stable); else the part of the base that matches the part of the upstream that moved goes up by one, and the parts after it go to 0. A new major of BRO is a new line, and BRO's chart floor moves with its line, so the major goes up | `update-package-yaml` |
-| 3 | The previous RC of the same upstream version | `preEdit` | The strategy step `chartsRemovePreviousRC`, given the old base and upstream: for each chart whose RC `release.yaml` lists, charts' `make remove`, and the version taken out of `release.yaml` | `remove-previous-rc` |
-| 4 | The chart URLs and the base version in the package file | the action | The engine's write, with no strategy: the release Holdings of the chart and its CRD chart, written from the release, and the `ownVersion` Holding, written with step 2's result | `update-package-yaml` |
-| 5 | The app version in the chart's patch file (`generated-changes/patch/Chart.yaml.patch`), and the patches refreshed (`make prepare`, `make patch`, `make clean`) | `postEdit` | A `setValue` step (`format: regex`), so the patch still applies, then three `run` steps, all one commit; the app version is no Holding, as nothing depends on it | `update-patches` |
+| 1 | The base version and the release the package holds now, and the new base | the landing, before the plan | The Holding of `bro-charts` is a landing with the pattern `followUpstream`. It reads the base at charts' intake (the package file's `version`) and the release the Holding holds, and works out the new base: its major the floor of the range the release's chart states, through charts' `floor`; its minor and patch kept when the upstream's version less its prerelease is unchanged (an RC to an RC, or an RC to its stable), else the part that matches the part of the upstream that moved goes up by one, and the parts after it go to 0 | read in `remove-previous-rc` and `update-package-yaml` |
+| 3 | The previous RC of the same upstream version | `preEdit` | The strategy step `chartsRemovePreviousRC`, given the base and upstream held (`{heldChartBase}`, `{heldUpstream}`): for each chart whose RC `release.yaml` lists, charts' `make remove`, and the version taken out of `release.yaml` | `remove-previous-rc` |
+| 4 | The chart URLs and the base version in the package file | the action | The engine's write, with no strategy: the Holding of both parts of `bro-charts`, the chart and its CRD chart, each written from the release, and the landing's base at the intake | `update-package-yaml` |
+| 5 | The app version in the chart's patch file (`generated-changes/patch/Chart.yaml.patch`), and the patches refreshed (`make prepare`, `make patch`, `make clean`) | `postEdit`, through the Step `charts-v1-orbs-update`, as 6 and 7 | A `setValue` step (`format: regex`), so the patch still applies, then three `run` steps, all one commit; the app version is no Holding, as nothing depends on it | `update-patches` |
 | 6 | Regenerating the chart (`make charts`) | `postEdit` | A `run` step. The `make` steps need charts' build tools where `gero` runs, on a workstation or in CI; a tool that is missing fails the step with its own error, and nothing is committed | `generate-assets` |
-| 7 | The new version in `release.yaml` | `postEdit` | The strategy step `chartsReleaseEntry`: `{base}+up{upstream}` is put first in the list of the chart and of each chart that moves with it, once | `update-release-yaml` |
-| — | The pull request title (`[{branch}] {subject} {chartBase}+up{version} {releaseType\|…}`) | config | charts' `pullRequests.title`, with the Edit's subject and step 2's name for the base; `{releaseType}` respelled `bump` for an RC and `UnRC` for a stable | `create-pr` |
+| 7 | The new version in `release.yaml` | `postEdit` | The strategy step `chartsReleaseEntry`: `{chartBase}+up{version}` is put first in the list of the chart and of each chart that moves with it, once | `update-release-yaml` |
+| — | The pull request title (`[{branch}] {chart} {chartBase}+up{version} {releaseType\|…}`) | config | charts' `pullRequests.title`, with the landing's chart and base; `{releaseType}` respelled `bump` for an RC and `UnRC` for a stable | `create-pr` |
 | — | A commit for each script, in its order and with its title: the action's `commitTitle` for the package file, a step's for the others; the pull request's branch and body | the engine | As for every Edit | each script |
 
-The Edit's `subject` names the chart (`rancher-backup`), and the strategies' and steps' values use it with the values of the context.
+The landing's `{chart}` names the chart (`rancher-backup`), and the strategies' and steps' values use it with the values of the context.
 
 ### Not in the bump
 
@@ -120,7 +119,7 @@ The Edit's `subject` names the chart (`rancher-backup`), and the strategies' and
 
 ## Where it lives
 
-* `internal/apis/v1alpha2` holds `managedBy`, the scheme of a stream, the stages and a holding's stage, and validates them. `internal/chain` answers the branch of a line, the stream and line of a tag, and who holds what ([CHAIN_MODEL](../design/CHAIN_MODEL.md)).
+* `internal/apis/v1alpha3` holds `managedBy`, the scheme of a stream, the stages and a holding's stage, and validates them. `internal/chain` answers the branch of a line, the stream and line of a tag, and who holds what ([CHAIN_MODEL](../design/CHAIN_MODEL.md)).
 * `internal/calver` and `internal/tagscheme` are above. `internal/ship` refuses a producer the active team does not own, unless `--to` names a consumer it owns or one that is `shared` and asks the scheme for releases, lines and order; `internal/cli/repostatus` asks it for a project's latest tags.
 * **The walk (planned):** a pure, cycle-safe walk over the chain's graph that returns a tree and follows each project's own holdings by line. It asks the graph for holdings and a small reader interface for what a hop holds, with fakes in tests, and `internal/cli/linesresolve` and `internal/cli/repostatus` use it.
 
@@ -132,7 +131,7 @@ The Edit's `subject` names the chart (`rancher-backup`), and the strategies' and
 * The walk through several hops, the tree in `lines resolve` and `--depth`.
 * Checking a held tag's stage against the release team's rule.
 * The `chartVersion` scheme in `internal/tagscheme` and the read of a chart's index: the `rancher-charts` stream names it and `tagscheme.ForStream` answers that it is not built. The branch heads of a project whose scheme is not built are shown all the same.
-* A `chartVersion` series read as a floor.
+* A line's release picked by its `floor`, which waits for the `chartVersion` scheme.
 * Pull request fields on a block of `branches`, and one pull request for each shared branch: a shared branch is reported as of the first line listed for it.
 * The tracking pull request on `automation-core`, as a command and as a step of a `ship` into charts ([O16](../design/CONFIG_UNITS.md#o16-how-is-a-release-tracked-on-automation-core)).
 

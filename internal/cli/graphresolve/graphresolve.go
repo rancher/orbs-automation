@@ -158,8 +158,8 @@ func (m *mindmapWriter) project(g *chain.Graph, v *view, p *chain.Project) {
 		m.label(3, "lines")
 		for _, r := range rows {
 			text := r.text() + ": " + r.branchText()
-			if r.series != "" {
-				text += ", " + r.series
+			if versions := r.versions(); versions != "" {
+				text += ", " + versions
 			}
 			if phase := v.phase(r.line); phase != "" {
 				text += " (" + phase + ")"
@@ -313,8 +313,8 @@ func writeProject(b *strings.Builder, v *view, p *chain.Project) {
 			if r.stage != "" {
 				key += ":" + r.stage
 			}
-			if r.series != "" {
-				label += "\n" + r.series
+			if versions := r.versions(); versions != "" {
+				label += "\n" + versions
 			}
 			class := classLine
 			if phase := v.phase(r.line); phase != "" {

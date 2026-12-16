@@ -41,7 +41,7 @@ type Header struct {
 // CompilerRevision is the revision of Compile. It is raised whenever Compile makes
 // different bytes for the same files, so that the same digest and revision always mean
 // the same bundle. The golden test fails until it is raised.
-const CompilerRevision = 1
+const CompilerRevision = 2
 
 // Digest is the hash of the config files under fsys that Compile would bundle: the
 // YAML files in the order of their names, each by its name and the hash of its bytes.
@@ -98,8 +98,11 @@ const Name = "gero-config-bundle.yaml"
 
 const (
 	// bundleAPIVersion is not a config kind: the header is read by the reader of
-	// the bundle, before the config, and is not part of gero/v1alpha2.
-	bundleAPIVersion = "gero-bundle/v1"
+	// the bundle, before the config, and is part of no config group.
+	bundleAPIVersion = "bundle.gero/v1"
+	// olderBundleGroup is the header's form before the groups: a bundle of it is
+	// one this gero knows and does not read, so a caller can fall back.
+	olderBundleGroup = "gero-bundle/"
 	formatVersion    = 1
 
 	// schemaPrefix starts the comment that points an editor at a schema. It only
@@ -228,8 +231,8 @@ func Parse(data []byte) (Header, fs.FS, error) {
 	}
 
 	api := fields["apiVersion"]
-	if !strings.HasPrefix(api, "gero-bundle/") {
-		return Header{}, nil, fmt.Errorf("%w: the first document has no apiVersion of %s", ErrMalformed, "gero-bundle/...")
+	if !strings.HasPrefix(api, "bundle.gero/") && !strings.HasPrefix(api, olderBundleGroup) {
+		return Header{}, nil, fmt.Errorf("%w: the first document has no apiVersion of %s", ErrMalformed, "bundle.gero/...")
 	}
 	if api != bundleAPIVersion {
 		return Header{}, nil, fmt.Errorf("%w: the bundle is %s, and this gero reads %s", ErrUnsupported, api, bundleAPIVersion)

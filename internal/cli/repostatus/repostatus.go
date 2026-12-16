@@ -103,6 +103,9 @@ type Target struct {
 	// Line and Series are set for a project with a branch per line.
 	Line   string `json:"line,omitempty"`
 	Series string `json:"series,omitempty"`
+	// Floor is the chart major of the line, for a chart's project, in place of a
+	// series.
+	Floor int `json:"floor,omitempty"`
 	// Stage is set for a line that has a branch for each stage.
 	Stage  string `json:"stage,omitempty"`
 	Branch string `json:"branch"`
@@ -355,7 +358,7 @@ func latestCell(v ship.HeldValue) string {
 func targets(p *chain.Project) []Target {
 	var out []Target
 	for _, t := range p.ReleaseTargets() {
-		out = append(out, Target{Line: t.Line, Series: t.Series, Stage: t.Stage, Branch: t.Branch, IsDefaultBranch: t.IsDefault})
+		out = append(out, Target{Line: t.Line, Series: t.Series, Floor: t.Floor, Stage: t.Stage, Branch: t.Branch, IsDefaultBranch: t.IsDefault})
 	}
 	return out
 }

@@ -1,22 +1,22 @@
-apiVersion: gero-bundle/v1
+apiVersion: bundle.gero/v1
 kind: Bundle
 formatVersion: 1
 geroVersion: v0.5.0
 sourceCommit: abc123
 compiledAt: 2026-01-02T03:04:05Z
-inputsDigest: 00d70cc3db9d76f97722e2c93c81124d5f53f498760b884c18a057da747e5422
-compilerRevision: 1
+inputsDigest: 947f03826f4a7a487391b62c4f723ae120fe5dbe5efad8e221f97eb001df5ae8
+compilerRevision: 2
 ---
 # source: a.yaml
 # a: first
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: alpha
 spec:
   repo: {name: rancher/alpha}
   branches: {layout: single}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: alpha
 refs: {project: alpha}
@@ -27,14 +27,14 @@ spec:
 ---
 # source: b.yaml
 # b: second
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: bravo
 spec:
   repo: {name: rancher/bravo}
   branches: {layout: single}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: bravo
 refs: {project: bravo}

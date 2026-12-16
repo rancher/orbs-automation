@@ -1,5 +1,5 @@
-{project} {tag}
+{source} {tag}
 
-Tagged from {targetBranch} of {sourceRepo}.
+Tagged from {branch} of {sourceRepo}.
 
 Automation: gero repo tag

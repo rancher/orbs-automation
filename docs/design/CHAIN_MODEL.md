@@ -17,12 +17,12 @@ The kinds are small documents joined by `refs`: a Project does not know its Stre
 | Type | Holds | Answers |
 |---|---|---|
 | `Graph` | every Project, the lines, every Holding | a Project by name, by `owner/name` slug, or by a clone's remotes; every holding; the lines in order; a line by its id, `Line(id)` |
-| `Project` | the Project document, its Streams, the Holdings it makes and the Holdings made of it | `ManagedBy`, `Owned(team)`, `Shared`, `Named(key)`, `DefaultBranch`, `Branch(line)`, `BranchOfLine(line, stage)`, `LineOfBranch(branch)`, `ResolveLineOrBranch(text)`, `ReleaseBranches`, `ReleaseTargets`, `ReleaseTargetsOf(line)`, `ListsLine(line)`, `LineID(line)`, `StreamListsLine(line)`, `LinesInTags`, `SeriesOf(line)`, `OnlyStream`, `StreamOf(tag)`, `ReleaseVersion(tag)`, `DestinationHoldings(line)`, `RoutesFrom`, `RoutesInto`, `Held`, `Sourced` |
-| `Stream` | the Stream document, its Project and Artifacts | `LineOf(tag)`, `Series(line)`, `Stages`, `Serves(line)`, `TagMatches(tag)`, `HasRelease(value)`, `BareTag(tag)`, `Version(tag)` |
-| `Artifact` | the Artifact document and its Stream | `Registries(stable)`, `AppliesTo(line)`, `Ranged` |
-| `Holding` | the Holding document, its holder and producer Projects, its Artifact or `from` | `AppliesTo(line)`, `HoldsLine(line)`, `Stage`, `Form`, `AcceptsAll`, `Locations`, `Edits` |
+| `Project` | the Project document, its Streams, the Holdings it makes and the Holdings made of it | `ManagedBy`, `Owned(team)`, `Shared`, `Named(key)`, `DefaultBranch`, `Branch(line)`, `BranchOfLine(line, stage)`, `LineOfBranch(branch)`, `ResolveLineOrBranch(text)`, `ReleaseBranches`, `ReleaseTargets`, `ReleaseTargetsOf(line)`, `ListsLine(line)`, `LineID(line)`, `StreamListsLine(line)`, `LinesInTags`, `SeriesOf(line)`, `OnlyStream`, `StreamOf(tag)`, `ReleaseVersion(tag)`, `DestinationHoldings(line)`, `RoutesFrom`, `RoutesInto`, `Held`, `Sourced`, `FloorOf(line)`, `HelmChartIntake(line)`, `ReleaseTagParts(tag)` |
+| `Stream` | the Stream document, its Project and Artifacts | `LineOf(tag)`, `Series(line)`, `Floor(line)`, `Stages`, `Serves(line)`, `TagMatches(tag)`, `HasRelease(value)`, `BareTag(tag)`, `Version(tag)` |
+| `Artifact` | the Artifact document and its Stream; a part of one with parts is an Artifact of its own, named `artifact/part` | `Registries(stable)`, `AppliesTo(line)`, `Ranged`, `FileName` |
+| `Holding` | the Holding document, its holder and producer Projects, its Artifact or `from` | `AppliesTo(line)`, `HoldsLine(line)`, `Kind`, `Stage`, `Form`, `AcceptsAll`, `Locations`, `ArtifactAt(location)`, `Landing`, `Edits` |
 | `Route` | the release holdings one consumer has of one stream of a producer, as `chain.Route{Producer, Consumer, Stream, Holdings}` | `AppliesTo(line)`, `Edits` |
-| `Edit` | the Edit document and the Holdings it follows | `Steps(line)`, `Strategy` |
+| `Edit` | the Edit document, the Holdings it follows and the Steps it may use | `Steps(line)`, each `uses` replaced by the used Step's steps; `Strategy`, `With` |
 
 ## Answers, and where each came from
 
@@ -55,7 +55,12 @@ The rules the graph applies, each in `internal/chain`.
 | `Stream.HasRelease(value)` | the value is a tag of the stream, or a tag without the prefix a Go module goes without |
 | `Stream.BareTag(tag)`, `Stream.Version(tag)` | the tag without the prefix its pattern puts before the version, and that without a leading `v`. `chain.BareTag(pattern, tag)` and `chain.Version(pattern, tag)` are the same for a pattern alone |
 | `Stream.Series(line)` | the series written for the line; there is none for `calverLineStage`, whose tag carries the line |
-| `Stream.LineOf(tag)` | the line whose series holds the tag, by the scheme's grammar; a `universal` stream has no line of its own; a calver tag names it |
+| `Stream.Floor(line)` | the floor written for the line of a `chartVersion` stream, the chart major of the line |
+| `Project.FloorOf(line)`, `Project.HelmChartIntake(line)` | the floor a chart stream of the project gives a line; where its branch block of the line keeps a `helmChart`'s base |
+| `Project.ReleaseTagParts(tag)` | a tag's prefix and the tag without it, by the pattern of the stream it is of |
+| `Holding.Landing`, `Holding.ArtifactAt(location)` | the pattern of the holding's landing, empty for none; the part held at a location of a Holding of a whole Artifact with parts, else its Artifact |
+| `Artifact.FileName` | the name template of a release's file: a `helmChart`'s `file`, else a file's `name` |
+| `Stream.LineOf(tag)` | the line whose series holds the tag, by the scheme's grammar; for a chart version, the line whose floor is its major; a `universal` stream has no line of its own; a calver tag names it |
 | `Stream.Stages` | the stages written, else the scheme's: `calverLineStage` gives `dev` (a prerelease) and `stable`, `chartVersion` takes the branch layout's stages, `semver` gives none |
 | `Stream.Serves(line)` | `universal`, or the line is one of the stream's lines |
 | `Artifact.Registries(stable)` | the registries written, else Docker Hub and Prime staging, and Prime production for a stable ([CONFIG_UNITS](CONFIG_UNITS.md), registries are code) |
@@ -68,7 +73,7 @@ The rules the graph applies, each in `internal/chain`.
 | `Holding.Locations` | the places the holding is looked for, in the order written, as `chain.Location{File, Key, Format}` with `AppliesTo(line)` for the lines the file exists for. File and Key are templates, rendered by the update engine |
 | `Artifact.Ranged` | the artifact's `lines` range is set, so it is for some lines only |
 | `Holding.AppliesTo(line)` | the holding's `holds.lines` range holds the line, and the line is one the holder and the producer both list |
-| `Edit.Steps(line)` | the pre and post steps whose `since` and `until` hold the line, as `chain.Step` (the graph's own type, so `bump` and `steprun` do not import the API version) |
+| `Edit.Steps(line)` | the pre and post steps whose `since` and `until` hold the line, as `chain.Step` (the graph's own type, so `bump` and `steprun` do not import the API version); a `uses` step is the used Step's steps, each carrying the inputs the `uses` gives (`Given`), and in the `uses`' range when it has none of its own |
 | `Line.PhaseAt` | in `apis/lines`, shared by every version |
 
 A virtual Holding is built with the graph, from each Holding of a pinning Artifact and each Artifact it pins, so a route, a target, a check and the validation of overlaps see it as a Holding like any other: it is a route out of the pinned Artifact's project, and `RoutesFrom` lists it. What is not worked out from the config is the release it holds: that is the version in the pinning release's file, read when a run ships ([UPDATE_ENGINE](UPDATE_ENGINE.md#a-release-that-pins-another)).
@@ -83,7 +88,7 @@ No answer is stored in the config that can be worked out from it. There is no im
 
 ## One adapter
 
-`chain` is the only domain package that reads a version of the API. The names the domain uses (layouts, what a holding holds, `accept`, registry roles) are `chain` constants; the scheme and stage names belong to `tagscheme` and `calver`; and `names_test.go` checks each is the name the config accepts. A new version changes `appconfig`, `chain` and `chainload`. The `oneversion` rule in `.golangci.yml` denies `apis/v1alpha2` anywhere else, except in tests. What every version shares, such as a line and its dates, is in `apis/lines`.
+`chain` is the only domain package that reads a version of the API. The names the domain uses (layouts, what a holding holds, `accept`, registry roles) are `chain` constants; the scheme and stage names belong to `tagscheme` and `calver`; and `names_test.go` checks each is the name the config accepts. A new version changes `appconfig`, `chain` and `chainload`. The `oneversion` rule in `.golangci.yml` denies `apis/v1alpha3` anywhere else, except in tests. What every version shares, such as a line and its dates, is in `apis/lines`.
 
 ## The graph as nodes and edges
 

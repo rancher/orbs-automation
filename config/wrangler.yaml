@@ -1,11 +1,11 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # wrangler: a Go library of the frameworks team (CODEOWNERS: rancher-squad-frameworks), held by Rancher
 # and others in their go.mod files. Unowned, so gero only observes what is held of it.
 # Its branches follow its own minors (main is v3.8; release/v3.7, release/v3.6, release/v3.3), not Rancher
 # lines, so `branches` stays `single`. A consumer's line stays on one minor and takes only its patches, so each
 # minor is its own Stream. Which lines hold which minor differs by consumer (BRO and Rancher disagree), so it is
 # written on the consumer's Holdings with `lines`, not here.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: wrangler
 spec:
@@ -18,49 +18,49 @@ spec:
 # Every wrangler release goes with the lasso its own go.mod requires, so each Artifact pins lasso: a consumer that holds
 # wrangler holds that lasso too, and shipping a wrangler tag ships it (docs/design/CONFIG_UNITS.md, O12).
 # Release candidates are v3.8.0-rc.3 (older tags: v3.0.0-rc1) and are published as GitHub prereleases.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: wrangler-v3-8
 refs: {project: wrangler}
 spec: {scheme: semver, tagPattern: "v3.8.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: wrangler-v3-8-module
 refs: {stream: wrangler-v3-8, pins: lasso-v0-2-module}
 spec: {kind: gomod, name: github.com/rancher/wrangler/v3}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: wrangler-v3-7
 refs: {project: wrangler}
 spec: {scheme: semver, tagPattern: "v3.7.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: wrangler-v3-7-module
 refs: {stream: wrangler-v3-7, pins: lasso-v0-2-module}
 spec: {kind: gomod, name: github.com/rancher/wrangler/v3}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: wrangler-v3-6
 refs: {project: wrangler}
 spec: {scheme: semver, tagPattern: "v3.6.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: wrangler-v3-6-module
 refs: {stream: wrangler-v3-6, pins: lasso-v0-2-module}
 spec: {kind: gomod, name: github.com/rancher/wrangler/v3}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: wrangler-v3-3
 refs: {project: wrangler}
 spec: {scheme: semver, tagPattern: "v3.3.*", universal: true}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: wrangler-v3-3-module
 refs: {stream: wrangler-v3-3, pins: lasso-v0-2-module}

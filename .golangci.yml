@@ -228,7 +228,7 @@ linters:
             - "!**/tools/genschema/**"
             - "!$test"
           deny:
-            - pkg: github.com/rancher/orbs-automation/internal/apis/v1alpha2
+            - pkg: github.com/rancher/orbs-automation/internal/apis/v1alpha3
               desc: a version of the config API is only allowed in internal/appconfig, internal/chain, internal/chainload and tools/genschema; read the chain graph (docs/design/CHAIN_MODEL.md)
         # The JSON Schema generator is a developer tool: only tools/genschema imports
         # it, so the gero binary does not link it (docs/specs/DEPENDENCY_POLICY.md).

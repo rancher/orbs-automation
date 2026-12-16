@@ -148,44 +148,6 @@ func parse(text string) ([]part, error) {
 	return parts, nil
 }
 
-// TextVars are the variables the texts of a PR may use: the pullRequests title
-// and branchPrefix of a project, and the commit message and body that gero
-// embeds. A strategy's value template has its own, smaller set (ship.ValueVars).
-//
-//	project           the producer's config name
-//	source            the same, as the title says it ("Update {source} to ...")
-//	sourceRepo        the producer's owner/name
-//	tag               the release tag as published, such as v0.5.3
-//	version           the tag without a leading v
-//	subject           what the change is called in the consumer: the subject of its Edits,
-//	                  or the producer's config name when they give none
-//	releaseType       prerelease for an RC, stable for a release: a title can respell it,
-//	                  {releaseType|replace:prerelease=bump|replace:stable=UnRC}
-//	branch            the consumer's target branch without "release/"
-//	targetBranch      the consumer's target branch as it is named
-//	consumer          the consumer's owner/name
-//	sourceReleaseURL  where the producer's release is published
-//	file, from, to    what the strategy changed: the file, its old and new value
-//	companions        the releases that go with this one, such as "lasso to v0.2.10": empty when none
-//	changes           a list of what was changed, generated from the edits
-//	key               the bump's branch key, {source}-{tag}-{branch}: read-only, so a text can
-//	                  say it but a branchPrefix cannot (gero appends it to the prefix)
-//	marker            the hidden block that identifies the PR (PR body only)
-var TextVars = []string{
-	"project", "source", "sourceRepo", "tag", "version", "subject", "releaseType", "branch", "targetBranch",
-	"consumer", "sourceReleaseURL", "file", "from", "to", "companions", "changes", "marker", "key",
-}
-
-// EnvVars are the variables an Edit's env values may use, read from the target the
-// Edit runs for:
-//
-//	goToolchain  the Go toolchain the branch pins, from its go.mod: its toolchain
-//	             line, else its go line, else the newest patch of its minor; empty
-//	             when the branch has no go.mod
-//	line         the Rancher line of the target branch, such as v2.16
-//	branch       the target branch, such as release/v2.15
-var EnvVars = []string{"goToolchain", "line", "branch"}
-
 // StrategyVars are the extra variables a strategy supplies to the texts of a PR
 // of a project that uses it, by the strategy's name. They are listed here, and
 // not only in the strategy, so config validation can accept them without
@@ -288,6 +250,6 @@ func PrefixRepeats(text string) []string {
 }
 
 // keyVars are the variables whose values the key gero appends to a branch name
-// already holds: the producer's name (as project or source), the tag (as tag or
-// version) and the target branch (as branch or targetBranch).
-var keyVars = []string{"source", "project", "tag", "version", "branch", "targetBranch"}
+// already holds: the producer's name, the tag (as tag or version) and the target
+// branch.
+var keyVars = []string{"source", "tag", "version", "branch"}

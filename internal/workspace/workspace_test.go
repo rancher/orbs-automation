@@ -15,7 +15,7 @@ import (
 const cwd = "/work/orbs-automation"
 
 // geroDoc is a file with a document of gero's.
-var geroDoc = &fstest.MapFile{Data: []byte("apiVersion: gero/v1alpha2\nkind: Project\nname: a\n")}
+var geroDoc = &fstest.MapFile{Data: []byte("apiVersion: graph.gero/v1alpha3\nkind: Project\nname: a\n")}
 
 var centralRepo = fstest.MapFS{"config/rancher.yaml": geroDoc}
 

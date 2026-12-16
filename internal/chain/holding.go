@@ -2,17 +2,18 @@ package chain
 
 import (
 	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 )
 
 // Holding is a place in the holder's repo where a piece of information about a
 // producer lives.
 type Holding struct {
-	Doc      *v1alpha2.Holding
+	Doc      *v1alpha3.Holding
 	holder   *Project
 	producer *Project
 	artifact *Artifact
-	stream   *Stream // for a series holding: the stream whose series it holds
+	parts    []*Artifact // of a Holding of a whole Artifact with parts
+	stream   *Stream     // for a series holding: the stream whose series it holds
 	edits    []*Edit
 
 	virtual  bool
@@ -34,20 +35,20 @@ func (h *Holding) Pinned() []*Holding { return h.pinned }
 // Acknowledgement says whether the holding's document acknowledges a warning of a
 // rule, about a line when it has one, and the reason when it does.
 func (h *Holding) Acknowledgement(rule, line string) (reason string, ok bool) {
-	return v1alpha2.Acknowledges(h.Doc.Acknowledge, rule, line)
+	return v1alpha3.Acknowledges(h.Doc.Acknowledge, rule, line)
 }
 
 // RuleLocationsDiffer is the rule of the warning that the locations of a holding
 // hold different versions, found by reading a repo.
-const RuleLocationsDiffer = v1alpha2.RuleLocationsDiffer
+const RuleLocationsDiffer = v1alpha3.RuleLocationsDiffer
 
 // RuleSeriesDiffers is the rule of the warning that a series holding holds a series
 // other than the one its stream has for the line, found by reading a repo.
-const RuleSeriesDiffers = v1alpha2.RuleSeriesDiffers
+const RuleSeriesDiffers = v1alpha3.RuleSeriesDiffers
 
 // RuleReleaseDiffers is the rule of the warning that a pulled release holding holds another
 // release than the newest stable one of its stream for the line, found by reading a repo.
-const RuleReleaseDiffers = v1alpha2.RuleReleaseDiffers
+const RuleReleaseDiffers = v1alpha3.RuleReleaseDiffers
 
 // Name is the name of the document.
 func (h *Holding) Name() string { return h.Doc.Name }
@@ -107,7 +108,9 @@ func (h *Holding) HoldsLine(line string) bool { return h.Doc.Spec.Holds.Lines.Co
 // a format, for some lines.
 type Location struct {
 	File, Key, Format string // File and Key are templates, as written
-	lines             lines.Range
+	// Part is the part held here, for a Holding of a whole Artifact with parts.
+	Part  string
+	lines lines.Range
 }
 
 // AppliesTo reports whether the file is there for the line.
@@ -117,9 +120,29 @@ func (l Location) AppliesTo(line string) bool { return l.lines.Contains(line) }
 func (h *Holding) Locations() []Location {
 	var out []Location
 	for _, at := range h.Doc.Spec.At {
-		out = append(out, Location{File: at.File, Key: at.Key, Format: at.Format, lines: at.Lines})
+		out = append(out, Location{File: at.File, Key: at.Key, Format: at.Format, Part: at.Part, lines: at.Lines})
 	}
 	return out
+}
+
+// Landing is the pattern of the holding's landing, by which its team forms the
+// version it makes in the holder; empty for a holding that is no landing.
+func (h *Holding) Landing() string {
+	if h.Doc.Spec.Landing == nil {
+		return ""
+	}
+	return h.Doc.Spec.Landing.Pattern
+}
+
+// ArtifactAt is the artifact held at a location: the part it names, for a Holding
+// of a whole Artifact with parts, else the holding's artifact.
+func (h *Holding) ArtifactAt(l Location) *Artifact {
+	for _, p := range h.parts {
+		if p.Ref() == l.Part {
+			return p
+		}
+	}
+	return h.artifact
 }
 
 // Edits returns the edits that follow the holding, in the order read.

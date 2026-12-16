@@ -193,20 +193,20 @@ func TestTagOfIsTheReleaseAHeldValueIsTheFormOf(t *testing.T) {
 	r := New(newHost())
 	h := holding(t, g, "cons-holds-wr") // written as {bareTag}
 
-	tag, ok := r.TagOf(bg, h, "v1.7.4")
+	tag, ok := r.TagOf(bg, h, "v1.7.4", "v2.16", "main")
 	assert.True(t, ok)
 	assert.Equal(t, "v1.7.4", tag)
 
-	_, ok = r.TagOf(bg, h, "v9.9.9")
+	_, ok = r.TagOf(bg, h, "v9.9.9", "v2.16", "main")
 	assert.False(t, ok, "no tag of the stream is written so")
-	_, ok = r.TagOf(bg, h, "not a version")
+	_, ok = r.TagOf(bg, h, "not a version", "v2.16", "main")
 	assert.False(t, ok)
 }
 
 func TestRequiredIsTheFloorOfTheReleaseThePinnerHoldsNow(t *testing.T) {
 	g := graph(t)
 
-	got := New(newHost()).Required(bg, g.Virtual()[0], "v1.7.4")
+	got := New(newHost()).Required(bg, g.Virtual()[0], "v1.7.4", "v2.16", "main")
 
 	require.NoError(t, got.Err)
 	assert.Equal(t, "v0.2.5", got.Release.Tag, "what the go.mod of wrangler v1.7.4 requires, though v1.7.5 is out")
@@ -217,7 +217,7 @@ func TestRequiredIsTheFloorOfTheReleaseThePinnerHoldsNow(t *testing.T) {
 func TestRequiredOfAPinnerValueThatIsNoReleaseHasNoValue(t *testing.T) {
 	g := graph(t)
 
-	got := New(newHost()).Required(bg, g.Virtual()[0], "v9.9.9")
+	got := New(newHost()).Required(bg, g.Virtual()[0], "v9.9.9", "v2.16", "main")
 
 	require.Error(t, got.Err)
 	assert.Contains(t, got.Err.Error(), "no release")

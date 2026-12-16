@@ -69,7 +69,12 @@ type Engine struct {
 	stepAppliers map[*chain.Edit]map[stepKey]Applier // the strategy steps of an edit, by phase and index
 	broken       map[*chain.Edit]bool                // an edit with a strategy that could not be configured
 	unusable     map[*chain.Holding]bool             // a holding that cannot be written, or whose edit cannot be built
+	files        ReleaseFiles                        // reads a release's files, such as a chart archive; nil when none is given
 }
+
+// ReadReleaseFilesWith gives the engine what reads a release's files: a landing
+// reads its chart's floor from the chart archive.
+func (e *Engine) ReadReleaseFilesWith(files ReleaseFiles) { e.files = files }
 
 // NewEngine builds the engine for a config: it configures the strategy of each
 // edit from the registry and checks that every release holding is in a format
@@ -138,12 +143,6 @@ func (e *Engine) configure(strategies *StrategyRegistry, ed *chain.Edit) error {
 		steps []chain.Step
 	}{{PreEdit, ed.PreEdit()}, {PostEdit, ed.PostEdit()}} {
 		for i, st := range phase.steps {
-			if st.IsCompute() {
-				if err := checkRule(st); err != nil {
-					errs = append(errs, fmt.Errorf("Edit %q: %s[%d]: %w", ed.Name(), phase.name, i, err))
-				}
-				continue
-			}
 			if !st.IsStrategy() {
 				continue
 			}
@@ -161,70 +160,20 @@ func (e *Engine) configure(strategies *StrategyRegistry, ed *chain.Edit) error {
 	return errors.Join(errs...)
 }
 
-// Values are the names the load and compute steps of a target's edits make, worked
-// out from src without writing anything, as a run would make them before its first
-// write: what a plan's texts, such as the pull request title, may use.
-// Only loads and computes run here: what the steps between them change is not
-// seen, so a load reads what the branch holds before the edit.
+// Values are the names a target's landing gives its templates, worked out from
+// src without writing anything, as a run works them out before its first write:
+// what a plan's texts, such as the pull request title, may use. A target with no
+// landing has none.
 func (r Route) Values(ctx context.Context, src Tree, t Target, tag, commit string) (map[string]string, error) {
 	holdings := r.holdingsOf(t)
 	if len(holdings) == 0 {
 		return nil, nil
 	}
-	rel, err := t.releaseOf(r.Producer, r.pull, holdings[0], tag, commit)
-	if err != nil {
+	land, err := r.landingOf(ctx, src, t, holdings, tag, commit)
+	if err != nil || land == nil {
 		return nil, err
 	}
-	byName := map[string]*chain.Edit{}
-	for _, ed := range chain.EditsOf(holdings) {
-		byName[ed.Name()] = ed
-	}
-	subject, err := r.subjectOf(holdings)
-	if err != nil {
-		return nil, err
-	}
-	pre, _ := r.allSteps(t)
-	contexts := map[string]map[string]string{} // each edit's context, as a run has it
-	out := map[string]string{subjectName: subject}
-	for _, ref := range pre {
-		if !ref.Step.IsLoad() && !ref.Step.IsCompute() {
-			continue
-		}
-		if contexts[ref.Edit] == nil {
-			contexts[ref.Edit] = contextOf(rel, subject)
-		}
-		value, _, err := stepValue(ctx, src, t, byName[ref.Edit], ref.Step, contexts[ref.Edit], rel)
-		if err != nil {
-			return nil, fmt.Errorf("%s[%d] of Edit %q: %w", ref.Phase, ref.Index, ref.Edit, err)
-		}
-		contexts[ref.Edit][ref.Step.As] = value
-		out[ref.Step.As] = value
-	}
-	return out, nil
-}
-
-// subjectName is the name of what a change is called in an Edit's context.
-const subjectName = "subject"
-
-// subjectOf is what the change of a target's holdings is called: the subject its
-// edits give, or the producer's config name when they give none. Two edits of the
-// change that give different ones are an error.
-func (r Route) subjectOf(holdings []*chain.Holding) (string, error) {
-	subject, from := "", ""
-	for _, ed := range chain.EditsOf(holdings) {
-		s := ed.Subject()
-		switch {
-		case s == "":
-		case subject == "":
-			subject, from = s, ed.Name()
-		case s != subject:
-			return "", fmt.Errorf("Edits %q and %q of one change give different subjects, %q and %q: give one", from, ed.Name(), subject, s)
-		}
-	}
-	if subject == "" && r.Producer != nil {
-		subject = r.Producer.Name()
-	}
-	return subject, nil
+	return maps.Clone(land.values), nil
 }
 
 // WriteCommit is the title template the edits of a target give the commit of its
@@ -252,65 +201,32 @@ func writeCommitOf(holdings []*chain.Holding) (template, edit string, err error)
 	return template, edit, nil
 }
 
-// contextOf is an Edit's context before its first step: the release's variables
-// and the subject.
-func contextOf(rel Release, subject string) map[string]string {
-	vars := releaseVars(rel)
-	vars[subjectName] = subject
-	return vars
-}
-
-// stepValue does a load or a compute step of an edit for a target in tree, with the
-// values the edit's context has so far: the value it makes, and for a compute the
-// ownVersion holding the value is for. It writes nothing.
-func stepValue(ctx context.Context, tree Tree, t Target, ed *chain.Edit, st chain.Step, values map[string]string, rel Release) (string, *chain.Holding, error) {
-	if st.IsLoad() {
-		h := ed.Holding(st.Load)
-		_, text, err := ReadValue(ctx, tree, h, t.Line, t.Branch)
+// WithGiven is the context a step reads: its Edit's, and for a step of a used Step
+// the inputs the uses gives, rendered over the Edit's context.
+func WithGiven(st chain.Step, values map[string]string) (map[string]string, error) {
+	if len(st.Given) == 0 {
+		return values, nil
+	}
+	out := maps.Clone(values)
+	for _, name := range slices.Sorted(maps.Keys(st.Given)) {
+		v, err := templates.Render(st.Given[name], values)
 		if err != nil {
-			return "", nil, fmt.Errorf("load %s: %w", st.Load, err)
+			return nil, fmt.Errorf("input %s: %w", name, err)
 		}
-		value, err := LoadedValue(h, text)
-		if err != nil {
-			return "", nil, fmt.Errorf("load %s: %w", st.Load, err)
-		}
-		return value, h, nil
-	}
-	value, err := compute(st, values, rel)
-	if err != nil {
-		return "", nil, fmt.Errorf("compute %s: %w", st.Compute, err)
-	}
-	return value, ed.Holding(st.Compute), nil
-}
-
-// compute runs a compute step's rule over its inputs, rendered with the values of
-// the Edit's context.
-func compute(st chain.Step, values map[string]string, rel Release) (string, error) {
-	rule, err := RuleNamed(st.Rule)
-	if err != nil {
-		return "", err
-	}
-	inputs, err := renderAll(st.Inputs, values)
-	if err != nil {
-		return "", err
-	}
-	return rule.Compute(inputs, rel)
-}
-
-// renderAll renders each template of a map with the values of an Edit's context.
-func renderAll(templatesOf map[string]string, values map[string]string) (map[string]string, error) {
-	if templatesOf == nil {
-		return nil, nil
-	}
-	out := make(map[string]string, len(templatesOf))
-	for _, key := range slices.Sorted(maps.Keys(templatesOf)) {
-		v, err := templates.Render(templatesOf[key], values)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", key, err)
-		}
-		out[key] = v
+		out[name] = v
 	}
 	return out, nil
+}
+
+// contextOf is an Edit's context before its first step: the release's names, the
+// target's, and the names the target's landing gives.
+func contextOf(rel Release, target map[string]string, land *landing) map[string]string {
+	vars := releaseVars(rel)
+	maps.Copy(vars, target)
+	if land != nil {
+		maps.Copy(vars, land.values)
+	}
+	return vars
 }
 
 // renderRun renders a step's program and arguments with the values of an Edit's
@@ -346,27 +262,6 @@ func renderWith(with map[string][]string, values map[string]string) (map[string]
 		out[key] = items
 	}
 	return out, nil
-}
-
-// checkRule checks that a compute step's rule exists and that the step gives it
-// the inputs it takes, and no others.
-func checkRule(st chain.Step) error {
-	rule, err := RuleNamed(st.Rule)
-	if err != nil {
-		return err
-	}
-	var errs []error
-	for _, name := range rule.Inputs() {
-		if _, ok := st.Inputs[name]; !ok {
-			errs = append(errs, fmt.Errorf("the rule %s needs %s", rule.Name(), name))
-		}
-	}
-	for _, name := range slices.Sorted(maps.Keys(st.Inputs)) {
-		if !slices.Contains(rule.Inputs(), name) {
-			errs = append(errs, fmt.Errorf("the rule %s takes no %s: it takes %s", rule.Name(), name, strings.Join(rule.Inputs(), ", ")))
-		}
-	}
-	return errors.Join(errs...)
 }
 
 // configureStrategy finds a strategy by its name and configures it.
@@ -463,8 +358,19 @@ type GoReleases interface {
 // the edits' env values rendered for the target, each variable read from the tree
 // only when a value uses it. An entry that renders empty is left out. Two edits that
 // set one name to different values are an error.
-func (r Route) EnvOf(ctx context.Context, tree Tree, t Target) (map[string]string, error) {
-	vars := map[string]string{"line": t.Line, "branch": t.Branch}
+func (r Route) EnvOf(ctx context.Context, tree Tree, t Target, tag string) (map[string]string, error) {
+	vars := targetVars(r.Consumer, t.Line, t.Branch)
+	if holdings := r.holdingsOf(t); len(holdings) > 0 {
+		rel, err := t.releaseOf(r.Producer, r.pull, holdings[0], tag, "")
+		if err != nil {
+			return nil, err
+		}
+		for name, value := range releaseVars(rel) {
+			if slices.Contains(templates.ReleaseNames, name) {
+				vars[name] = value
+			}
+		}
+	}
 	haveToolchain := false
 	out, setBy := map[string]string{}, map[string]string{}
 	for _, ed := range chain.EditsOf(r.holdingsOf(t)) {
@@ -759,11 +665,10 @@ func (ref StepRef) Unit(changes []Change) Unit {
 // (SkippedSteps).
 func (r Route) Steps(t Target) (pre, post []StepRef) {
 	pre, post = r.allSteps(t)
-	return slices.DeleteFunc(pre, func(ref StepRef) bool { return ref.Step.IsLoad() || ref.Step.IsCompute() }), post
+	return pre, post
 }
 
-// allSteps is every step that runs for a target, loads and computes among them, in
-// the order they run, by phase.
+// allSteps is every step that runs for a target, in the order they run, by phase.
 func (r Route) allSteps(t Target) (pre, post []StepRef) {
 	ran, _ := r.split(t)
 	for _, ref := range ran {
@@ -946,7 +851,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 	if len(holdings) > 0 {
 		pattern = tagPatternOf(holdings[0])
 	}
-	edits, err := r.EnvOf(ctx, tree, t) // before anything is written: a toolchain it cannot name stops the run
+	edits, err := r.EnvOf(ctx, tree, t, tag) // before anything is written: a toolchain it cannot name stops the run
 	if err != nil {
 		return Result{}, err
 	}
@@ -973,38 +878,30 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			return Result{}, err
 		}
 	}
-	subject, err := r.subjectOf(holdings)
-	if err != nil {
-		return Result{}, err
-	}
 	writeTitle, writeEdit, err := writeCommitOf(holdings) // before anything runs: two titles for the write stop it
 	if err != nil {
 		return Result{}, err
 	}
-	values := map[string]map[string]string{} // each edit's context: the release's variables, the subject and what its steps made
+	land, err := r.landingOf(ctx, tree, t, holdings, tag, commit) // read before anything is written
+	if err != nil {
+		return Result{}, err
+	}
+	values := map[string]map[string]string{} // each edit's context: the release's variables and the landing's names
 	valuesOf := func(edit string) map[string]string {
 		if values[edit] == nil {
-			values[edit] = contextOf(rel, subject)
+			values[edit] = contextOf(rel, targetVars(r.Consumer, t.Line, t.Branch), land)
 		}
 		return values[edit]
 	}
-	computed := map[*chain.Holding]string{} // the value each ownVersion holding is written with
 	step := func(ref StepRef) error {
 		where := fmt.Sprintf("%s[%d] of Edit %q", ref.Phase, ref.Index, ref.Edit)
 		ed := byName[ref.Edit]
-		switch {
-		case ref.Step.IsLoad() || ref.Step.IsCompute():
-			value, h, err := stepValue(ctx, tree, t, ed, ref.Step, valuesOf(ref.Edit), rel)
-			if err != nil {
-				return fmt.Errorf("%s: %w", where, err)
-			}
-			valuesOf(ref.Edit)[ref.Step.As] = value
-			if ref.Step.IsCompute() {
-				computed[h] = value
-			}
-			return nil
-		case ref.Step.IsStrategy():
-			with, err := renderWith(ref.Step.With, valuesOf(ref.Edit))
+		vals, err := WithGiven(ref.Step, valuesOf(ref.Edit))
+		if err != nil {
+			return fmt.Errorf("%s: %w", where, err)
+		}
+		if ref.Step.IsStrategy() {
+			with, err := renderWith(ref.Step.With, vals)
 			if err != nil {
 				return fmt.Errorf("%s: %s: %w", where, ref.Step, err)
 			}
@@ -1019,12 +916,12 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			res.Changed = res.Changed || got.Changed
 			res.Changes = append(res.Changes, got.Changes...)
 			u := ref.Unit(got.Changes)
-			if u.Title, err = renderTitle(ref.Step.CommitTitle, valuesOf(ref.Edit)); err != nil {
+			if u.Title, err = renderTitle(ref.Step.CommitTitle, vals); err != nil {
 				return fmt.Errorf("%s: %w", where, err)
 			}
 			return checkpoint(u)
 		}
-		run, err := renderRun(ref.Step.Run, valuesOf(ref.Edit))
+		run, err := renderRun(ref.Step.Run, vals)
 		if err != nil {
 			return fmt.Errorf("%s: %w", where, err)
 		}
@@ -1034,7 +931,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			return &StepError{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: run, Err: err}
 		}
 		u := StepRef{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Step: st}.Unit(nil)
-		if u.Title, err = renderTitle(ref.Step.CommitTitle, valuesOf(ref.Edit)); err != nil {
+		if u.Title, err = renderTitle(ref.Step.CommitTitle, vals); err != nil {
 			return fmt.Errorf("%s: %w", where, err)
 		}
 		return checkpoint(u)
@@ -1060,21 +957,15 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		wrote = append(wrote, got.Changes...)
 		written[h] = got.Changes
 	}
-	for _, ed := range chain.EditsOf(holdings) {
-		for _, h := range ed.Holdings() {
-			value, ok := computed[h]
-			if !ok {
-				continue
-			}
-			got, err := ApplyValue(ctx, tree, h, t.Line, t.Branch, value)
-			if err != nil {
-				return res, fmt.Errorf("Holding %q: %w", h.Name(), err)
-			}
-			res.Changed = res.Changed || got.Changed
-			res.Changes = append(res.Changes, got.Changes...)
-			wrote = append(wrote, got.Changes...)
-			written[h] = got.Changes
+	if land != nil { // the landing's base, at the intake, with its holding's write
+		got, err := applyPlaces(ctx, tree, land.holding, []Place{land.base}, []string{land.values[nameChartBase]})
+		if err != nil {
+			return res, fmt.Errorf("the landing of Holding %q: %w", land.holding.Name(), err)
 		}
+		res.Changed = res.Changed || got.Changed
+		res.Changes = append(res.Changes, got.Changes...)
+		wrote = append(wrote, got.Changes...)
+		written[land.holding] = append(written[land.holding], got.Changes...)
 	}
 	for _, ed := range chain.EditsOf(holdings) { // each action's strategy adds to the write, in its commit
 		applier := r.engine.appliers[ed]

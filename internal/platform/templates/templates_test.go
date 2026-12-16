@@ -192,8 +192,8 @@ func TestPrefixRepeats(t *testing.T) {
 	}{
 		{"the default prefix says nothing twice", "bot/", nil},
 		{"the producer", "bot/{source}-", []string{"source"}},
-		{"in the order of first use, once", "{project}/{tag}/{project}", []string{"project", "tag"}},
-		{"every spelling of the tag and the target", "{version}{branch}{targetBranch}", []string{"version", "branch", "targetBranch"}},
+		{"in the order of first use, once", "{source}/{tag}/{source}", []string{"source", "tag"}},
+		{"every spelling of the tag and the target", "{version}{branch|trimprefix:release/}", []string{"version", "branch"}},
 		{"what the key does not say is the user's", "{consumer}-{sourceRepo}", nil},
 		{"a modifier does not hide it", "{tag|trimprefix:v}", []string{"tag"}},
 		{"a malformed text has none", "bot/{source", nil},

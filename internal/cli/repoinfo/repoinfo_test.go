@@ -300,3 +300,22 @@ func TestInfoShowsALineWithABranchForEachStageAndOneWithNoneYet(t *testing.T) {
 	assert.Contains(t, out, "dev: dev-v2.16, stable: release-v2.16")
 	assert.Contains(t, out, "(none yet)")
 }
+
+func TestInfoOfAChartStreamGivesTheFloorOfEachLine(t *testing.T) {
+	ws := &fakeWorkspace{
+		graph: chaintest.Load(t,
+			chaintest.Lines("v2.16", "v2.15"),
+			chaintest.Doc("Project", "charts", "", "  repo: {name: rancher/charts, managedBy: orbs}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16, branch: dev-v2.16}, {line: v2.15, branch: dev-v2.15}]\n"),
+			chaintest.Doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.16, floor: 111}, {line: v2.15, floor: 110}]\n"),
+		),
+		current: "rancher/charts",
+		paths:   map[string]workspace.RepoPath{"rancher/charts": {Path: "/src/charts", Source: workspace.PathCwd}},
+	}
+
+	got, err := gather(ws, "orbs", opener(cloneOnMain, nil), nil)
+
+	require.NoError(t, err)
+	require.Len(t, got.Streams, 1)
+	assert.Equal(t, []StreamLineInfo{{Line: "v2.16", Floor: 111}, {Line: "v2.15", Floor: 110}}, got.Streams[0].Lines)
+	assert.Contains(t, renderText(got, nil), "floor 111")
+}

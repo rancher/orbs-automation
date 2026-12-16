@@ -1,6 +1,6 @@
 # Config Units
 
-**Status:** decisions, built in `gero/v1alpha2`. Why the config is split into small kinds, and the choices behind them. [CONFIG_SCHEMA](CONFIG_SCHEMA.md) is the field reference, [CHAIN_MODEL](CHAIN_MODEL.md) is the graph built from the kinds, and the [fixture](fixture/README.md) writes more projects in this shape. Breaking changes are acceptable while the version is `gero/v1alpha2`.
+**Status:** decisions, built in `graph.gero/v1alpha3` and `mechanics.gero/v1alpha3`. Why the config is split into small kinds, and the choices behind them. [CONFIG_SCHEMA](CONFIG_SCHEMA.md) is the field reference, [CHAIN_MODEL](CHAIN_MODEL.md) is the graph built from the kinds, and the [fixture](fixture/README.md) writes more projects in this shape. Breaking changes are acceptable while a group's version is alpha.
 
 ## What the tooling works from
 
@@ -69,6 +69,7 @@ None of these is forced by the shell and SCC to Rancher baseline, which the shap
 
 ### O4. What is the shape of an Edit?
 
+* **Superseded in part (built):** the `load` and `compute` steps and the `subject` are gone: a landing works out a chart's names on the read side ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#holding)), and a sequence several Edits share is a composite `Step` an Edit runs with `uses: {name, with}` ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#step)). The three parts, the action, the commits and `env` stand as decided here ([GRAPH_AND_MECHANICS](GRAPH_AND_MECHANICS.md)).
 * **Context:** writing a holding is automatic when gero ships: render the form, put it at the location. What is left for an Edit is a rule or a step. Recreating a team's tooling (BRO's push to charts) needs more than one write followed by steps: values worked out before anything is written, a step that must run before the write because it needs what was there, and a write whose value the release alone does not give.
 * **Evidence:** charts' bump lists the new version in `release.yaml`, which no Holding holds, with a rule in code (`chartsReleaseEntry`). Rancher's regeneration after any change to `build.yaml` is a step that belongs to the consumer's file, not to one holding (O11). BRO's push to charts reads the base version and the release the package holds, works out the new base from them, removes the previous RC, writes the package file and the chart's patch, regenerates the chart, and lists the new version in `release.yaml`, in that order.
 * **Option A, steps only.** **Option B, steps and a named strategy** for a rule that needs code. **Option C, no Edit kind:** steps and strategy on the holding. **Option D, one ordered list** in which writes, steps and strategies are all steps, so an Edit can do anything in any order.
@@ -175,6 +176,7 @@ None of these is forced by the shell and SCC to Rancher baseline, which the shap
 
 ### O14 addendum: a chart's major is a floor
 
+* **Superseded (built): Option B.** A `chartVersion` stream's lines give a `floor` in place of a `series`, as a floor relates one release to several lines, which a series does not ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#stream)). The reading and shipping rules below stand.
 * **Context:** a chart's major is the lowest Rancher line it serves, the floor of the Rancher range it states, and it stays while the minimum of that range does not move. A line has a floor major: v2.12 has 107, v2.16 111, v2.17 112.
 * **Option A, `series` stays, and the `chartVersion` scheme reads it as a floor.** **Option B, a field of its own** (a floor major for each line) for `chartVersion` in place of `series`.
 * **Decided A.** The grammar of a series was already the scheme's, so no field is added and only the meaning of `chartVersion`'s series is stated: a line takes its newest release whose major is the highest at or below the major of its series. A series is still written for every line, from what charts assigns; no Rancher rule (such as a major of 95 plus the minor) is in code.
@@ -186,6 +188,7 @@ None of these is forced by the shell and SCC to Rancher baseline, which the shap
 
 ### O15. Where does a stream with no tags read its releases?
 
+* **Superseded in part (built):** a chart is an Artifact of kind `helmChart`, named by its chart, not a `file` ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#artifact)). The `chart` field of a `chartVersion` Stream is not built yet.
 * **Context:** a chart in `rancher/charts` has no tag: a release of it is a version in a list that charts publishes, and what Rancher holds of a system chart is one of those versions. Every other scheme reads git tags.
 * **Evidence:** the index on each branch lists a chart's versions with the project's own version (`appVersion`) beside each, and the Rancher range each serves. It is large and read through the raw file host, as the other file reads are. The repo's `release.yaml` on a branch lists only the versions added in the current cycle, which is what a batch of release tracking reads; the index is what Rancher reads.
 * **Option A, a `chart` field on the Stream** (the entry name; the index of the stage's branch is implied by the scheme). **Option B, a general `source` on every Stream** (file, key, format), for any list in a file. **Option C, an Artifact of kind `chart`,** with the name there.
@@ -204,6 +207,7 @@ None of these is forced by the shell and SCC to Rancher baseline, which the shap
 
 ### O17. How is a version the holder owns held?
 
+* **Superseded (built):** the `ownVersion` Holding and its `compute` step are gone. A Holding's `landing` gives its team's `pattern`, the base is kept where charts' branch block's `intake` says, and the chart version is worked out on the read side from the floor the release's chart states ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#holding)). webhook's and remotedialer-proxy's landings were the second case the entry below waited for.
 * **Context:** charts' package file has a `version` of its own, the chart's base, beside the URLs of the project's release. It is not a release of any stream: BRO tags `v11.0.5`, and the package holds `110.0.4`. BRO's tooling treats the value in the file as the source of truth and moves it when the release moves: kept for an RC to an RC or to its stable, else the part of the base that matches the part of the upstream that moved goes up by one.
 * **Evidence:** `kind: release` says the value is a release of the artifact's stream, so it is parsed with the stream's scheme and compared with the newest release; the base would read as unknown or wrong. `kind: series` (O10) is the precedent of a Holding of a producer that is not a release.
 * **Option A, a new kind whose rule is in the kind** (`follows: likeUpstream`), so any Edit that writes it gets the rule. **Option B, a new kind written only by a `compute` step** that names it. **Option C, the strategy writes the value** and the Holding is only read.

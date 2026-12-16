@@ -250,6 +250,9 @@ func Load(in Inputs) (Settings, error) {
 	}
 
 	s.Fork, s.GitHubUser, s.BranchPrefix, s.PushTo = fc.Fork, fc.GitHubUser, fc.BranchPrefix, fc.PushTo
+	if err := templates.Validate(fc.BranchPrefix, templates.PrefixVars); err != nil {
+		return Settings{}, fmt.Errorf("%s: branchPrefix: %w", label, err)
+	}
 	for _, v := range templates.PrefixRepeats(fc.BranchPrefix) {
 		s.Warnings = append(s.Warnings, fmt.Sprintf("%s: branchPrefix uses {%s}, which the key gero appends to the prefix says already: remove it [%s]",
 			userFileLabel(in.UserFileName), v, config.RuleBranchPrefixRedundantVar))

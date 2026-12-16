@@ -253,7 +253,7 @@ func TestDoctorWiring(t *testing.T) {
 		resetDoctorFlags(t)
 		stubGh(t)
 		withToken(t)
-		bad := "apiVersion: gero/v1alpha2\nkind: Project\nname: %s\nspec:\n  repo: {name: not-a-slug}\n"
+		bad := "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: %s\nspec:\n  repo: {name: not-a-slug}\n"
 		withConfigDir(t, map[string]string{
 			"a.yaml": fmt.Sprintf(bad, "a"),
 			"b.yaml": fmt.Sprintf(bad, "b"),
@@ -271,7 +271,7 @@ func TestDoctorWiring(t *testing.T) {
 		resetDoctorFlags(t)
 		stubGh(t)
 		withToken(t)
-		good := "apiVersion: gero/v1alpha2\nkind: Project\nname: a\nspec:\n  repo: {name: gero-test/zz-no-such-repo}\n"
+		good := "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: a\nspec:\n  repo: {name: gero-test/zz-no-such-repo}\n"
 		withConfigDir(t, map[string]string{"a.yaml": good})
 
 		stdout, _, err := execRoot(t, "doctor")
@@ -317,7 +317,7 @@ func withConfigDir(t *testing.T, files map[string]string) {
 	t.Helper()
 	dir := t.TempDir()
 	if files == nil {
-		files = map[string]string{"lines.yaml": "apiVersion: gero/v1alpha2\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n"}
+		files = map[string]string{"lines.yaml": "apiVersion: graph.gero/v1alpha3\nkind: RancherLines\nname: rancher\nspec:\n  lines:\n    - id: v2.15\n"}
 	}
 	for name, content := range files {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600))

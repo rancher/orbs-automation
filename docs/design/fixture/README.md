@@ -1,15 +1,15 @@
 # Fixture: the units, written out
 
-**Status:** working fixture. The projects in the shape of [CONFIG_UNITS](../CONFIG_UNITS.md): the seven of the baseline, the frameworks team's wrangler and lasso, and examples in [`examples/`](examples/). The Go tests load it (`internal/apis/v1alpha2`, `internal/appconfig`, `internal/chain`), so it is the contract the loader meets, and it loads whole. A Holding is one document with an `at` block (a location or a list) and a `holds` block. The files at the root are the same as the real config in [`config/`](../../../config/), headers included, as of the Go module work; `examples/` is only here. A shape is written here first and synced into `config/` once it is built.
+**Status:** working fixture. The projects in the shape of [CONFIG_UNITS](../CONFIG_UNITS.md): the seven of the baseline, the frameworks team's wrangler and lasso, and examples in [`examples/`](examples/). The Go tests load it (`internal/apis/v1alpha3`, `internal/appconfig`, `internal/chain`), so it is the contract the loader meets, and it loads whole. A Holding is one document with an `at` block (a location or a list) and a `holds` block. The files at the root are the same as the real config in [`config/`](../../../config/), headers included, as of the Go module work; `examples/` is only here. A shape is written here first and synced into `config/` once it is built.
 
 | File | Documents |
 |---|---|
 | `kuberlr-kubectl.yaml` | Project, Stream, Artifact |
 | `shell.yaml` | Project, Stream, Artifact |
 | `scc-operator.yaml` | Project, Stream, Artifact |
-| `backup-restore-operator.yaml` | Project, Stream, 3 Artifacts, 4 Holdings (kuberlr, wrangler 3.7 and 3.3, lasso) |
+| `backup-restore-operator.yaml` | Project, Stream, 2 Artifacts (the image, and the chart and its CRD chart as the parts of one `helmChart`), 4 Holdings (kuberlr, wrangler 3.7 and 3.3, lasso) |
 | `rancher-assets.yaml` | Project, Stream, Artifact, Holding |
-| `rancher-charts.yaml` | Project, one chart Stream, 3 Holdings (the two chart URLs and the base version), Edit |
+| `rancher-charts.yaml` | Project (with charts' `intake`), one chart Stream of floors, one Holding of both chart URLs that is a landing, Edit, Step |
 | `rancher.yaml` | Project, Stream, Artifact, 9 Holdings (build.yaml, charts branch, wrangler for each minor, lasso), Edit |
 | `wrangler.yaml` | Project (managed by another team), a Stream and `gomod` Artifact for each tracked minor (v3.8, v3.7, v3.6, v3.3) |
 | `lasso.yaml` | Project (managed by another team), one Stream and `gomod` Artifact for v0.2 |

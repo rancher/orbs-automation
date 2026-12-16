@@ -19,13 +19,14 @@ type previewInput struct {
 	consumer   *chain.Project
 	release    Release
 	target     Target
+	line       string              // the Rancher line of the target branch, or "" for a branch in no line
 	checks     []bump.HoldingCheck // the holdings that change: the file, the old and new values and the change of each
 	steps      []bump.StepRef      // the steps that run around the write for this branch, in order, with their phase
 	skipped    []bump.StepRef      // the steps the producer's team does not let gero run, which the body lists
 	pins       []Companion         // the releases of pinned modules this bump takes with it, which the body says why
 	env        map[string]string   // what the steps run in, which the body says
 	userPrefix string              // the user's branchPrefix setting, which replaces the project's whole
-	values     map[string]string   // the names the edits' load and compute steps make, which the title may use
+	values     map[string]string   // the names the target's landing gives, which the title may use
 	commit     string              // the title template the edits give the write's commit, or empty
 }
 
@@ -104,7 +105,11 @@ func stepPreviews(in previewInput) ([]proposal.StepPreview, error) {
 			return nil, fmt.Errorf("commit message for %s: %w", ref.Step, err)
 		}
 		if ref.Step.CommitTitle != "" {
-			title, err := templates.Render(ref.Step.CommitTitle, planVars(in))
+			vars, err := bump.WithGiven(ref.Step, planVars(in))
+			if err != nil {
+				return nil, fmt.Errorf("commit title of %s: %w", ref.Step, err)
+			}
+			title, err := templates.Render(ref.Step.CommitTitle, vars)
 			if err != nil {
 				return nil, fmt.Errorf("commit title for %s: %w", ref.Step, err)
 			}
@@ -135,22 +140,25 @@ func companionsText(pins []Companion) string {
 // textVars are the variables of the texts that only need to know what the bump
 // is: the producer, the consumer, the release and the target.
 func textVars(in previewInput) map[string]string {
+	prefix, bareTag := in.producer.ReleaseTagParts(in.release.Tag)
 	return map[string]string{
-		"project":          in.producer.Name(),
-		"source":           in.producer.Name(),
-		"sourceRepo":       in.producer.Slug(),
 		"tag":              in.release.Tag,
+		"prefix":           prefix,
+		"bareTag":          bareTag,
 		"version":          in.producer.ReleaseVersion(in.release.Tag),
 		"releaseType":      releaseType(in.release),
-		"subject":          proposal.FirstNonEmpty(in.values["subject"], in.producer.Name()),
-		"branch":           strings.TrimPrefix(in.target.Branch, "release/"),
-		"targetBranch":     in.target.Branch,
-		"consumer":         in.consumer.Slug(),
-		"key":              proposal.BranchKey(in.producer.Name(), in.release.Tag, in.target.Branch),
+		"commit":           in.release.Commit,
+		"source":           in.producer.Name(),
+		"sourceRepo":       in.producer.Slug(),
 		"sourceReleaseURL": "https://github.com/" + in.producer.Slug() + "/releases/tag/" + in.release.Tag,
-		"file":             changedFiles(in.checks),
-		"from":             joined(in.checks, func(c bump.HoldingCheck) string { return c.Current }),
-		"to":               joined(in.checks, func(c bump.HoldingCheck) string { return c.Want }),
+		"consumer":         in.consumer.Name(),
+		"consumerRepo":     in.consumer.Slug(),
+		"line":             in.line,
+		"branch":           in.target.Branch,
+		"key":              proposal.BranchKey(in.producer.Name(), in.release.Tag, in.target.Branch),
+		"changedFiles":     changedFiles(in.checks),
+		"changedFrom":      joined(in.checks, func(c bump.HoldingCheck) string { return c.Current }),
+		"changedTo":        joined(in.checks, func(c bump.HoldingCheck) string { return c.Want }),
 	}
 }
 
@@ -172,7 +180,10 @@ func renderedStep(in previewInput, ref bump.StepRef) bump.StepRef {
 	if ref.Step.IsStrategy() || len(ref.Step.Run) == 0 {
 		return ref
 	}
-	vars := planVars(in)
+	vars, err := bump.WithGiven(ref.Step, planVars(in))
+	if err != nil {
+		vars = planVars(in)
+	}
 	run := make([]string, len(ref.Step.Run))
 	for i, arg := range ref.Step.Run {
 		v, err := templates.Render(arg, vars)

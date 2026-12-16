@@ -3,7 +3,7 @@ package chain_test
 import (
 	"testing"
 
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/chain/chaintest"
 	"github.com/stretchr/testify/assert"
@@ -80,7 +80,7 @@ func TestTheStagesOfAStream(t *testing.T) {
 		project("assets", "  repo: {name: acme/assets}\n"),
 		project("charts", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines: [{line: v2.16, branch: {dev: d, stable: s}}]\n"),
 		stream("calver", "assets", "  scheme: calverLineStage\n  lines: [{line: v2.16}]\n"),
-		stream("chart", "charts", "  scheme: chartVersion\n  lines: [{line: v2.16, series: \"111.x\"}]\n"),
+		stream("chart", "charts", "  scheme: chartVersion\n  lines: [{line: v2.16, floor: 111}]\n"),
 		stream("semver", "assets", "  universal: true\n"),
 		stream("written", "assets", "  universal: true\n  stages: [{name: nightly, prerelease: true}]\n"),
 	)
@@ -94,10 +94,10 @@ func TestTheStagesOfAStream(t *testing.T) {
 		return nil
 	}
 
-	assert.Equal(t, []v1alpha2.Stage{{Name: "dev", Prerelease: true}, {Name: "stable"}}, byName("assets", "calver").Stages())
-	assert.Equal(t, []v1alpha2.Stage{{Name: "dev", Prerelease: true}, {Name: "stable"}}, byName("charts", "chart").Stages())
+	assert.Equal(t, []v1alpha3.Stage{{Name: "dev", Prerelease: true}, {Name: "stable"}}, byName("assets", "calver").Stages())
+	assert.Equal(t, []v1alpha3.Stage{{Name: "dev", Prerelease: true}, {Name: "stable"}}, byName("charts", "chart").Stages())
 	assert.Empty(t, byName("assets", "semver").Stages())
-	assert.Equal(t, []v1alpha2.Stage{{Name: "nightly", Prerelease: true}}, byName("assets", "written").Stages())
+	assert.Equal(t, []v1alpha3.Stage{{Name: "nightly", Prerelease: true}}, byName("assets", "written").Stages())
 }
 
 func TestTheLineOfATag(t *testing.T) {
@@ -107,7 +107,7 @@ func TestTheLineOfATag(t *testing.T) {
 		project("charts", "  repo: {name: acme/charts}\n"),
 		project("assets", "  repo: {name: acme/assets}\n"),
 		stream("shell", "a", "  tagPattern: \"v*\"\n  lines:\n    - {line: v2.16, series: \"0.10.x\"}\n    - {line: v2.15, series: \"0.9.x\"}\n"),
-		stream("chart", "charts", "  scheme: chartVersion\n  tagPattern: \"*\"\n  lines: [{line: v2.16, series: \"111.x\"}]\n"),
+		stream("chart", "charts", "  scheme: chartVersion\n  tagPattern: \"*\"\n  lines: [{line: v2.16, floor: 111}]\n"),
 		stream("calver", "assets", "  scheme: calverLineStage\n  lines: [{line: v2.16}]\n"),
 	)
 	shell := g.Project("a").Streams()[0]
@@ -253,4 +253,50 @@ func TestAProjectKnowsItsOnlyStream(t *testing.T) {
 	_, err = g.Project("mono").OnlyStream()
 	require.ErrorIs(t, err, chain.ErrSeveralStreams)
 	assert.ErrorContains(t, err, "acme/mono has 2 streams")
+}
+
+func TestAChartVersionIsOfTheLineOfItsFloor(t *testing.T) {
+	g := chaintest.Load(t,
+		chaintest.Lines("v2.16", "v2.15"),
+		project("a", "  repo: {name: acme/a}\n"),
+		project("charts", "  repo: {name: acme/charts}\n"),
+		stream("shell", "a", "  lines:\n    - {line: v2.16, series: \"0.10.x\"}\n"),
+		stream("chart", "charts", "  scheme: chartVersion\n  tagPattern: \"*\"\n  lines: [{line: v2.16, floor: 111}, {line: v2.15, floor: 110}]\n"),
+	)
+	chart := g.Project("charts").Streams()[0]
+
+	floor, ok := chart.Floor("v2.16")
+	assert.True(t, ok)
+	assert.Equal(t, 111, floor)
+	floor, ok = chart.Floor("2.15")
+	assert.True(t, ok, "a line written without its v")
+	assert.Equal(t, 110, floor)
+	_, ok = chart.Floor("v2.14")
+	assert.False(t, ok, "a line the stream does not list")
+	_, ok = g.Project("a").Streams()[0].Floor("v2.16")
+	assert.False(t, ok, "a semver stream has no floors")
+
+	for version, want := range map[string]string{"111.0.2+up1.2.3": "v2.16", "110.4.0+up1.0.0-rc.1": "v2.15"} {
+		line, ok := chart.LineOf(version)
+		assert.True(t, ok, version)
+		assert.Equal(t, want, line, version)
+	}
+	for _, version := range []string{"109.0.0+up1.0.0", "112.0.0+up1.0.0", "nonsense", ""} {
+		_, ok := chart.LineOf(version)
+		assert.False(t, ok, version)
+	}
+}
+
+func TestAChartsReleaseTargetsGiveTheFloorOfEachLine(t *testing.T) {
+	g := chaintest.Load(t,
+		chaintest.Lines("v2.16", "v2.15"),
+		project("charts", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16, branch: dev-v2.16}, {line: v2.15, branch: dev-v2.15}]\n"),
+		stream("chart", "charts", "  scheme: chartVersion\n  lines: [{line: v2.16, floor: 111}, {line: v2.15, floor: 110}]\n"),
+	)
+
+	floors := map[string]int{}
+	for _, t := range g.Project("charts").ReleaseTargets() {
+		floors[t.Line] = t.Floor
+	}
+	assert.Equal(t, map[string]int{"v2.16": 111, "v2.15": 110}, floors)
 }

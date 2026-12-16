@@ -8,12 +8,12 @@ import (
 	"strings"
 
 	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 )
 
 // Project is a repo as a place, with the streams it releases.
 type Project struct {
-	Doc     *v1alpha2.Project
+	Doc     *v1alpha3.Project
 	graph   *Graph
 	streams []*Stream
 
@@ -104,14 +104,14 @@ func (p *Project) ManagedByLabel() string { return strings.Join(p.ManagedBy(), "
 // shared one and one outside the organization are owned by no team.
 func (p *Project) Owned(team string) bool {
 	by := p.ManagedBy()
-	return team != "" && team != v1alpha2.ManagedByShared && slices.Contains(by, team)
+	return team != "" && team != v1alpha3.ManagedByShared && slices.Contains(by, team)
 }
 
 // Shared reports whether the project is managed by every team together: no team
 // owns it, and any may write into it.
 func (p *Project) Shared() bool {
 	by := p.ManagedBy()
-	return len(by) == 1 && by[0] == v1alpha2.ManagedByShared
+	return len(by) == 1 && by[0] == v1alpha3.ManagedByShared
 }
 
 // DefaultBranch is the repo's default branch.
@@ -150,6 +150,15 @@ func (p *Project) ReleaseVersion(tag string) string {
 		return s.Version(tag)
 	}
 	return strings.TrimPrefix(tag, "v")
+}
+
+// ReleaseTagParts are a tag's prefix and the tag without it, by the pattern of the
+// project's stream the tag is of; a tag of no stream has no prefix.
+func (p *Project) ReleaseTagParts(tag string) (prefix, bareTag string) {
+	if s := p.StreamOf(tag); s != nil {
+		return TagPrefix(s.Doc.Spec.TagPattern, tag), BareTag(s.Doc.Spec.TagPattern, tag)
+	}
+	return "", tag
 }
 
 var (
@@ -249,7 +258,7 @@ func (p *Project) BranchOfLine(line, stage string) (branch string, ok bool) {
 
 // branchesOfLine is every branch a listed line is on: the one, or one for each
 // stage in the order of the project's stages.
-func (p *Project) branchesOfLine(bl v1alpha2.BranchLine) []string {
+func (p *Project) branchesOfLine(bl v1alpha3.BranchLine) []string {
 	switch {
 	case bl.Branch == nil:
 		return []string{p.DefaultBranch()}
@@ -420,6 +429,9 @@ type ReleaseTarget struct {
 	// line the streams of a single layout list. Series is empty for a line no stream
 	// gives one.
 	Line, Series string
+	// Floor is the chart major of the line, for a project whose stream is a
+	// chart's, in place of a series; 0 for any other.
+	Floor int
 	// Stage is set for a line that has a branch for each stage.
 	Stage string
 	// Branch is empty for a line that has none yet.
@@ -438,7 +450,7 @@ func (p *Project) ReleaseTargets() []ReleaseTarget {
 		var out []ReleaseTarget
 		for _, s := range p.streams {
 			for _, line := range s.Lines() {
-				out = append(out, ReleaseTarget{Line: line, Series: p.SeriesOf(line), Branch: p.DefaultBranch(), IsDefault: true})
+				out = append(out, ReleaseTarget{Line: line, Series: p.SeriesOf(line), Floor: p.FloorOf(line), Branch: p.DefaultBranch(), IsDefault: true})
 			}
 		}
 		if len(out) == 0 {
@@ -448,14 +460,14 @@ func (p *Project) ReleaseTargets() []ReleaseTarget {
 	}
 	var out []ReleaseTarget
 	for _, lb := range p.LineBranches() {
-		series := p.SeriesOf(lb.Line)
+		series, floor := p.SeriesOf(lb.Line), p.FloorOf(lb.Line)
 		if len(lb.Stages) == 0 {
-			out = append(out, ReleaseTarget{Line: lb.Line, Series: series, Branch: lb.Branch, IsDefault: lb.IsDefault})
+			out = append(out, ReleaseTarget{Line: lb.Line, Series: series, Floor: floor, Branch: lb.Branch, IsDefault: lb.IsDefault})
 			continue
 		}
 		for _, stage := range p.Stages() {
 			if branch, ok := lb.Stages[stage]; ok {
-				out = append(out, ReleaseTarget{Line: lb.Line, Series: series, Stage: stage, Branch: branch})
+				out = append(out, ReleaseTarget{Line: lb.Line, Series: series, Floor: floor, Stage: stage, Branch: branch})
 			}
 		}
 	}
@@ -472,6 +484,29 @@ func (p *Project) ReleaseTargetsOf(line string) []ReleaseTarget {
 		}
 	}
 	return out
+}
+
+// HelmChartIntake is where the project keeps the base version of a helmChart that
+// lands on its branch of a line: a file and a key, templates over {chart}, and the
+// format. ok is false when the line's block gives no intake of one.
+func (p *Project) HelmChartIntake(line string) (file, key, format string, ok bool) {
+	b := p.Doc.Spec.Branches.BlockOf(line)
+	if b == nil || b.Intake == nil || b.Intake.HelmChart == nil {
+		return "", "", "", false
+	}
+	v := b.Intake.HelmChart.Version
+	return v.File, v.Key, v.Format, true
+}
+
+// FloorOf is the floor a chart stream of the project gives a line, the first to
+// give one; 0 when none does.
+func (p *Project) FloorOf(line string) int {
+	for _, s := range p.streams {
+		if floor, ok := s.Floor(line); ok {
+			return floor
+		}
+	}
+	return 0
 }
 
 // SeriesOf is the version series a stream of the project gives a line, the first to
@@ -513,7 +548,7 @@ func (p *Project) BranchesOfStage(stage string) []string {
 
 // PullRequests are the conventions for the pull requests opened against the
 // project's repo.
-func (p *Project) PullRequests() v1alpha2.PullRequests { return p.Doc.Spec.PullRequests }
+func (p *Project) PullRequests() v1alpha3.PullRequests { return p.Doc.Spec.PullRequests }
 
 // FinalDestination reports whether releases end in the project: the others ship
 // to it, directly or through another project, and it ships to none.

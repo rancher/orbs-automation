@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/CompositeStep",
+  "$defs": {
+    "Acknowledgement": {
+      "properties": {
+        "rule": {
+          "type": "string",
+          "description": "the id of the rule of the warning"
+        },
+        "reason": {
+          "type": "string",
+          "description": "why the warning is expected"
+        },
+        "lines": {
+          "$ref": "#/$defs/Range",
+          "description": "only for a warning about these lines; every line when not given"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Acknowledgement says a warning of a rule on this document is expected, so it is not shown as one."
+    },
+    "CompositeStep": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "mechanics.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Step"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/CompositeStepSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "CompositeStep is a document of kind Step: a sequence of steps several Edits share, which an Edit runs at one point with uses."
+    },
+    "CompositeStepSpec": {
+      "properties": {
+        "inputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Inputs are the names an Edit gives the Step with uses' with, each required."
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "type": "array",
+          "description": "Steps are run in order, as if written where the Step is used."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "CompositeStepSpec is the fields of a Step."
+    },
+    "Range": {
+      "properties": {
+        "since": {
+          "type": "string",
+          "description": "a line id: from this line on"
+        },
+        "until": {
+          "type": "string",
+          "description": "a line id: up to and including this line"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Range limits something to the Rancher lines from Since to Until, either of which may be left out."
+    },
+    "Step": {
+      "properties": {
+        "run": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "strategy": {
+          "$ref": "#/$defs/StrategyRef",
+          "description": "Strategy is a rule in code run at this point, in a preEdit step only."
+        },
+        "uses": {
+          "$ref": "#/$defs/UsesRef",
+          "description": "Uses runs a composite Step at this point."
+        },
+        "since": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string",
+          "enum": [
+            "consumer",
+            "producer",
+            "central"
+          ],
+          "description": "where the program comes from"
+        },
+        "commitTitle": {
+          "type": "string",
+          "description": "CommitTitle is the title of the commit after a run step, a template over the\nEdit's context, in place of the one gero makes."
+        },
+        "joinNext": {
+          "type": "boolean",
+          "description": "JoinNext makes no commit after the step: what it changed goes into the next\ncommit made."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Step is one thing done around an edit, optionally only for a range of lines: a program or a strategy."
+    },
+    "StrategyRef": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "declared by the strategy"
+        },
+        "commitTitle": {
+          "type": "string",
+          "description": "CommitTitle is the title of the strategy's commit, a template over the\nEdit's context, in place of the one gero makes."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "StrategyRef names a strategy and gives it its own values."
+    },
+    "UsesRef": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "a value for each of the Step's inputs"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "UsesRef names a Step an Edit runs at one point, and gives its inputs."
+    }
+  },
+  "title": "gero mechanics.gero/v1alpha3 Step"
+}

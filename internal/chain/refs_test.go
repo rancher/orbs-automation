@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The refs of a document are followed through v1alpha2.Ref and RefList, which
+// The refs of a document are followed through v1alpha3.Ref and RefList, which
 // check the key against the table the rules across documents use, so the join
 // never has a way of reading a ref of its own (docs/design/CHAIN_MODEL.md).
 func TestTheGraphReadsNoRefsButThroughTheResolver(t *testing.T) {

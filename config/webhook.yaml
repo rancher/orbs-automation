@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # webhook: owned by the frameworks team, one stream for each line, an image and a chart package.
 # Its minor is the Rancher line (v0.12 is v2.16); the chart goes to rancher-charts, which holds it.
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Project
 name: webhook
 spec:
@@ -16,7 +16,7 @@ spec:
       - {line: v2.13, branch: release/v0.9}
       - {line: v2.12, branch: release/v0.8}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Stream
 name: webhook
 refs: {project: webhook}
@@ -31,20 +31,20 @@ spec:
     - {line: v2.13, series: "0.9.x"}
     - {line: v2.12, series: "0.8.x"}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: webhook-image
 refs: {stream: webhook}
 spec: {kind: image, name: rancher/rancher-webhook}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: webhook-chart
 refs: {stream: webhook}
-spec: {kind: file, name: "rancher-webhook-{version}.tgz"}
+spec: {kind: helmChart, name: rancher-webhook}
 ---
 # What webhook holds of wrangler, in go.mod: a Holding for each minor and the lines that hold it, as BRO does. Each wrangler release goes with the lasso its own go.mod requires (the Artifacts pin it), so lasso is held too. Observed from each release branch. Not modelled: norman and dynamiclistener, which have no project here yet, and the replace directives (the k8s.io pins, and the two Rancher modules pinned to commits).
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: webhook-holds-wrangler-3-8
 refs: {project: webhook, artifact: wrangler-v3-8-module}
@@ -52,7 +52,7 @@ spec:
   at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.16}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: webhook-holds-wrangler-3-7
 refs: {project: webhook, artifact: wrangler-v3-7-module}
@@ -60,7 +60,7 @@ spec:
   at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.15, until: v2.15}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: webhook-holds-wrangler-3-6
 refs: {project: webhook, artifact: wrangler-v3-6-module}
@@ -68,7 +68,7 @@ spec:
   at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.14, until: v2.14}}
 ---
-apiVersion: gero/v1alpha2
+apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: webhook-holds-wrangler-3-3
 refs: {project: webhook, artifact: wrangler-v3-3-module}
@@ -77,7 +77,7 @@ spec:
   holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.12, until: v2.13}}
 ---
 # go.mod is not the whole change: go mod tidy follows it, as a commit of its own. The Edit follows the one module webhook has.
-apiVersion: gero/v1alpha2
+apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: webhook-bump-go-modules
 refs: {holding: [webhook-holds-wrangler-3-8, webhook-holds-wrangler-3-7, webhook-holds-wrangler-3-6, webhook-holds-wrangler-3-3]}
