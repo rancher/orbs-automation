@@ -1,6 +1,6 @@
 # Graph and Mechanics
 
-**Status:** draft. The groups of [Three kinds of document](#three-kinds-of-document-each-its-own-apiversion) are built: the graph's kinds and the Edit are in one Go package, `internal/apis/v1alpha3`, until one group moves to a version of its own, and `config.gero` has no kind in Go until `WorkflowsConfig` is built. The Helm chart kind of [Generic kinds](#generic-kinds-the-receiving-repos-rules) is built, as an Artifact's `kind: helmChart`, named by its chart. The rest is not built. The frame the next config shapes are designed in: the config is two domains, with config data beside them, and `gero` is a workflow engine tied to a graph of the org's projects. It reopens some entries of [CONFIG_UNITS](CONFIG_UNITS.md), listed under [What this reopens](#what-this-reopens); until a shape is decided and built, the specs still describe what `gero` does.
+**Status:** draft. The groups of [Three kinds of document](#three-kinds-of-document-each-its-own-apiversion) are built: the graph's kinds and the Edit are in one Go package, `internal/apis/v1alpha3`, until one group moves to a version of its own, and `config.gero` has no kind in Go until `WorkflowsConfig` is built. The Helm chart kind of [Generic kinds](#generic-kinds-the-receiving-repos-rules) is built, as an Artifact's `kind: helmChart`, named by its chart, and so is a chart line's floor, written as `floor` in place of a series. The rest is not built. The frame the next config shapes are designed in: the config is two domains, with config data beside them, and `gero` is a workflow engine tied to a graph of the org's projects. It reopens some entries of [CONFIG_UNITS](CONFIG_UNITS.md), listed under [What this reopens](#what-this-reopens); until a shape is decided and built, the specs still describe what `gero` does.
 
 ## Two domains of config
 
@@ -113,7 +113,7 @@ webhook's team opens both pull requests, as two proposals of one Procedure.
 * **The Go module bump** (the `require` line, `go mod tidy`, the branch's toolchain) is written the same way for each project that holds a module.
 * **A chart's name, its CRD chart and its package path** are repeated across the Holdings and the steps of one Edit.
 * **The chart version's form** is in the scheme, a strategy's code, charts' title and two commit titles.
-* **The floor of each line** is written as a `series` for each line of charts' Stream, where it reads as "this line's releases are this major", true only of a chart whose floor moves with every line.
+* **The floor of each line** was written as a `series` for each line of charts' Stream, where it read as "this line's releases are this major", true only of a chart whose floor moves with every line. It is a `floor` now, charts' encoding, copied from its `config/version_rules.json`.
 
 ## What this reopens
 
@@ -127,4 +127,3 @@ webhook's team opens both pull requests, as two proposals of one Procedure.
 ## Open questions
 
 * **Whether BRO's three Holdings** (the chart's URL, the CRD chart's URL, the base) **become one landing.**
-* **Where charts' encoding of a Rancher minor as a major is defined.** If the charts repo keeps it in a file, config names that file as the source of truth; otherwise it is written once in charts' config.
