@@ -41,6 +41,7 @@ A block of `branches`:
 | `branch` | a map of stage to string | none | for `stageBranches` only, and required there: the branch of each stage; the keys are the block's `stages` |
 | `lines[]` | for `perLine`, `{line, branch}`; for `stageBranches`, a line id | required but for `single` | each line must be in `RancherLines`, and is in exactly one block of the Project |
 | `lines[].branch` | see below | omitted | `perLine` only |
+| `intake.helmChart.version` | `{file, key, format}` | none | the receiving repo's rule for a `helmChart` landing on the block's branches: where the chart's base version (`MAJOR.MINOR.PATCH`) is read and written. `file` and `key` are templates over `chart`; `format` as a Holding's |
 | `pullRequests.title`, `.labels`, `.botLabels` | as on the Project | the Project's | override the Project's for the lines of the block |
 
 `branch` has four forms:
@@ -127,6 +128,14 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 | `stage` | stage name | none | the stage branch of the holder where the holding is found |
 | `stages` | list of stage names | none | for `commit` or `branch`: which stages of the producer are read; the key uses `{stage}` |
 | `accept` | `stable` or `all` | `stable` | which releases the holding takes; an RC to a `stable` holding needs an explicit request |
+
+`spec.landing`: what varies for one landing that makes a new version in the receiving repo ([GRAPH_AND_MECHANICS](GRAPH_AND_MECHANICS.md#generic-kinds-the-receiving-repos-rules)). For a `release` Holding of a `helmChart` only, whose holder's branch blocks for its lines give `intake.helmChart`.
+
+| Field | Type | Default | Rules |
+|---|---|---|---|
+| `pattern` | `followUpstream` or `upstreamPatch` | required | how the chart's team forms its minor and patch. `followUpstream` (BRO's): kept when the upstream's version less its prerelease is unchanged, else the part that matches the part of the upstream that moved goes up by one and the parts after it go to 0. `upstreamPatch` (webhook's, remotedialer-proxy's): `0.<upstream patch>`. Both go to the floor's major and start over when it moves |
+
+A landing's chart version is worked out on the read side, before the plan: its major is the release's floor, the minimum of the `catalog.cattle.io/rancher-version` annotation in the release's chart archive, through the receiving stream's `floor` of that line; its minor and patch are the pattern's, from the base the branch holds now at `intake.helmChart.version` and the upstream the Holding holds now. The names it gives a target's templates: `chart` (the chart's name, its first part's), `chartBase`, `chartVersion` (`{chartBase}+up{version}`), `heldChartBase` and `heldUpstream` (what the branch holds now). The write sets the base at `intake.helmChart.version` with the Holding's own.
 
 ## Edit
 
