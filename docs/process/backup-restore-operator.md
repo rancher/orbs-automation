@@ -83,7 +83,7 @@ None.
 * **Lines:** each BRO major goes to the `dev` branch of its line (12 to 2.16, 11 to 2.15, 10 to 2.14, 9 to 2.13, 8 to 2.12)
 * **Never blocked:** the charts `dev` branch is never frozen; the release team controls what lands from `dev` in the release branch
 * **Promotion to the charts release branch:** the release team, from the approved, un-RC'd charts on `dev`
-* **Chart version:** its own scheme; patch, minor or major bump follows BRO's; none from RC to RC or RC to stable
+* **Chart version:** its own scheme; the major is the chart's floor, the lowest Rancher version its range states, which moves with BRO's major; the minor and patch go up as BRO's do; none from RC to RC or RC to stable
 * **Replaces:** a new RC or the stable removes the previous RC of the same version from charts
 
 ## Differences between lines

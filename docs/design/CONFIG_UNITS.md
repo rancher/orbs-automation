@@ -175,10 +175,10 @@ None of these is forced by the shell and SCC to Rancher baseline, which the shap
 
 ### O14 addendum: a chart's major is a floor
 
-* **Context:** a chart's major is the lowest Rancher line it serves, the floor of the Rancher range it states, and it stays while no breaking change needs a new one. A line has a floor major: v2.12 has 107, v2.16 111, v2.17 112.
+* **Context:** a chart's major is the lowest Rancher line it serves, the floor of the Rancher range it states, and it stays while the minimum of that range does not move. A line has a floor major: v2.12 has 107, v2.16 111, v2.17 112.
 * **Option A, `series` stays, and the `chartVersion` scheme reads it as a floor.** **Option B, a field of its own** (a floor major for each line) for `chartVersion` in place of `series`.
 * **Decided A.** The grammar of a series was already the scheme's, so no field is added and only the meaning of `chartVersion`'s series is stated: a line takes its newest release whose major is the highest at or below the major of its series. A series is still written for every line, from what charts assigns; no Rancher rule (such as a major of 95 plus the minor) is in code.
-* **Reading is the floor.** A release that serves several lines is one release, shown for each line it serves. A line that has no release at or below its floor has none, and is reported, not guessed. The Rancher range a chart states is the owner's statement, to be compared with the floors and not used to derive them.
+* **Reading is the floor.** A release that serves several lines is one release, shown for each line it serves. A line that has no release at or below its floor has none, and is reported, not guessed. The Rancher range a chart states derives its floor: the range's minimum is the major, through charts' encoding of a Rancher minor, and charts' tooling enforces it.
 * **Shipping is the line of the major.** A release goes to the line its major names, and not to every line above it. When that line has ended, it goes to the oldest maintained line above it and keeps its major. Forward-porting a chart with no upper limit into newer lines is the chart's team's act, and `gero` does not do it.
 * **The rule held against the two real cases:**
   * *v2.11 and v2.12 (rdp, out of our set of lines):* v2.11 floors at 106 and the chart is on 106. For v2.12, floor 107, the chart has no 107, so the highest at or below it is 106: the same release serves both lines with no special case. Had the chart moved to 107, v2.12 would take 107 and v2.11 would stay on 106.
@@ -213,7 +213,7 @@ None of these is forced by the shell and SCC to Rancher baseline, which the shap
 
 ### O18. How do several changes go together?
 
-* **Context:** one release can need more than one change, with an order or a gate between them: Rancher's build file after charts has merged, a workflow started in another repo, and the release tracking issues of the central repo. Charts' tracking pull request after the bump is a candidate (O16), and charts v2 may need it; the Procedure depends on neither.
+* **Context:** one release can need more than one change, with an order or a gate between them: Rancher's build file after charts (both opened together, Rancher's CI holding the second until charts has merged), a workflow started in another repo, and the release tracking issues of the central repo. Charts' tracking pull request after the bump is a candidate (O16), and charts v2 may need it; the Procedure depends on neither.
 * **Not decided, and not built.** The name is `Procedure`, which does not suggest a GitHub Actions workflow. What is fixed now is its boundary, so nothing built before it gets in its way:
   * an Edit writes only its own target's branch, so a change on another branch is another change;
   * what a Procedure orders is a change: the Edits of one route on one target, run together as one pull request (the engine runs them so, [UPDATE_ENGINE](UPDATE_ENGINE.md#edits)), not an Edit alone;

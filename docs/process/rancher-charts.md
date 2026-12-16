@@ -30,7 +30,7 @@ The repo works one of two ways, by line. The rest of this note says where a step
 * **Scheme:** `CHART+upUPSTREAM`, such as `111.0.0+up12.0.0-rc.4`
 * **Tells you:** the chart's major is the lowest Rancher version the chart supports, so it usually names the Rancher line (111 is 2.16, 110 is 2.15); a chart whose lower limit did not move keeps its major on the next line; the part after `+up` is the project's own version
 * **Minor and patch:** the owning team's choice; charts has no rule for them, only for the major
-* **Which Rancher versions a chart serves:** each version in the published index carries an annotation with the Rancher range, so the range is stated there, and the major is only the lower bound it was made for
+* **Which Rancher versions a chart serves:** the chart's sources state a Rancher range in the `catalog.cattle.io/rancher-version` annotation, carried into each version in the published index; its minimum is the chart's floor, and the major is derived from it
 * **Next version:** a net-new version: a version is never repeated
 
 ### Stable and prerelease
@@ -101,7 +101,7 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 
 * **What:** the `rancher-webhook` and `remotedialer-proxy` charts, every RC and every stable
 * **How it arrives:** a PR on the line's `dev` branch, opened by automation and started by a person *(unconfirmed)*
-* **What changes here:** a new chart version of the one chart; its version is assigned here: the major from the line's lower bound, and the minor and patch by the team that owns the chart
+* **What changes here:** a new chart version of the one chart; its version is assigned here: the major from the chart's floor, the minimum of the Rancher range its sources state, and the minor and patch by the pattern of the team that owns the chart
 * **Recorded in:** the list of versions in the index charts publishes on the branch, each with the project's own version beside it; the chart's package file names the project release it packages
 * **Lines:** each project line goes to its Rancher line's `dev` branch, for v2.15 and older; from v2.16 to `staging`, as BRO's does
 * **Details:** [webhook](webhook.md), [remotedialer-proxy](remotedialer-proxy.md)
@@ -124,10 +124,11 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 ### To rancher/rancher
 
 * **What:** the chart version of each chart that is a system chart for Rancher (webhook, fleet, turtles and others), and the charts branch the line follows
-* **Starts when:** the chart's version is in charts; charts merges first, so the version is in the index
+* **Starts when:** the chart's version is made in charts; the Rancher PR can be opened beside the charts PR, and Rancher's CI blocks it until charts has merged and the version is in the index
 * **Done by:** the chart's team, who apply the same version in Rancher's build file
 * **Lines:** every line
 * **Version:** assigned by charts; the team takes it from there
+* **From v2.16:** the version must also be in the Assets image the line holds; `defaultAssetsImage` leads, through the Assets lock file, to the charts commit the image was built from, which shows whether it is
 
 ## Differences between lines
 
@@ -152,8 +153,8 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 * A chart version is net-new: versions never repeat; how far the minor and patch move is the owning team's choice
 * A PR title states the line, the chart, the version and the action (bump, remove or un-RC)
 * Only approved, un-RC'd charts are promoted: the release team's rule
-* The chart's major is the lowest Rancher version the chart supports, assigned by charts: it names the line unless the chart's lower limit did not move, then it stays; it steps up when the lower limit moves. It is the only rule on a chart version: nothing is set for the minor or patch
-* A system chart ships to charts first, then its version goes in Rancher's build file: the version must be in the index first
+* The chart's major is the lowest Rancher version the chart supports, the minimum of the Rancher range its sources state; charts' tooling requires that range and enforces the major. It names the line unless the chart's lower limit did not move, then it stays; it steps up when the lower limit moves. It is the only rule on a chart version: the minor and patch follow the pattern of the chart's team
+* A system chart's version goes in Rancher's build file only once it is in the index: both PRs can be opened together, and Rancher's CI blocks the second until charts has merged
 * An RC left on `dev` at promotion is removed: only un-RC'd charts ship
 
 ## Where it stands
@@ -176,10 +177,10 @@ No direct hand-off. Each chart's team updates the kuberlr image in the chart fil
 * One project with two stages, each its own branch, on every line
 * There are no tags: a release is a chart version in a list
 * Many projects feed it, each into one chart; the edge carries which chart
-* A system chart goes to charts first, then its version goes to Rancher's build file; the second step depends on the first
+* A system chart goes to charts, then its version to Rancher's build file; the second PR can be opened with the first, and merges only after it
 * From v2.16 offline clusters take chart versions from the Assets image in use; an install can override its tag
 * The chart's major is a lower bound on the Rancher version, not always the line: a chart may keep its major across lines
-* **Forward ports:** a release goes to the line its major names. A chart whose Rancher range has no upper limit is forward-ported by its team into newer lines' branches. When the line of its major has ended, a team may still release with that major into a newer line's branch
+* **Forward ports:** a release goes to the line its major names. A chart whose Rancher range has no upper limit is forward-ported by its team into newer lines' branches. When the line of its major has ended, the release keeps its major and goes to the oldest maintained line instead
 * A release is two PRs: the chart version on the dev branch, and its entry on `automation-core`
 * Charts is unowned and managed by the release team, but each chart has an owning team
 * An RC is replaced by the next RC; an RC left at promotion is removed by the release team

@@ -47,7 +47,7 @@ None.
 | 4 | Publish | The tag is pushed | Automation | The tag | Image, chart package, GitHub release |
 | 5 | Chart PR | The release is published | A person on the frameworks team starts it; automation opens it *(unconfirmed)* | The previous and new versions | PR in `rancher/charts` on the line's `dev` branch |
 | 6 | Merge the chart PR | A chart PR is open | *(unconfirmed)* | The chart PR | The version on the charts `dev` branch |
-| 7 | Rancher PR | The chart version is on `dev` | A person on the frameworks team starts it; automation opens it *(unconfirmed)* | The charts version | PR in `rancher/rancher` on the line's branch |
+| 7 | Rancher PR | The chart PR is open; Rancher's CI blocks the merge until the chart version is in the charts index | A person on the frameworks team starts it; automation opens it *(unconfirmed)* | The charts version | PR in `rancher/rancher` on the line's branch |
 | 8 | Test the RC | The RC is in Rancher | QA | The RC | Sign-off to un-RC *(unconfirmed)* |
 | 9 | Tag the stable | Sign-off | Frameworks team | The line's branch | The stable tag, then steps 4 to 7 again |
 
@@ -67,13 +67,13 @@ None. Ordinary dependencies arrive as changes.
 * **Starts when:** a release is published; started by a person *(unconfirmed)*
 * **Done by:** automation opens the PR; who merges *(unconfirmed)*
 * **Lines:** each line goes to the `dev` branch of its Rancher line (v0.8 to `dev-v2.15`, v0.7 to `dev-v2.14`, v0.6 to `dev-v2.13`, v0.5 to `dev-v2.12`)
-* **Chart version:** assigned in charts; the minor and patch are the owning team's choice; the major is the lowest Rancher version the chart supports, so one major may serve more than one line, see [rancher-charts](rancher-charts.md)
+* **Chart version:** assigned in charts as `<major>.0.<remotedialer-proxy patch>`, the pattern of the project's own chart script; the major is the chart's floor, the lowest Rancher version the chart's range states, so one major may serve more than one line, see [rancher-charts](rancher-charts.md)
 * **Scope of this doc:** v2.15 and older; how the chart moves from v2.16 is a different process and is not described here
 
 ### To rancher/rancher
 
 * **What:** the chart version charts assigned to the release, looked up from the charts index
-* **Starts when:** the chart version is in the charts index: charts merges first
+* **Starts when:** the chart PR is open; Rancher's CI blocks the merge until the chart version is in the charts index
 * **Done by:** automation opens the PR; who merges *(unconfirmed)*
 * **Lines:** the line's branch: v0.8 to `release/v2.15`, v0.7 to `release/v2.14`, v0.6 to `release/v2.13`, v0.5 to `release/v2.12`
 * **Recorded in:** the build file of Rancher, on the line's branch
@@ -97,7 +97,7 @@ None. Ordinary dependencies arrive as changes.
 * The minor is the Rancher line: the version alone says which line a release is for
 * A release's version is of its branch's minor, the next patch after the latest stable, and not yet tagged: refused by the cut otherwise
 * A stable requires a prior RC of the same version: what ships is what was tested
-* The chart merges before the Rancher change: the version must be in the charts index first
+* The Rancher change merges after the chart: both PRs can be opened together, and Rancher's CI blocks the second until the version is in the charts index
 * Only approved, un-RC'd charts are promoted from `dev`: the release team's rule
 
 ## Where it stands
