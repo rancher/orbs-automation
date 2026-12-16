@@ -65,7 +65,8 @@ What a project releases: the versions and the lines. `refs`: `project` (required
 | `tagExclude` | list of globs | none | tags that match are not releases (`*-hotfix*`) |
 | `stages` | list of `{name, prerelease}` | from the scheme | override only; `dev` is a prerelease |
 | `lines[].line` | a line id | | must be in `RancherLines` |
-| `lines[].series` | text | | `9.x`, `0.9.x`, `111.x`; the grammar belongs to the scheme; series must not overlap within a stream; none for `calverLineStage`, whose tag carries the line. For `chartVersion` it is a floor: the line takes its newest release whose major is the highest at or below the series' major |
+| `lines[].series` | text | | `9.x`, `0.9.x`; the grammar belongs to the scheme; series must not overlap within a stream; required for `semver`; none for `calverLineStage`, whose tag carries the line, nor for `chartVersion`, whose lines give a floor |
+| `lines[].floor` | number | | for `chartVersion` only, and required there: the major charts gives a chart whose floor is this line (111 for v2.16), charts' encoding of a line as a major, copied from charts' `config/version_rules.json`; each floor once in a stream. A chart version's line is the line whose floor is its major; it serves that line and the later lines its range allows, and a line takes its newest release whose major is the highest at or below its floor |
 | `universal` | bool | `false` | any release serves every line; then `lines` is not given; a stream gives its `lines` or is universal |
 | `chart` | text | none | for `scheme: chartVersion` only, and required there: the name of the chart's entries in the index charts publishes (`rancher-webhook`), the list the stream's releases are read from, on the branch of the stage |
 | `requiresPrerelease` | bool | `false` | a stable follows an RC of its version; a release may override it, explicitly and recorded |
@@ -73,7 +74,7 @@ What a project releases: the versions and the lines. `refs`: `project` (required
 
 Scheme defaults for stages: `calverLineStage` gives `dev` (prerelease) and `stable`; `semver` gives none; `chartVersion` takes the stages of the blocks of the project's `branches` its lines fall in, and a stream whose lines fall in blocks with different stages lists its own.
 
-A `chartVersion` stream has no tags to list: its releases are the versions of its `chart` in the index of a stage's branch, and its series is the chart's major (`111.x`) for each line, a floor ([CONFIG_UNITS](CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)). A release that serves several lines is one release, shown for each. Shipping a release goes to the line its major names, or, when that line has ended, to the oldest maintained line above it. One Stream for each chart: the same project holds several. Its Artifact is the chart's package file (kind `file`, as the project's own release has) so that no kind is added.
+A `chartVersion` stream has no tags to list: its releases are the versions of its `chart` in the index of a stage's branch, and each line gives its floor, the chart major of the line ([CONFIG_UNITS](CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor)). A release that serves several lines is one release, shown for each. Shipping a release goes to the line its major names, or, when that line has ended, to the oldest maintained line above it. One Stream for each chart: the same project holds several. Its Artifact is the chart, a `helmChart`.
 
 ## Artifact
 

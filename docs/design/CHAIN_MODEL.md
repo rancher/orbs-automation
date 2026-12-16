@@ -55,7 +55,8 @@ The rules the graph applies, each in `internal/chain`.
 | `Stream.HasRelease(value)` | the value is a tag of the stream, or a tag without the prefix a Go module goes without |
 | `Stream.BareTag(tag)`, `Stream.Version(tag)` | the tag without the prefix its pattern puts before the version, and that without a leading `v`. `chain.BareTag(pattern, tag)` and `chain.Version(pattern, tag)` are the same for a pattern alone |
 | `Stream.Series(line)` | the series written for the line; there is none for `calverLineStage`, whose tag carries the line |
-| `Stream.LineOf(tag)` | the line whose series holds the tag, by the scheme's grammar; a `universal` stream has no line of its own; a calver tag names it |
+| `Stream.Floor(line)` | the floor written for the line of a `chartVersion` stream, the chart major of the line |
+| `Stream.LineOf(tag)` | the line whose series holds the tag, by the scheme's grammar; for a chart version, the line whose floor is its major; a `universal` stream has no line of its own; a calver tag names it |
 | `Stream.Stages` | the stages written, else the scheme's: `calverLineStage` gives `dev` (a prerelease) and `stable`, `chartVersion` takes the branch layout's stages, `semver` gives none |
 | `Stream.Serves(line)` | `universal`, or the line is one of the stream's lines |
 | `Artifact.Registries(stable)` | the registries written, else Docker Hub and Prime staging, and Prime production for a stable ([CONFIG_UNITS](CONFIG_UNITS.md), registries are code) |
