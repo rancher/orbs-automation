@@ -30,5 +30,6 @@ func (w *Workspace) UpstreamFile(ctx context.Context, slug, ref, path string) ([
 // such as a chart archive whose annotation gives a landing its floor. The engine
 // Bump builds reads a release's files through it.
 func (w *Workspace) ReadReleaseFile(ctx context.Context, url string) ([]byte, error) {
-	return nil, nil
+	_, token := w.credentials()
+	return w.releaseFile(ctx, token, url)
 }
