@@ -359,3 +359,14 @@ func TestRenderPreviewTheStepMessagesAreTheOnesARunCommits(t *testing.T) {
 	require.Len(t, got.Steps, 1)
 	assert.Equal(t, want, got.Steps[0].CommitMessage)
 }
+
+func TestRenderPreviewTheTitleReadsTheReleasesTheTargetsAndTheChangesNames(t *testing.T) {
+	in := previewFixture(t)
+	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{title: "[{branch|trimprefix:release/}] {source} {sourceRepo} {consumer} {consumerRepo} {line} {branch} {changedFiles} {changedTo}"}`)
+	in.line = "v2.15"
+
+	got, err := renderPreview(in)
+
+	require.NoError(t, err)
+	assert.Equal(t, "[v2.15] scc-operator rancher/scc-operator rancher rancher/rancher v2.15 release/v2.15 build.yaml rancher/scc-operator:v0.5.3", got.Title)
+}

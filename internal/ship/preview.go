@@ -19,13 +19,14 @@ type previewInput struct {
 	consumer   *chain.Project
 	release    Release
 	target     Target
+	line       string              // the Rancher line of the target branch, or "" for a branch in no line
 	checks     []bump.HoldingCheck // the holdings that change: the file, the old and new values and the change of each
 	steps      []bump.StepRef      // the steps that run around the write for this branch, in order, with their phase
 	skipped    []bump.StepRef      // the steps the producer's team does not let gero run, which the body lists
 	pins       []Companion         // the releases of pinned modules this bump takes with it, which the body says why
 	env        map[string]string   // what the steps run in, which the body says
 	userPrefix string              // the user's branchPrefix setting, which replaces the project's whole
-	values     map[string]string   // the names the edits' load and compute steps make, which the title may use
+	values     map[string]string   // the names the target's landing gives, which the title may use
 	commit     string              // the title template the edits give the write's commit, or empty
 }
 

@@ -105,7 +105,7 @@ func (r resolution) checkTarget(ctx context.Context, ws Reader, sp spec, in Inpu
 	}
 	pre, post := r.route.Steps(sp.target)
 	preview, err := renderPreview(previewInput{
-		producer: r.producer, consumer: r.route.Consumer, release: sp.release, target: target,
+		producer: r.producer, consumer: r.route.Consumer, release: sp.release, target: target, line: sp.target.Line,
 		checks: stale, steps: append(pre, post...), skipped: r.route.SkippedSteps(sp.target), pins: pins, env: env, userPrefix: in.BranchPrefix,
 		values: values, commit: commit,
 	})
