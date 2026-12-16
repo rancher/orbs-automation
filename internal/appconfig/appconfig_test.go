@@ -94,7 +94,7 @@ func TestLoadReadsTheDesignFixture(t *testing.T) {
 	assert.Len(t, cfg.Projects, 9)
 	assert.Len(t, cfg.Streams, 12)
 	assert.Len(t, cfg.Artifacts, 14)
-	assert.Len(t, cfg.Holdings, 16)
+	assert.Len(t, cfg.Holdings, 15)
 	assert.Len(t, cfg.Edits, 2)
 	assert.NotNil(t, cfg.Lines)
 }

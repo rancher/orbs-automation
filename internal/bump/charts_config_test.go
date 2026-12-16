@@ -25,6 +25,10 @@ const (
 	broRelease = "rancher-backup:\n  - 110.0.5+up11.0.6\nrancher-backup-crd:\n  - 110.0.5+up11.0.6\n"
 )
 
+// broChart is the address of the chart archive of BRO's v11.0.7-rc.1, whose range
+// starts at v2.15.
+const broChart = "https://github.com/rancher/backup-restore-operator/releases/download/v11.0.7-rc.1/rancher-backup-11.0.7-rc.1.tgz"
+
 // broIntoCharts is the route of the real config from BRO into charts, and its
 // target on the v2.15 dev branch.
 func broIntoCharts(t *testing.T) (Route, Target) {
@@ -34,6 +38,7 @@ func broIntoCharts(t *testing.T) (Route, Target) {
 	g := chain.Build(cfg)
 	e, err := NewEngine(Builtin(), g)
 	require.NoError(t, err)
+	e.ReadReleaseFilesWith(releaseFiles{broChart: chartArchive(t, ">= 2.15.0-0 < 2.16.0-0")})
 	for _, r := range e.RoutesFrom(g.Project("backup-restore-operator")) {
 		if r.Consumer.Name() != "rancher-charts" {
 			continue

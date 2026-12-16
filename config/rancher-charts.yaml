@@ -9,7 +9,7 @@ name: rancher-charts
 spec:
   aliases: ["charts"]
   repo: {name: rancher/charts, managedBy: release}
-  pullRequests: {title: "[{branch}] {subject} {chartBase}+up{version} {releaseType|replace:prerelease=bump|replace:stable=UnRC}"}
+  pullRequests: {title: "[{branch}] {chart} {chartBase}+up{version} {releaseType|replace:prerelease=bump|replace:stable=UnRC}"}
   branches:
     # dev-v2.16 and release-v2.16 exist from the early phase of v2.16 and mirror staging and production.
     - id: charts-v2
@@ -25,6 +25,8 @@ spec:
         - {line: v2.14, branch: {dev: dev-v2.14, stable: release-v2.14}}
         - {line: v2.13, branch: {dev: dev-v2.13, stable: release-v2.13}}
         - {line: v2.12, branch: {dev: dev-v2.12, stable: release-v2.12}}
+      # A chart's base (MAJOR.MINOR.PATCH, of its MAJOR.MINOR.PATCH+upUPSTREAM) is the version in its package file.
+      intake: {helmChart: {version: {file: "packages/{chart}/package.yaml", key: version}}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Stream
@@ -42,7 +44,8 @@ spec:
     - {line: v2.12, floor: 107}
 ---
 # What charts holds of BRO: the two chart URLs in the package file, on the dev branch, until v2.15. Charts v2 keeps no
-# package file of the chart, and its path is not modelled yet.
+# package file of the chart, and its path is not modelled yet. The landing makes the chart version: its major the floor
+# of the range BRO's chart states, its minor and patch by BRO's team's pattern, and its base written in the package file.
 apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-bro-chart
@@ -52,55 +55,43 @@ spec:
     - {file: packages/rancher-backup/package.yaml, key: url, format: yaml, part: rancher-backup}
     - {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml, part: rancher-backup-crd}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
+  landing: {pattern: followUpstream}
 ---
-# The chart's own base version, which a chart version is made of with BRO's ({base}+up{version}). It is no release of
-# BRO: its compute step moves it as BRO's version moved. Its major is the chart's floor, which moves with BRO's major.
-apiVersion: graph.gero/v1alpha3
-kind: Holding
-name: charts-holds-bro-base
-refs: {project: rancher-charts, artifact: bro-charts/rancher-backup}
-spec:
-  at: {file: packages/rancher-backup/package.yaml, key: version, format: yaml}
-  holds: {kind: ownVersion, stage: dev, lines: {until: v2.15}}
----
-# Shipping a BRO release into a charts v1 branch, in the order and with the commits of the team's push to charts: work
-# out the base, take out the previous RC, write the URLs and the base, set the app version in the chart's patch so it
-# still applies and refresh the patches, regenerate the chart, and list the new version.
+# Shipping a BRO release into a charts v1 branch, in the order and with the commits of the team's push to charts: take
+# out the previous RC, write the URLs and the base, set the app version in the chart's patch so it still applies and
+# refresh the patches, regenerate the chart, and list the new version.
 apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: charts-bump-rancher-backup
-refs: {holding: [charts-holds-bro-chart, charts-holds-bro-base]}
+refs: {holding: charts-holds-bro-chart}
 spec:
-  subject: rancher-backup  # BRO's chart, as charts calls it
   preEdit:
-    - load: {holding: charts-holds-bro-base, as: oldBase}
-    - load: {holding: charts-holds-bro-chart, as: oldUpstream}
-    - compute: {holding: charts-holds-bro-base, rule: followUpstream, base: "{oldBase}", from: "{oldUpstream}", as: chartBase}
     - strategy:
         name: chartsRemovePreviousRC
-        with: {charts: ["{subject}", "{subject}-crd"], base: "{oldBase}", upstream: "{oldUpstream}"}
-        commitTitle: "chore(charts): Remove previous RC {subject} {oldBase}+up{oldUpstream}"
-  action:  # the Holdings write the chart URLs and the base in the package file themselves
-    commitTitle: "chore(charts): Update {subject} package.yaml for {tag}"
+        with: {charts: ["{chart}", "{chart}-crd"], base: "{heldChartBase}", upstream: "{heldUpstream}"}
+        commitTitle: "chore(charts): Remove previous RC {chart} {heldChartBase}+up{heldUpstream}"
+  action:  # the Holding writes the chart URLs and its landing the base, in the package file
+    commitTitle: "chore(charts): Update {chart} package.yaml for {tag}"
   postEdit:
     # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
     - strategy:
         name: setValue
-        with: {file: "packages/{subject}/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "{tag}"}
+        with: {file: "packages/{chart}/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "{tag}"}
       joinNext: true
-    - {run: [make, prepare, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
-    - {run: [make, patch, "PACKAGE={subject}", USE_CACHE=true], joinNext: true}
-    - {run: [make, clean], commitTitle: "chore(charts): Refresh {subject} chart patches"}
-    - {run: [make, charts, "PACKAGE={subject}", USE_CACHE=true], commitTitle: "chore(charts): Generate {subject} chart assets"}
+    - {run: [make, prepare, "PACKAGE={chart}", USE_CACHE=true], joinNext: true}
+    - {run: [make, patch, "PACKAGE={chart}", USE_CACHE=true], joinNext: true}
+    - {run: [make, clean], commitTitle: "chore(charts): Refresh {chart} chart patches"}
+    - {run: [make, charts, "PACKAGE={chart}", USE_CACHE=true], commitTitle: "chore(charts): Generate {chart} chart assets"}
     - strategy:
         name: chartsReleaseEntry
-        with: {charts: ["{subject}", "{subject}-crd"], chartBase: "{chartBase}"}
-        commitTitle: "chore(charts): Update release.yaml for {subject} {chartBase}+up{version}"
+        with: {charts: ["{chart}", "{chart}-crd"], chartBase: "{chartBase}"}
+        commitTitle: "chore(charts): Update release.yaml for {chart} {chartBase}+up{version}"
 ---
 # What charts holds of webhook and remotedialer-proxy: the chart URL in each package file, on the dev branch, until v2.15.
-# The charts path from v2.16 is a different process and is not modelled. No Edit follows these Holdings yet: `repo sync`
-# only reports them, and a `ship` of webhook or remotedialer-proxy writes the URL alone, with none of charts' steps. The chart version charts assigns (the package file's version) and the
-# version Rancher holds (chart version plus the project's, from the charts index) are not held here.
+# The charts path from v2.16 is a different process and is not modelled. Each landing makes its chart version, by its
+# team's pattern (<major>.0.<upstream patch>). No Edit follows these Holdings yet: a `ship` of webhook or
+# remotedialer-proxy writes the URL and the base alone, with none of charts' steps. The version Rancher holds (chart
+# version plus the project's, from the charts index) is not held here.
 apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-webhook-chart
@@ -108,6 +99,7 @@ refs: {project: rancher-charts, artifact: webhook-chart}
 spec:
   at: {file: packages/rancher-webhook/package.yaml, key: url, format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
+  landing: {pattern: upstreamPatch}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -116,3 +108,4 @@ refs: {project: rancher-charts, artifact: remotedialer-proxy-chart}
 spec:
   at: {file: packages/remotedialer-proxy/package.yaml, key: url, format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
+  landing: {pattern: upstreamPatch}
