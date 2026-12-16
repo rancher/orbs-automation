@@ -109,8 +109,7 @@ webhook's team opens both pull requests, as two proposals of one Procedure.
 
 ## Repetitions this removes
 
-* **Rancher's `build.yaml` regeneration** is written in the Edit of the Holdings that use the file. As a composite step it is written once, in Rancher's config, and each Edit of a `build.yaml` Holding uses it.
-* **The Go module bump** (the `require` line, `go mod tidy`, the branch's toolchain) is written the same way for each project that holds a module.
+* **charts' steps after a chart's write** (the app version in its patch, the patches refreshed, the chart regenerated, `release.yaml`) were BRO's Edit's alone. They are one Step, `charts-v1-package`, which each chart's landing Edit uses. Rancher's `build.yaml` regeneration is already one Edit over the Holdings of the file, and the Go module bump's `env` and `goBump` action are each Edit's own, what its write takes, so neither is a Step.
 * **A chart's name, its CRD chart and its package path** are repeated across the Holdings and the steps of one Edit.
 * **The chart version's form** is in the scheme, a strategy's code, charts' title and two commit titles.
 * **The floor of each line** was written as a `series` for each line of charts' Stream, where it read as "this line's releases are this major", true only of a chart whose floor moves with every line. It is a `floor` now, charts' encoding, copied from its `config/version_rules.json`.

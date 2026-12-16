@@ -154,6 +154,7 @@ A step:
 |---|---|---|
 | `run` | `{run, since, until, from, commitTitle, joinNext}` | runs a program, or a list of arguments, each a template over the context (`PACKAGE={chart}`; a literal brace is written twice); `since` and `until` select lines, `from` where the program comes from |
 | `strategy` | `{strategy: {name, with, commitTitle}, joinNext}` | runs a rule in code at that point, with its `with` values. `name` is a strategy gero has (`chartsReleaseEntry`, `chartsRemovePreviousRC`, `setValue`) |
+| `uses` | `{uses: {name, with}, since, until}` | runs a composite [Step](#step) at that point: its steps, in order, as if written here, each committing as it says. `with` gives each of the Step's `inputs` a value, a template over the context |
 
 **`setValue`** is a strategy that sets one value in a file, for a value that is no Holding (nothing depends on it, so nothing should report it or sync it by itself), such as the app version in charts' patch of a chart: `with: {file, format, key, value}`, each a template over the context. `format` and `key` are those of a Holding's location (`yaml`, `dockerfile`, `gomod` or `regex`, with the same rules: a regex matches in exactly one place). The file's other text is left as it was. A value already there changes nothing.
 
@@ -168,6 +169,19 @@ Rules: `goBump` needs a holding with a `gomod` location. A strategy declares the
 **`{goToolchain}`** is the Go toolchain the target branch pins, read from `go.mod` at the root of the branch: its `toolchain` line (`go1.26.10`); else its `go` line when that has a patch (`go 1.26.3` is `go1.26.3`); else, for `go 1.26`, the newest patch of that minor in the Go release list. A branch with no go.mod has none. A variable is only worked out when an `env` value uses it. It reads the root `go.mod` only; how a repo with several modules could name another is sketched in [MULTI_MODULE](MULTI_MODULE.md). A step run with `GOTOOLCHAIN=go1.26.10` is run by that Go whatever the engineer's own is, which is what keeps generated files from drifting between branches that pin different Go versions.
 
 Commits are the engine's, not a field: shipping commits once for the action and after each step that does not join the next, and skips a commit when nothing changed. `goBump` over a `gomod` Holding is one commit, the action's: the `require` change and `go mod tidy`.
+
+## Step
+
+A composite step: a sequence of steps that several Edits share, written once ([GRAPH_AND_MECHANICS](GRAPH_AND_MECHANICS.md#the-github-actions-analogy)). The Edit keeps what a write takes (its `env`, its action and its commit); a Step is only steps, used at one point of an Edit's `preEdit` or `postEdit`. No `refs`.
+
+| Field | Type | Rules |
+|---|---|---|
+| `inputs` | list of names | the names an Edit gives the Step with `with`, each required. A name is like `chartBase`, and is no name the context has already (the release's, the target's, a landing's) |
+| `steps` | list of steps | at least one; `run` and `strategy` steps, as an Edit's, with `commitTitle`, `joinNext`, `since` and `until`; a Step uses no other Step |
+
+* **Its steps read the context of the Edit that uses it** (the release's names, the target's, its landing's when it follows one) and its `inputs`. A name the using Edit's context does not have is an error at that Edit.
+* **It runs as if written in place:** each step commits, or joins the next, as it says; a `joinNext` on the Step's last step joins the step after the `uses`, and is an error where nothing follows it in the Edit.
+* **Where it lives** says whose rule it is: charts' Step is in charts' file. Nothing depends on the file.
 
 ## Templates, formats and paths
 
