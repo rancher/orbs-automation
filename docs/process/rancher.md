@@ -90,10 +90,11 @@ None. Promotion to stable is a step of its own, below.
 ### From rancher/charts
 
 * **What:** chart versions (webhook, remotedialer-proxy, fleet, turtles and others), including RC versions; the webhook and remotedialer-proxy teams start theirs ([webhook](webhook.md), [remotedialer-proxy](remotedialer-proxy.md)) *(unconfirmed)*
-* **How it arrives:** the chart's team applies the version charts assigned, in a PR on the line's branch; charts merges first, so the version is in the index
+* **How it arrives:** the chart's team applies the version charts assigned, in a PR on the line's branch; it can be opened beside the charts PR, and Rancher's CI blocks it until charts has merged and the version is in the index
 * **What changes here:** the chart version
 * **Recorded in:** the build file on the line's branch; a system chart's value is its full chart version (`CHART+upUPSTREAM`), found in the index charts publishes on the line's dev branch
 * **Lines:** each line from its own charts branch
+* **From v2.16:** the chart version must also be in the Assets image the line holds; `defaultAssetsImage` leads to the charts commit the image was built from, which shows whether it is
 * **Also:** the charts branch the line follows is recorded in the same file
 
 ### From other components

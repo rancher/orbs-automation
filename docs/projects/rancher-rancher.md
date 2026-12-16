@@ -6,7 +6,7 @@ Consumer. Seen only from the producer side (rancher-shell's `push-to-rancher`, s
 * `build.yaml`: `defaultShellVersion`, `defaultSccOperatorImage`, `webhookVersion` (e.g. `111.0.0+up0.12.1-rc.12`), `remoteDialerProxyVersion`, `chartDefaultBranch` (currently `dev-v2.16`).
 * Go modules: frameworks-automation runs `go get` on every non-vendor `go.mod` that references the module (`GOFLAGS=-mod=mod`), then tidy, vendor and a post-bundle `sync-deps` hook that aligns the `pkg/client` and `pkg/apis` modules to the root.
 * Generated files: producers run `go generate` (shell and scc-operator regenerate `pkg/buildconfig/constants.go` and `chart/values.yaml`). `GOTOOLCHAIN` is forced to the downstream's pinned toolchain so generated files do not drift.
-* The full webhook version (`111.0.0+up…`) is looked up at runtime from `rancher/charts` `index.yaml` by `appVersion`, which is why the charts PR must merge first.
+* The full webhook version (`111.0.0+up…`) is looked up at runtime from `rancher/charts` `index.yaml` by `appVersion`, so Rancher's CI cannot pass until the charts PR has merged; both PRs can be opened together.
 
 ## Branches
 * `main` is the current development line (v2.16). **No `release/v2.16` exists yet**; it is created at branch cut, at which point `main` moves to the next line.

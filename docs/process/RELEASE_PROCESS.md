@@ -35,7 +35,7 @@
 * **Pulled:** the consumer reads the producer's branches on its own cycle
 * **Picked up:** the consuming team updates its own files with the producer's release
 * **What is sent varies:** every release, stable only, an RC on request, or either stage
-* **Order matters:** a system chart goes to charts first; its version then goes in Rancher's build file, because the version must be in the index first
+* **Order matters:** a system chart goes to charts first; its version then goes in Rancher's build file, because the version must be in the index first. Both PRs can be opened together: Rancher's CI blocks the second until then. From v2.16 the version must also be in the Assets image Rancher holds
 
 ## The shape
 
@@ -72,7 +72,7 @@ A failure at any step leaves the release in draft, so nothing downstream starts.
 
 ## Charts
 
-* A chart ships to charts first, which assigns its version; the major is the Rancher line
+* A chart ships to charts first, which assigns its version; the major is the chart's floor, the lowest Rancher line it supports
 * Every chart version lands on `dev`, an RC or a stable
 * The release team promotes only approved, un-RC'd charts from `dev` to the release branch
 * An RC still on `dev` at promotion is removed; its team prepares an out-of-band release with the release team, or resubmits for the next release
