@@ -630,6 +630,37 @@ func TestAHoldingHoldsOnePartOfAPartneredArtifact(t *testing.T) {
 	})
 }
 
+func TestALandingIsOfAHelmChartOnBranchesWithAnIntake(t *testing.T) {
+	charts := func(intake string) string {
+		return doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches: {layout: perLine, lines: [{line: v2.16, branch: dev-v2.16}]"+intake+"}\n")
+	}
+	const intake = ", intake: {helmChart: {version: {file: \"packages/{chart}/package.yaml\", key: version}}}"
+	base := []string{
+		doc("RancherLines", "rancher", "", "  lines:\n    - id: v2.16\n"),
+		doc("Project", "p", "", projectSpec),
+		doc("Stream", "s", "{project: p}", streamSpec),
+		doc("Artifact", "chart", "{stream: s}", "  kind: helmChart\n  name: c\n"),
+		doc("Artifact", "img", "{stream: s}", artifactSpec),
+	}
+	landing := "  at: {file: f.yaml, key: .a}\n  holds: {kind: release}\n  landing: {pattern: upstreamPatch}\n"
+
+	t.Run("a chart on branches with an intake", func(t *testing.T) {
+		rep := validateSet(t, append(base, charts(intake), doc("Holding", "h", "{project: charts, artifact: chart}", landing))...)
+
+		assert.Empty(t, rep.Findings)
+	})
+	t.Run("what is no chart", func(t *testing.T) {
+		rep := validateSet(t, append(base, charts(intake), doc("Holding", "h", "{project: charts, artifact: img}", landing))...)
+
+		assert.True(t, hasSetError(rep, `Holding "h"`, "spec.landing", "helmChart"), "%v", rep.Findings)
+	})
+	t.Run("branches with no intake", func(t *testing.T) {
+		rep := validateSet(t, append(base, charts(""), doc("Holding", "h", "{project: charts, artifact: chart}", landing))...)
+
+		assert.True(t, hasSetError(rep, `Holding "h"`, "spec.landing", "intake.helmChart"), "%v", rep.Findings)
+	})
+}
+
 func TestAProjectDoesNotHoldSomethingOfItself(t *testing.T) {
 	p := doc("Project", "p", "", projectSpec)
 	s := doc("Stream", "s", "{project: p}", streamSpec)

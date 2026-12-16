@@ -54,6 +54,7 @@ func TestHoldingDefaultsDoNotOverwriteWhatWasWritten(t *testing.T) {
 func TestAValidHoldingHasNoFindings(t *testing.T) {
 	for name, spec := range map[string]string{
 		"an image tag":                          "  at: {file: build.yaml, key: defaultAssetsImage}\n  holds: {kind: release, form: \"{image}:{tag}\", accept: all, lines: {since: v2.16}}\n",
+		"a landing":                             "  at: {file: package.yaml, key: url}\n  holds: {kind: release, form: \"{url}\"}\n  landing: {pattern: followUpstream}\n",
 		"a chart URL":                           "  at: {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url'}\n  holds: {kind: release, form: \"{url}\", stage: dev, accept: all}\n",
 		"a respelled stage":                     "  at: {file: lock.yaml, key: '.chart-versions.\"{line|trimprefix:v}\".upstream-refs.{stage|replace:stable=prod}.charts.commit'}\n  holds: {kind: commit, stages: [dev, stable]}\n",
 		"a branch":                              "  at: {file: package/Dockerfile, key: CHART_DEFAULT_BRANCH, format: dockerfile}\n  holds: {kind: branch, lines: {until: v2.15}}\n",
@@ -86,6 +87,9 @@ func TestHoldingRules(t *testing.T) {
 		name, spec, path, want string
 	}{
 		{"no file", "  at: {key: .a}\n  holds: {kind: release}\n", "spec.at.file", "required"},
+		{"a landing with no pattern", "  at: {file: f.yaml, key: .a}\n  holds: {kind: release}\n  landing: {}\n", "spec.landing.pattern", "required"},
+		{"a landing with a pattern that is not one", "  at: {file: f.yaml, key: .a}\n  holds: {kind: release}\n  landing: {pattern: weekly}\n", "spec.landing.pattern", "followUpstream or upstreamPatch"},
+		{"a landing of what is no release", "  at: {file: f.yaml, key: .a}\n  holds: {kind: commit}\n  landing: {pattern: followUpstream}\n", "spec.landing", "release"},
 		{"no key", "  at: {file: f.yaml}\n  holds: {kind: release}\n", "spec.at.key", "required"},
 		{"a file with an unknown variable", "  at: {file: 'x/{nope}.yaml', key: .a}\n  holds: {kind: release}\n", "spec.at.file", "unknown placeholder {nope}"},
 		{"a key with an unknown variable", "  at: {file: f.yaml, key: '.{tag}'}\n  holds: {kind: release}\n", "spec.at.key", "unknown placeholder {tag}"},

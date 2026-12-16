@@ -93,6 +93,10 @@ func TestProjectRules(t *testing.T) {
 		name, spec, path, want string
 	}{
 		{"no repo name", "  repo: {defaultBranch: main}\n", "spec.repo.name", "required"},
+		{"an intake with no file", "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {key: version}}}}\n", "spec.branches.intake.helmChart.version.file", "required"},
+		{"an intake with no key", "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: f.yaml}}}}\n", "spec.branches.intake.helmChart.version.key", "required"},
+		{"an intake file with an unknown variable", "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: \"{nope}.yaml\", key: version}}}}\n", "spec.branches.intake.helmChart.version.file", "unknown placeholder {nope}"},
+		{"an intake in a format that is not one", "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: f, key: k, format: toml}}}}\n", "spec.branches.intake.helmChart.version.format", "yaml"},
 		{"a repo name that is not owner and name", "  repo: {name: shell}\n", "spec.repo.name", "owner/name"},
 		{"a repo name with three parts", "  repo: {name: a/b/c}\n", "spec.repo.name", "owner/name"},
 		{"managedBy that is not a slug", "  repo: {name: a/b, managedBy: Release Team}\n", "spec.repo.managedBy[0]", "lowercase slug"},
@@ -217,4 +221,11 @@ func TestAnAcknowledgementSilencesTheRedundantPrefixWarning(t *testing.T) {
 	assert.NoError(t, rep.Err())
 	assert.Empty(t, rep.Warnings())
 	assert.Len(t, rep.Acknowledged(), 1)
+}
+
+func TestAnIntakesFormatIsYAMLUnlessWritten(t *testing.T) {
+	p, rep := loadProject(t, "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: \"packages/{chart}/package.yaml\", key: version}}}}\n")
+
+	require.Empty(t, rep.Findings)
+	assert.Equal(t, "yaml", p.Spec.Branches[0].Intake.HelmChart.Version.Format)
 }
