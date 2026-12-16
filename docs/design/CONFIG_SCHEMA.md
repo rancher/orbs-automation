@@ -290,7 +290,7 @@ A warning never makes a document invalid. It names its rule by a stable id, show
 | `release-differs` | a release holding reads another release than the newest stable one of its stream for the line (a sync would write it); it reads the files of a repo at a ref, so only when a command asks, and a document can acknowledge it for a line to hold one back on purpose | yes |
 | `acknowledgement-unused` | an acknowledgement matches no warning of its document | yes |
 | `lifecycle-date` | a release is shipped to a line past a lifecycle date | no |
-| `branch-prefix-redundant-var` | a `branchPrefix`, in a project or in the user file, uses `{source}`, `{tag}`, `{version}` or `{branch}`, which the key `gero` appends already says | yes |
+| `branch-prefix-redundant-var` | a `branchPrefix`, in a project or in the user file, uses `{branch}`, which the key `gero` appends already says | yes |
 
 The names of the rules not built are provisional until they are.
 
