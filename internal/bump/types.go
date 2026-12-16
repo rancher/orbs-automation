@@ -101,6 +101,13 @@ type Result struct {
 	Changes []Change
 }
 
+// ReleaseFiles reads the files of a producer's release, such as a chart archive
+// whose annotation gives the chart's floor.
+type ReleaseFiles interface {
+	// ReadReleaseFile returns the bytes of a release's file at its address.
+	ReadReleaseFile(ctx context.Context, url string) ([]byte, error)
+}
+
 // Tree is where files are read from: the consumer at some commit on the host, or
 // a clone.
 type Tree interface {

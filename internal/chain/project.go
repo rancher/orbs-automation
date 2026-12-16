@@ -477,6 +477,13 @@ func (p *Project) ReleaseTargetsOf(line string) []ReleaseTarget {
 	return out
 }
 
+// HelmChartIntake is where the project keeps the base version of a helmChart that
+// lands on its branch of a line: a file and a key, templates over {chart}, and the
+// format. ok is false when the line's block gives no intake of one.
+func (p *Project) HelmChartIntake(line string) (file, key, format string, ok bool) {
+	return "", "", "", false
+}
+
 // FloorOf is the floor a chart stream of the project gives a line, the first to
 // give one; 0 when none does.
 func (p *Project) FloorOf(line string) int {

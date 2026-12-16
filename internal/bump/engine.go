@@ -69,7 +69,12 @@ type Engine struct {
 	stepAppliers map[*chain.Edit]map[stepKey]Applier // the strategy steps of an edit, by phase and index
 	broken       map[*chain.Edit]bool                // an edit with a strategy that could not be configured
 	unusable     map[*chain.Holding]bool             // a holding that cannot be written, or whose edit cannot be built
+	files        ReleaseFiles                        // reads a release's files, such as a chart archive; nil when none is given
 }
+
+// ReadReleaseFilesWith gives the engine what reads a release's files: a landing
+// reads its chart's floor from the chart archive.
+func (e *Engine) ReadReleaseFilesWith(files ReleaseFiles) { e.files = files }
 
 // NewEngine builds the engine for a config: it configures the strategy of each
 // edit from the registry and checks that every release holding is in a format
