@@ -84,6 +84,7 @@ One thing each release of a stream produces. `refs`: `stream` (required), `pins`
 |---|---|---|---|
 | `kind` | `image`, `file`, `helmChart` or `gomod` | required | |
 | `name` | text | required | an image: its repository path. A file: a name template; variables `tag`, `version`. A `helmChart`: the chart's name, as its `Chart.yaml` has it; lowercase letters, digits and dashes. A `gomod`: the module path, no space |
+| `parts` | list | none | partners: things of the Artifact's kind that ship together as one release artifact, such as a chart and its CRD chart. Each part takes the fields of the kind (`name`, and `file` or `registries` where the kind has them), and its name is unique in the Artifact. An Artifact with parts gives no `name`, `file` or `registries` of its own, has at least two, and pins nothing. A Holding holds one part |
 | `file` | text | `{name}-{version}.tgz` | a `helmChart` only: the file of the GitHub release that is the packaged chart, a name template with the variables `tag`, `version`; written only when the chart's file breaks Helm's convention |
 | `lines` | `{since, until}` | every line | the lines that produce it |
 | `pins` | `{file}` | `{file: go.mod}` | for a `gomod` Artifact with `refs.pins`: the file of a release that says which version of each pinned module goes with it. The key read in it is the pinned Artifact's `name` |
@@ -100,7 +101,7 @@ A named rule for where a piece of information lives in a repo, and what it holds
 | Key | Target | Rules |
 |---|---|---|
 | `project` | Project | required: the repo whose file it is |
-| `artifact` | Artifact | for `holds.kind: release` or `ownVersion` |
+| `artifact` | Artifact | for `holds.kind: release` or `ownVersion`; of an Artifact with `parts`, one part, as `artifact/part` (`bro-charts/rancher-backup-crd`) |
 | `from` | Project | for `holds.kind: commit` or `branch`: the project whose commit or branch it holds **(provisional)** |
 | `stream` | Stream | for `holds.kind: series`: the stream whose series for the holder's line it holds **(provisional)** |
 
