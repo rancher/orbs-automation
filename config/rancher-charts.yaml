@@ -46,7 +46,7 @@ spec:
 apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-bro-chart
-refs: {project: rancher-charts, artifact: bro-chart}
+refs: {project: rancher-charts, artifact: bro-charts/rancher-backup}
 spec:
   at: {file: packages/rancher-backup/package.yaml, key: url, format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
@@ -54,7 +54,7 @@ spec:
 apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-bro-crd-chart
-refs: {project: rancher-charts, artifact: bro-crd-chart}
+refs: {project: rancher-charts, artifact: bro-charts/rancher-backup-crd}
 spec:
   at: {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
@@ -64,7 +64,7 @@ spec:
 apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-bro-base
-refs: {project: rancher-charts, artifact: bro-chart}
+refs: {project: rancher-charts, artifact: bro-charts/rancher-backup}
 spec:
   at: {file: packages/rancher-backup/package.yaml, key: version, format: yaml}
   holds: {kind: ownVersion, stage: dev, lines: {until: v2.15}}

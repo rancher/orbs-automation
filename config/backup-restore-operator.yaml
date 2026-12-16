@@ -36,17 +36,16 @@ name: bro-image
 refs: {stream: backup-restore-operator}
 spec: {kind: image, name: rancher/backup-restore-operator}
 ---
+# BRO's chart and its CRD chart: two parts of one release artifact, which ship together.
 apiVersion: graph.gero/v1alpha3
 kind: Artifact
-name: bro-chart
+name: bro-charts
 refs: {stream: backup-restore-operator}
-spec: {kind: helmChart, name: rancher-backup}
----
-apiVersion: graph.gero/v1alpha3
-kind: Artifact
-name: bro-crd-chart
-refs: {stream: backup-restore-operator}
-spec: {kind: helmChart, name: rancher-backup-crd}
+spec:
+  kind: helmChart
+  parts:
+    - {name: rancher-backup}
+    - {name: rancher-backup-crd}
 ---
 # What BRO holds: the kuberlr image tag in its chart values.
 apiVersion: graph.gero/v1alpha3

@@ -93,7 +93,7 @@ func TestLoadReadsTheDesignFixture(t *testing.T) {
 	assert.Equal(t, "stream-differs-from-destination", rep.Warnings()[0].Rule)
 	assert.Len(t, cfg.Projects, 9)
 	assert.Len(t, cfg.Streams, 12)
-	assert.Len(t, cfg.Artifacts, 15)
+	assert.Len(t, cfg.Artifacts, 14)
 	assert.Len(t, cfg.Holdings, 17)
 	assert.Len(t, cfg.Edits, 2)
 	assert.NotNil(t, cfg.Lines)
