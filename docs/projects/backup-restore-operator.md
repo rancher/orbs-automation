@@ -26,7 +26,7 @@ Producer. Uses an `automation-core` orphan branch with a hybrid model. The close
 * No override beyond `workflow_dispatch` with an explicit tag, `dryRun` on the deployer, and `automation_core_ref` pinning (described as an escape hatch, unused).
 
 ## Config and topology facts
-* Per-branch `configs/<branch>.yaml`: `branch`, `go` (version, or `{version, ci_image}`), `k3s_versions[]`, `automation_core_ref`, `workflows: {ci, release, head-builds, fossa: bool}`, `description`. Validated by a bash/yq script. Whether the `workflows:` flags are honored was not confirmed.
+* Per-branch `configs/<branch>.yaml`: `branch`, `go` (version, or `{version, ci_image}`), `k3s_versions[]`, `automation_core_ref`, `workflows: {ci, release, head-builds, fossa: bool}`, `description`. Validated by a bash/yq script. The renderer parses the `workflows:` flags and does not act on them: it renders every template.
 * Topology facts live outside those files: `.github/renovate.json` (BRO line to Rancher line), `CHARTS_BRANCH_MAP` in `push-to-charts/common.sh`, `compute-branch-tags` (derives image tag from the branch name) and the CI trigger regex `release/v[0-9]+.(0|x)`. There is no single place saying which BRO line maps to which Rancher line.
 * `push-to-charts` lives on `upstream/main` (`.github/workflows/push-to-charts/*`), not on `automation-core`; an earlier commit removed it from there.
 
@@ -38,7 +38,8 @@ Producer. Uses an `automation-core` orphan branch with a hybrid model. The close
 
 ## Pain points
 * No drift detection and no "generated, do not edit" header on rendered files. The only check is the on-demand dry-run diff.
-* Observed drift: on `main`, `ci.yaml` and `release.yaml` carry `go1.27` and newer k3s versions while `configs/main.yaml` still says `go: 1.25`. A hand-made PR changed the rendered files.
+* Observed drift: on `main`, `ci.yaml` and `release.yaml` carry `go1.27` and newer k3s versions while `configs/main.yaml` still says `go: 1.25`. Other branches carry newer k3s versions and action pins than their configs, and a `go_image` input the release template lacks. Renovate and hand-made PRs change the rendered files, so a deploy from the configs would move the branches back.
+* The k3s versions each branch tests are the newest patches of the lowest and highest Kubernetes minor of its Rancher line's range.
 * The rolling `@automation-core` ref means breaking changes hit every branch immediately. Pinning exists in theory only.
 * `ci.yaml` is both a rendered template and a reusable workflow, which is confusing. The deployer calls itself via `uses: ./.github/workflows/deploy-workflows.yml`.
 * `templates/README.md` documents `{{K3S_VERSIONS}}` placeholders, but the code uses `[[.K3SVersions]]`.
@@ -49,5 +50,6 @@ Producer. Uses an `automation-core` orphan branch with a hybrid model. The close
 * Add a generated header and a content hash, plus a `verify` command.
 * Pin shared workflows by version, not a floating branch.
 * Release and attestation stay rendered in the target branch, with logic moved into composite actions or scripts.
-* Central action-pin index with SHAs, bulk-deployed when a pin changes, is worth keeping.
+* Action pins with SHAs are worth keeping, resolved when rendering rather than kept in an index that falls behind ([WORKFLOWS](../design/WORKFLOWS.md)).
+* The values of each branch config follow from the graph and the branch: Go from `go.mod`, the k3s versions from the line's Kubernetes range, the branch from the Project. A `WorkflowsConfig` need hold none of them.
 * Topology facts (line to charts branch) should be central, not in shell and Renovate configs.

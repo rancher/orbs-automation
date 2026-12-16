@@ -112,10 +112,15 @@ A chart release is tracked on charts' `automation-core` branch, the same for cha
 
 ### Workflow rendering and `VERSION.md`
 
-A repo provides workflow templates and configs, and `gero` renders them with the RancherLines variables injected, replacing the `automation-core` branch tooling. [APP_CONFIG](specs/APP_CONFIG.md), [CENTRAL_BUNDLE](specs/CENTRAL_BUNDLE.md)
+A repo owns its workflow templates, its `gero.yaml` says which go to which lines, and `gero` renders them with every value that falls behind resolved from the graph, replacing the `automation-core` branch tooling. [WORKFLOWS](design/WORKFLOWS.md)
 
-* **M: Add the `WorkflowsConfig` type and schema, and a loader for a repo's `gero.yaml`.** It rejects every other kind, since `WorkflowsConfig` is the only one a target repo holds. Done when a repo's `gero.yaml` loads, and any other kind in it is an error.
-* **L: Build `gero workflows sync` and `gero workflows verify`.** Sync renders a repo's templates and configs with the RancherLines variables, from template and generated chunks in the bundle; verify exits 3 when a copy has drifted. When templates ship, settle the name of `centralConfigDir`. Both are stubs today. Done when sync writes a repo's workflows and verify fails on a changed copy.
+* **M: Add the `WorkflowsConfig` type and schema, and a loader for a repo's `gero.yaml`.** `gero.version`, and `workflows` entries of `template`, `path` and `lines`. It rejects every other kind, since `WorkflowsConfig` is the only one a target repo holds. Done when the mock BRO `gero.yaml` loads, and another kind in it, or two entries writing one path for overlapping lines, is an error.
+* **L: Build `gero workflows render`,** with the names a template reads and their resolves: the target branch from the Project, the k3s versions from the line's Kubernetes range, Go from the branch's `go.mod`, the newest stable release of each action, and the commit of `automation-core`. Settle the template syntax first. Done when BRO's templates, ported, render for each of its branches the files the branch holds, except where a value the render resolves is newer.
+* **M: Build `gero workflows verify`.** Exits 3 when a rendered file differs in anything but a newer resolved value. Settle what the header records first. Done when a hand edit fails it, and a newer action pin written by Renovate does not.
+* **L: Build `gero workflows sync` as a proposal on the conveyor.** One PR for each target branch whose files would change, superseded and refreshed as `repo sync`'s are, never moving a value back. Done when a dry run on BRO shows a diff for each branch, a run opens one PR for each, and a second run updates them.
+* **M: Run `gero workflows sync` on a schedule in CI.** Done when a new release of an action used by BRO's templates reaches each branch as a PR.
+* **M: Move BRO onto `gero workflows`.** Port its templates and write its `gero.yaml` on `automation-core`, then remove its deploy workflow, its branch configs and its action index. Done when BRO's branches are rendered by `gero` and the prototype is gone.
+* **M: Move `shell` onto `gero workflows`,** with its release workflow as its first template. Done when every live branch's `release.yml` is rendered from it.
 * **M: Generate `VERSION.md` from `branches.lines` and `RancherLines`.** The columns and format are chosen per repo: a `Project` config opts into the ones it wants. Done when a config with two different choices produces two different files, and `verify` detects drift.
 
 ### Lines and lifecycle
