@@ -26,7 +26,7 @@ The repo as a place. `refs`: none.
 | `repo.managedBy` | team id, or a list of them | none: unspecified | the team or teams responsible, each an `id` in `Teams`, never a GitHub name. A project is **owned** when the active team ([CLI_CONFIG](../specs/CLI_CONFIG.md)) is any one of them, and gero ships from what it owns; there is no `owned` field. `shared` is a sentinel for every team and is not in `Teams`: no team's context owns it, and any team may ship into it. It stands alone, never in a list |
 | `repo.defaultBranch` | string | `main` | |
 | `finalDestination` | bool | `false` | at most one Project |
-| `pullRequests.title`, `.branchPrefix` | template | none | `branchPrefix` is a lead-in only: `gero` always appends the key `{source}-{tag}-{branch}` to it ([PUSH_TO_REPO](../specs/PUSH_TO_REPO.md#branches-and-pr-identity)), and `{key}` is a read-only variable of the title that no setting can assign. Variables as today: `project`, `source`, `sourceRepo`, `tag`, `version`, `branch`, `targetBranch`, `consumer`, `companions` (the releases that go with this one, such as `lasso to v0.2.10`, empty when none), … |
+| `pullRequests.title`, `.branchPrefix` | template | none | `branchPrefix` is a lead-in only: `gero` always appends the key `{source}-{tag}-{branch}` to it ([PUSH_TO_REPO](../specs/PUSH_TO_REPO.md#branches-and-pr-identity)), and `{key}` is a read-only variable of the title that no setting can assign. The names it reads are in [the names](#templates-formats-and-paths) |
 | `pullRequests.labels`, `.botLabels` | list | none | |
 | `pullRequests.pushTo` | `fork` or `upstream` | none | |
 | `branches` | a block, or a list of blocks | one `single` block | a list when the repo works one way for some lines and another way for others ([CONFIG_UNITS](CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)) |
@@ -172,24 +172,48 @@ Commits are the engine's, not a field: shipping commits once for the action and 
 ## Templates, formats and paths
 
 * A template is text with `{variable}` parts and optional modifiers after `|`. An unknown variable or modifier is an error when the config loads. Variables come from release and layout facts, never from free text.
-* **Variables in `at`** (`file` and `key`), filled for each line and stage the holding is read for: `line` (`v2.16`), `stage` (`dev`, `stable`) and `branch` (the holder's branch for that line and stage, `release/v2.15`).
-* **Variables in `holds.form`**, filled from the release and its artifact:
+* **The names.** Each name has one value wherever it exists, and exists from the point its value is known: a name of the release from when the release is chosen, of the target from when its branch is, of the change once it is planned. A place may read every name that exists by then.
 
-  | Variable | Is | Example |
-  |---|---|---|
-  | `{image}` | an image artifact's repository path | `rancher/shell` |
-  | `{tag}` | the release tag as published | `v0.9.1-rc.2`, `helmtools/v0.1.2` |
-  | `{prefix}` | the stream's tag prefix: its `tagPattern` up to and including the last `/`; empty when there is none | `helmtools/` |
-  | `{bareTag}` | the tag without the prefix | `v0.1.2` |
-  | `{version}` | the tag without the prefix and without a leading `v`, the same as `{bareTag\|trimprefix:v}` | `0.9.1-rc.2`, `0.1.2` |
-  | `{url}` | a file artifact's download URL | `https://github.com/…/rancher-backup-12.0.0.tgz` |
-  | `{file}` | a file artifact's name | `rancher-backup-12.0.0.tgz` |
-  | `{sourceRepo}` | the producer's owner/name | `rancher/shell` |
-  | `{commit}` | the release's commit | a sha |
-  | `{base}`, `{upstream}` | a chart version split at `+up` | `111.0.0`, `0.12.1-rc.16` |
-  | `{series}`, `{major}`, `{minor}` | for `holds.kind: series`: the stream's series for the line, its major, and its major and minor (`9.1.x` is `9.1`; a series with no minor has none, which is an error where `{minor}` is used) | `9.x`, `9`, `9.1` |
+  | Group | Name | Is | Example |
+  |---|---|---|---|
+  | release | `{tag}` | the release tag as published | `v0.9.1-rc.2`, `helmtools/v0.1.2` |
+  | | `{prefix}` | the stream's tag prefix: its `tagPattern` up to and including the last `/`; empty when there is none | `helmtools/` |
+  | | `{bareTag}` | the tag without the prefix | `v0.1.2` |
+  | | `{version}` | the tag without the prefix and without a leading `v`, the same as `{bareTag\|trimprefix:v}` | `0.9.1-rc.2` |
+  | | `{releaseType}` | `prerelease` for an RC, `stable` for a release | `prerelease` |
+  | | `{commit}` | the release's commit | a sha |
+  | | `{source}` | the producer's config name | `backup-restore-operator` |
+  | | `{sourceRepo}` | the producer's owner/name | `rancher/backup-restore-operator` |
+  | | `{sourceReleaseURL}` | where the producer's release is published | `https://github.com/…/releases/tag/v11.0.7` |
+  | target | `{consumer}` | the consumer's config name | `rancher` |
+  | | `{consumerRepo}` | the consumer's owner/name | `rancher/rancher` |
+  | | `{line}` | the Rancher line of the target branch | `v2.16` |
+  | | `{branch}` | the target branch as named; a title that wants it shorter says `{branch\|trimprefix:release/}` | `release/v2.15` |
+  | | `{goToolchain}` | the Go toolchain the branch pins ([Edit](#edit)); worked out only where it is used | `go1.26.10` |
+  | | `{stage}` | the holding's stage, at a location | `dev` |
+  | artifact | `{image}` | an image artifact's repository path | `rancher/shell` |
+  | | `{url}` | a file artifact's download URL | `https://github.com/…/rancher-backup-12.0.0.tgz` |
+  | | `{file}` | a file artifact's name | `rancher-backup-12.0.0.tgz` |
+  | series | `{series}`, `{major}`, `{minor}` | for `holds.kind: series`: the stream's series for the line, its major, and its major and minor (`9.1.x` is `9.1`; a series with no minor has none, which is an error where `{minor}` is used) | `9.x`, `9`, `9.1` |
+  | landing | `{chart}`, `{chartBase}`, `{chartVersion}`, `{heldChartBase}`, `{heldUpstream}` | a landing's names ([Holding](#holding)) | `rancher-backup`, `110.0.6` |
+  | change | `{changedFiles}`, `{changedFrom}`, `{changedTo}` | what the change wrote: its files, their old and their new values | `build.yaml` |
+  | | `{changes}` | a list of what was changed | |
+  | | `{companions}` | the releases that go with this one, empty when none | `lasso to v0.2.10` |
+  | | `{key}` | the branch key `{source}-{tag}-{branch}`, read-only: a text can say it, a `branchPrefix` cannot | |
+  | | `{marker}` | the hidden block that identifies the pull request, in its body only | |
 
-  More are added as a case needs them; each is a release or layout fact.
+  | Place | Reads |
+  |---|---|
+  | an Artifact's `name` and `file` | the release's names |
+  | a Holding's `at.file` and `at.key` | the target's names, but `{goToolchain}` |
+  | a branch block's `intake` `file` and `key` | the target's names, but `{goToolchain}`, and `{chart}` |
+  | a Holding's `holds.form` | the release's, the target's but `{goToolchain}`, and the artifact's; for a series, the series' in place of the artifact's |
+  | an Edit's `env` | the release's and the target's |
+  | an Edit's `run`, `with` and `commitTitle` | the release's, the target's but `{goToolchain}`, the artifact's (its first holding's), and its landing's when it follows one |
+  | a Project's `pullRequests.title` and gero's pull request texts | the release's, the target's but `{goToolchain}`, the change's, and the landing's of a project that holds one |
+  | a Project's `pullRequests.branchPrefix` | as the title, but `{key}` |
+
+  More are added as a case needs them; each is a release, target or layout fact.
 * **Modifiers** respell a value where it is used, apply left to right, and come from a small closed set: `upper`, `lower`, `title` (change case), `trimprefix:P`, `trimsuffix:S` (remove a prefix or suffix) and `replace:FROM=TO` (replace the whole value when it equals FROM, not a substring). `{line|trimprefix:v}` turns `v2.16` into `2.16`, and `{stage|replace:stable=prod}` turns `stable` into `prod` and leaves `dev` alone. The template says how pieces are put together, and a modifier how one piece is spelled.
 * **Reading as well as writing.** A `form` is rendered to write a value and matched against the text to read one, so it may use only modifiers that can be undone: `trimprefix`, `trimsuffix` and `replace`. `upper`, `lower` and `title` lose information and are for `at`, which is only ever rendered.
 * A format reads the text at a key and replaces it, leaving the rest of the file unchanged, comments included.
@@ -260,7 +284,7 @@ A warning never makes a document invalid. It names its rule by a stable id, show
 | `release-differs` | a release holding reads another release than the newest stable one of its stream for the line (a sync would write it); it reads the files of a repo at a ref, so only when a command asks, and a document can acknowledge it for a line to hold one back on purpose | yes |
 | `acknowledgement-unused` | an acknowledgement matches no warning of its document | yes |
 | `lifecycle-date` | a release is shipped to a line past a lifecycle date | no |
-| `branch-prefix-redundant-var` | a `branchPrefix`, in a project or in the user file, uses `{source}`, `{project}`, `{tag}`, `{version}`, `{branch}` or `{targetBranch}`, which the key `gero` appends already says | yes |
+| `branch-prefix-redundant-var` | a `branchPrefix`, in a project or in the user file, uses `{source}`, `{tag}`, `{version}` or `{branch}`, which the key `gero` appends already says | yes |
 
 The names of the rules not built are provisional until they are.
 
