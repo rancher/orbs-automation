@@ -57,9 +57,9 @@ func TestDecodeFixture(t *testing.T) {
 		}
 	}
 
-	assert.Equal(t, 84, total)
+	assert.Equal(t, 85, total)
 	assert.Equal(t, map[string]int{
-		KindProject: 19, KindStream: 18, KindArtifact: 20, KindHolding: 21, KindEdit: 4, KindRancherLines: 1, KindTeams: 1,
+		KindProject: 19, KindStream: 18, KindArtifact: 20, KindHolding: 21, KindEdit: 4, KindRancherLines: 1, KindStep: 1, KindTeams: 1,
 	}, kinds)
 }
 

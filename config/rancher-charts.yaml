@@ -73,6 +73,15 @@ spec:
   action:  # the Holding writes the chart URLs and its landing the base, in the package file
     commitTitle: "chore(charts): Update {chart} package.yaml for {tag}"
   postEdit:
+    - uses: {name: charts-v1-orbs-update}
+---
+# The ORBS team's charts v1 update after a chart's write (BRO): set the app version in the chart's patch so it still
+# applies and refresh the patches, regenerate the chart, and list the new version of the chart and its CRD chart.
+apiVersion: mechanics.gero/v1alpha3
+kind: Step
+name: charts-v1-orbs-update
+spec:
+  steps:
     # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
     - strategy:
         name: setValue
@@ -87,11 +96,23 @@ spec:
         with: {charts: ["{chart}", "{chart}-crd"], chartBase: "{chartBase}"}
         commitTitle: "chore(charts): Update release.yaml for {chart} {chartBase}+up{version}"
 ---
+# The Frameworks team's charts v1 update after a chart's write (webhook, remotedialer-proxy): regenerate the chart and
+# list its new version. Likely the generic charts v1 update other teams take too, and to be renamed so once tested.
+apiVersion: mechanics.gero/v1alpha3
+kind: Step
+name: charts-v1-frameworks-update
+spec:
+  steps:
+    - {run: [make, charts, "PACKAGE={chart}"], commitTitle: "chore(charts): Generate {chart} chart assets"}
+    - strategy:
+        name: chartsReleaseEntry
+        with: {charts: ["{chart}"], chartBase: "{chartBase}"}
+        commitTitle: "chore(charts): Update release.yaml for {chart} {chartBase}+up{version}"
+---
 # What charts holds of webhook and remotedialer-proxy: the chart URL in each package file, on the dev branch, until v2.15.
 # The charts path from v2.16 is a different process and is not modelled. Each landing makes its chart version, by its
-# team's pattern (<major>.0.<upstream patch>). No Edit follows these Holdings yet: a `ship` of webhook or
-# remotedialer-proxy writes the URL and the base alone, with none of charts' steps. The version Rancher holds (chart
-# version plus the project's, from the charts index) is not held here.
+# team's pattern (<major>.0.<upstream patch>), and its Edit runs the Frameworks team's charts update. The version Rancher
+# holds (chart version plus the project's, from the charts index) is not held here.
 apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-webhook-chart
@@ -109,3 +130,21 @@ spec:
   at: {file: packages/remotedialer-proxy/package.yaml, key: url, format: yaml}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
   landing: {pattern: upstreamPatch}
+---
+apiVersion: mechanics.gero/v1alpha3
+kind: Edit
+name: charts-bump-webhook
+refs: {holding: charts-holds-webhook-chart}
+spec:
+  action: {commitTitle: "chore(charts): Update {chart} package.yaml for {tag}"}
+  postEdit:
+    - uses: {name: charts-v1-frameworks-update}
+---
+apiVersion: mechanics.gero/v1alpha3
+kind: Edit
+name: charts-bump-remotedialer-proxy
+refs: {holding: charts-holds-remotedialer-proxy-chart}
+spec:
+  action: {commitTitle: "chore(charts): Update {chart} package.yaml for {tag}"}
+  postEdit:
+    - uses: {name: charts-v1-frameworks-update}

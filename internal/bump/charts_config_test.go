@@ -122,3 +122,47 @@ func TestWebhookIntoChartsV1HasTheNamesOfItsOwnLanding(t *testing.T) {
 	assert.Equal(t, "110.0.4", got["chartBase"])
 	assert.Equal(t, "110.0.4+up0.11.4", got["chartVersion"])
 }
+
+// A webhook release into charts v1 makes the Frameworks team's commits: the package
+// file, the chart's assets, and release.yaml.
+func TestWebhookIntoChartsV1CommitsTheFrameworksUpdate(t *testing.T) {
+	cfg, rep := appconfig.Load(os.DirFS("../../config"), config.Context{Now: time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)})
+	require.NoError(t, rep.Err())
+	g := chain.Build(cfg)
+	e, err := NewEngine(Builtin(), g)
+	require.NoError(t, err)
+	e.ReadReleaseFilesWith(releaseFiles{
+		"https://github.com/rancher/webhook/releases/download/v0.11.4/rancher-webhook-0.11.4.tgz": chartArchive(t, ">= 2.15.0-0 < 2.16.0-0"),
+	})
+	var route Route
+	for _, r := range e.RoutesFrom(g.Project("webhook")) {
+		if r.Consumer.Name() == "rancher-charts" {
+			route = r
+		}
+	}
+	targets, err := route.TargetsFor("v2.15")
+	require.NoError(t, err)
+	tree := files{
+		"packages/rancher-webhook/package.yaml": "url: https://github.com/rancher/webhook/releases/download/v0.11.3/rancher-webhook-0.11.3.tgz\nversion: 110.0.3\n",
+		"release.yaml":                          "rancher-webhook:\n  - 110.0.3+up0.11.3\n",
+	}
+	var order []string
+	var titles []string
+
+	_, err = route.Run(bg, tree, &recorder{order: &order}, targets[0], "v0.11.4", "abc", "/work", func(_ context.Context, u Unit) error {
+		if !u.JoinNext {
+			titles = append(titles, u.Title)
+		}
+		return nil
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"chore(charts): Update rancher-webhook package.yaml for v0.11.4",
+		"chore(charts): Generate rancher-webhook chart assets",
+		"chore(charts): Update release.yaml for rancher-webhook 110.0.4+up0.11.4",
+	}, titles)
+	assert.Equal(t, []string{"run make charts PACKAGE=rancher-webhook"}, order)
+	assert.Equal(t, "url: https://github.com/rancher/webhook/releases/download/v0.11.4/rancher-webhook-0.11.4.tgz\nversion: 110.0.4\n", tree["packages/rancher-webhook/package.yaml"])
+	assert.Equal(t, "rancher-webhook:\n  - 110.0.4+up0.11.4\n  - 110.0.3+up0.11.3\n", tree["release.yaml"])
+}

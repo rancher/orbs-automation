@@ -60,6 +60,14 @@ spec:
   action:  # the Holding writes the chart URLs and its landing the base, in the package file
     commitTitle: "chore(charts): Update {chart} package.yaml for {tag}"
   postEdit:
+    - uses: {name: charts-v1-orbs-update}
+---
+# The ORBS team's charts v1 update after a chart's write (BRO).
+apiVersion: mechanics.gero/v1alpha3
+kind: Step
+name: charts-v1-orbs-update
+spec:
+  steps:
     # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
     - strategy:
         name: setValue
