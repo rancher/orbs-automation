@@ -5,8 +5,10 @@ import (
 	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 )
 
-// Artifact is one thing each release of a stream produces.
+// Artifact is one thing each release of a stream produces. A part of a partnered
+// Artifact is one of its own, named artifact/part.
 type Artifact struct {
+	// Doc is the document, or for a part a copy of it narrowed to the part.
 	Doc    *v1alpha3.Artifact
 	stream *Stream
 

@@ -1,6 +1,10 @@
 package v1alpha3
 
-import "github.com/rancher/orbs-automation/internal/apis/lines"
+import (
+	"strings"
+
+	"github.com/rancher/orbs-automation/internal/apis/lines"
+)
 
 // Artifact is one thing each release of a stream produces.
 type Artifact struct {
@@ -35,7 +39,8 @@ type ArtifactPart struct {
 // SplitArtifactRef splits a ref to an Artifact into the Artifact's name and the
 // part it names, as artifact/part; part is empty for a ref to the whole.
 func SplitArtifactRef(ref string) (artifact, part string) {
-	return ref, ""
+	artifact, part, _ = strings.Cut(ref, "/")
+	return artifact, part
 }
 
 // DefaultPinFile is the file of a release that a pin reads when none is named.

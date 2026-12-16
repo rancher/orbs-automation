@@ -164,8 +164,32 @@ func (s *set) checkRef(r *config.Report, key string, k refKey, names []string) {
 		if k.list {
 			at = fmt.Sprintf("%s[%d]", path, i)
 		}
+		if k.target == KindArtifact {
+			s.checkArtifactRef(r, at, name)
+			continue
+		}
 		if !s.names[k.target][name] {
 			r.Errorf(at, "no %s named %q", k.target, name)
+		}
+	}
+}
+
+// checkArtifactRef checks a ref to an Artifact: one that exists, and of an
+// Artifact with parts, one of its parts, as artifact/part.
+func (s *set) checkArtifactRef(r *config.Report, at, ref string) {
+	name, part := SplitArtifactRef(ref)
+	a, _ := s.index[KindArtifact][name].(*Artifact)
+	switch {
+	case !s.names[KindArtifact][name]:
+		r.Errorf(at, "no %s named %q", KindArtifact, name)
+	case a == nil:
+	case part == "" && len(a.Spec.Parts) > 0:
+		r.Errorf(at, "Artifact %q has parts: name one of its parts, such as %s/%s", name, name, a.Spec.Parts[0].Name)
+	case part != "" && len(a.Spec.Parts) == 0:
+		r.Errorf(at, "Artifact %q has no parts: name it alone", name)
+	case part != "":
+		if _, ok := a.Part(part); !ok {
+			r.Errorf(at, "Artifact %q has no part %q", name, part)
 		}
 	}
 }
@@ -352,7 +376,12 @@ func (s *set) holder(h *Holding) *Project {
 // target returns the document a ref of a document leads to, or nil when it gives
 // no name or the name is not a document of the kind the key points at.
 func (s *set) target(o Object, key string) Object {
-	return s.index[refKeyOf(o, key).target][Ref(o, key)]
+	k := refKeyOf(o, key)
+	name := Ref(o, key)
+	if k.target == KindArtifact {
+		name, _ = SplitArtifactRef(name)
+	}
+	return s.index[k.target][name]
 }
 
 // producer returns the Project a Holding holds something of: the one its
@@ -555,14 +584,16 @@ func (s *set) artifacts() {
 		if a.Spec.Kind == ArtifactGoMod || a.Spec.Kind == ArtifactFile || a.Spec.Kind == ArtifactHelmChart {
 			scope, scopeKind = st.Name, "Stream"
 		}
-		k := key{scopeKind + " " + scope, a.Spec.Kind, a.Spec.Name}
-		if first, dup := seen[k]; dup {
-			r := s.at(o)
-			r.Errorf("spec.name", "%q is already an artifact of %s %q, in Artifact %q", a.Spec.Name, scopeKind, scope, first)
-			s.add(r)
-			continue
+		for _, thing := range a.Things() {
+			k := key{scopeKind + " " + scope, a.Spec.Kind, thing}
+			if first, dup := seen[k]; dup {
+				r := s.at(o)
+				r.Errorf("spec.name", "%q is already an artifact of %s %q, in Artifact %q", thing, scopeKind, scope, first)
+				s.add(r)
+				continue
+			}
+			seen[k] = a.Name
 		}
-		seen[k] = a.Name
 	}
 }
 
@@ -843,7 +874,11 @@ func (s *set) streamsDifferFromDestination() {
 		if a == nil || Ref(a, "stream") == "" {
 			continue
 		}
-		x := held{o, h, identity{a.Spec.Kind, a.Spec.Name}, Ref(a, "stream")}
+		thing := a.Spec.Name
+		if _, part := SplitArtifactRef(Ref(h, "artifact")); part != "" {
+			thing = part
+		}
+		x := held{o, h, identity{a.Spec.Kind, thing}, Ref(a, "stream")}
 		if s.holder(h) == dest {
 			destHeld[x.id] = append(destHeld[x.id], x)
 		} else {

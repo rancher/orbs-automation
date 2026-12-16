@@ -71,9 +71,11 @@ func BuildWith(cfg appconfig.Config, rep config.Report) *Graph {
 	}
 	for _, doc := range cfg.Artifacts {
 		s := streams[v1alpha3.Ref(doc, "stream")]
-		a := &Artifact{Doc: doc, stream: s}
-		s.artifacts = append(s.artifacts, a)
-		s.project.artifacts = append(s.project.artifacts, a)
+		for _, d := range partsOf(doc) {
+			a := &Artifact{Doc: d, stream: s}
+			s.artifacts = append(s.artifacts, a)
+			s.project.artifacts = append(s.project.artifacts, a)
+		}
 	}
 	artifacts := map[string]*Artifact{}
 	for _, p := range g.projects {
@@ -125,6 +127,23 @@ func BuildWith(cfg appconfig.Config, rep config.Report) *Graph {
 		g.lines = cfg.Lines.Spec.Lines
 	}
 	return g
+}
+
+// partsOf is the Artifacts of a document: itself, or for one with parts one of each
+// part, a copy of the document narrowed to the part and named artifact/part, as a
+// Holding refs it.
+func partsOf(doc *v1alpha3.Artifact) []*v1alpha3.Artifact {
+	if len(doc.Spec.Parts) == 0 {
+		return []*v1alpha3.Artifact{doc}
+	}
+	out := make([]*v1alpha3.Artifact, 0, len(doc.Spec.Parts))
+	for _, p := range doc.Spec.Parts {
+		d := *doc
+		d.Name = doc.Name + "/" + p.Name
+		d.Spec.Name, d.Spec.File, d.Spec.Registries, d.Spec.Parts = p.Name, p.File, p.Registries, nil
+		out = append(out, &d)
+	}
+	return out
 }
 
 // makeVirtual makes the Holdings the pins make: for each Holding of an Artifact
