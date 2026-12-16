@@ -39,8 +39,8 @@ func (e *Edit) Validate(_ config.Context, r *config.Report) {
 	if s.Action != nil {
 		checkAction(r, "spec.action", *s.Action)
 	}
-	checkSteps(r, "spec.preEdit", s.PreEdit, true)
-	checkSteps(r, "spec.postEdit", s.PostEdit, false)
+	checkSteps(r, "spec.preEdit", s.PreEdit, inPreEdit)
+	checkSteps(r, "spec.postEdit", s.PostEdit, inPostEdit)
 	checkEnv(r, s.Env)
 }
 
@@ -100,14 +100,27 @@ func checkEnv(r *config.Report, env map[string]string) {
 	}
 }
 
-// checkSteps checks each step: its one kind, the kinds its phase allows, and its
-// range of lines. pre is whether the steps are the preEdit ones.
-func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
+// Where a sequence of steps is: an Edit's preEdit or postEdit, or a Step's.
+type stepPlace int
+
+const (
+	inPreEdit stepPlace = iota
+	inPostEdit
+	inStep
+)
+
+// checkSteps checks each step: its one kind, the kinds its place allows, and its
+// range of lines.
+func checkSteps(r *config.Report, path string, steps []Step, place stepPlace) {
 	for i, st := range steps {
 		at := fmt.Sprintf("%s[%d]", path, i)
 		switch {
 		case stepKinds(st) > 1:
-			r.Errorf(at, "is one step: run or strategy, one or the other")
+			r.Errorf(at, "is one step: run, strategy or uses, one or the other")
+		case st.Uses != nil && place == inStep:
+			r.Errorf(at+".uses", "is not given: a Step uses no other Step")
+		case st.Uses != nil:
+			checkUsesStep(r, at, st)
 		case st.Strategy != nil:
 			checkStrategyStep(r, at, st)
 		default:
@@ -115,13 +128,35 @@ func checkSteps(r *config.Report, path string, steps []Step, pre bool) {
 		}
 		checkStepCommit(r, at, st)
 		switch {
-		case !st.JoinNext:
-		case !pre && i == len(steps)-1:
+		case !st.JoinNext || place == inStep:
+		case place == inPostEdit && i == len(steps)-1:
 			r.Errorf(at+".joinNext", "has no next commit to join: the last step of postEdit makes its own")
-		case pre && !commitsAfter(steps[i+1:]):
+		case place == inPreEdit && !commitsAfter(steps[i+1:]):
 			r.Errorf(at+".joinNext", "would join the action's commit, which holds the Holdings' write only: the last step of preEdit that changes files makes its own")
 		}
 		checkRange(r, at, lines.Range{Since: st.Since, Until: st.Until})
+	}
+}
+
+// checkUsesStep checks a step that runs a Step: named, and committing only as the
+// Step's own steps say.
+func checkUsesStep(r *config.Report, at string, st Step) {
+	if st.Uses.Name == "" {
+		r.Errorf(at+".uses.name", "required: the Step it runs")
+	}
+	if st.JoinNext {
+		r.Errorf(at+".joinNext", "is not given: a used Step's steps commit as they say")
+	}
+	if st.CommitTitle != "" {
+		r.Errorf(at+".commitTitle", "is not given: a used Step's steps title their own commits")
+	}
+	if st.From != "" {
+		r.Errorf(at+".from", "is where a program comes from, and a Step is not a program")
+	}
+	for key, value := range st.Uses.With {
+		if len(value) != 1 {
+			r.Errorf(at+".uses.with."+key, "is one value: an input is one template")
+		}
 	}
 }
 
@@ -155,7 +190,7 @@ func checkTitle(r *config.Report, at, title string) {
 // stepKinds counts the kinds a step is written as.
 func stepKinds(st Step) int {
 	n := 0
-	for _, is := range []bool{len(st.Run) > 0, st.Strategy != nil} {
+	for _, is := range []bool{len(st.Run) > 0, st.Strategy != nil, st.Uses != nil} {
 		if is {
 			n++
 		}

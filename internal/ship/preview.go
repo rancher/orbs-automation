@@ -105,7 +105,11 @@ func stepPreviews(in previewInput) ([]proposal.StepPreview, error) {
 			return nil, fmt.Errorf("commit message for %s: %w", ref.Step, err)
 		}
 		if ref.Step.CommitTitle != "" {
-			title, err := templates.Render(ref.Step.CommitTitle, planVars(in))
+			vars, err := bump.WithGiven(ref.Step, planVars(in))
+			if err != nil {
+				return nil, fmt.Errorf("commit title of %s: %w", ref.Step, err)
+			}
+			title, err := templates.Render(ref.Step.CommitTitle, vars)
 			if err != nil {
 				return nil, fmt.Errorf("commit title for %s: %w", ref.Step, err)
 			}
@@ -176,7 +180,10 @@ func renderedStep(in previewInput, ref bump.StepRef) bump.StepRef {
 	if ref.Step.IsStrategy() || len(ref.Step.Run) == 0 {
 		return ref
 	}
-	vars := planVars(in)
+	vars, err := bump.WithGiven(ref.Step, planVars(in))
+	if err != nil {
+		vars = planVars(in)
+	}
 	run := make([]string, len(ref.Step.Run))
 	for i, arg := range ref.Step.Run {
 		v, err := templates.Render(arg, vars)

@@ -116,8 +116,12 @@ func BuildWith(cfg appconfig.Config, rep config.Report) *Graph {
 		h.producer.sourced = append(h.producer.sourced, h)
 	}
 	g.makeVirtual()
+	steps := map[string]*v1alpha3.CompositeStep{}
+	for _, doc := range cfg.Steps {
+		steps[doc.Name] = doc
+	}
 	for _, doc := range cfg.Edits {
-		e := &Edit{Doc: doc}
+		e := &Edit{Doc: doc, steps: steps}
 		g.edits = append(g.edits, e)
 		for _, name := range v1alpha3.RefList(doc, "holding") {
 			h := holdings[name]

@@ -201,6 +201,23 @@ func writeCommitOf(holdings []*chain.Holding) (template, edit string, err error)
 	return template, edit, nil
 }
 
+// WithGiven is the context a step reads: its Edit's, and for a step of a used Step
+// the inputs the uses gives, rendered over the Edit's context.
+func WithGiven(st chain.Step, values map[string]string) (map[string]string, error) {
+	if len(st.Given) == 0 {
+		return values, nil
+	}
+	out := maps.Clone(values)
+	for _, name := range slices.Sorted(maps.Keys(st.Given)) {
+		v, err := templates.Render(st.Given[name], values)
+		if err != nil {
+			return nil, fmt.Errorf("input %s: %w", name, err)
+		}
+		out[name] = v
+	}
+	return out, nil
+}
+
 // contextOf is an Edit's context before its first step: the release's names, the
 // target's, and the names the target's landing gives.
 func contextOf(rel Release, target map[string]string, land *landing) map[string]string {
@@ -879,8 +896,12 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 	step := func(ref StepRef) error {
 		where := fmt.Sprintf("%s[%d] of Edit %q", ref.Phase, ref.Index, ref.Edit)
 		ed := byName[ref.Edit]
+		vals, err := WithGiven(ref.Step, valuesOf(ref.Edit))
+		if err != nil {
+			return fmt.Errorf("%s: %w", where, err)
+		}
 		if ref.Step.IsStrategy() {
-			with, err := renderWith(ref.Step.With, valuesOf(ref.Edit))
+			with, err := renderWith(ref.Step.With, vals)
 			if err != nil {
 				return fmt.Errorf("%s: %s: %w", where, ref.Step, err)
 			}
@@ -895,12 +916,12 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			res.Changed = res.Changed || got.Changed
 			res.Changes = append(res.Changes, got.Changes...)
 			u := ref.Unit(got.Changes)
-			if u.Title, err = renderTitle(ref.Step.CommitTitle, valuesOf(ref.Edit)); err != nil {
+			if u.Title, err = renderTitle(ref.Step.CommitTitle, vals); err != nil {
 				return fmt.Errorf("%s: %w", where, err)
 			}
 			return checkpoint(u)
 		}
-		run, err := renderRun(ref.Step.Run, valuesOf(ref.Edit))
+		run, err := renderRun(ref.Step.Run, vals)
 		if err != nil {
 			return fmt.Errorf("%s: %w", where, err)
 		}
@@ -910,7 +931,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 			return &StepError{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Run: run, Err: err}
 		}
 		u := StepRef{Phase: ref.Phase, Edit: ref.Edit, Index: ref.Index, Step: st}.Unit(nil)
-		if u.Title, err = renderTitle(ref.Step.CommitTitle, valuesOf(ref.Edit)); err != nil {
+		if u.Title, err = renderTitle(ref.Step.CommitTitle, vals); err != nil {
 			return fmt.Errorf("%s: %w", where, err)
 		}
 		return checkpoint(u)

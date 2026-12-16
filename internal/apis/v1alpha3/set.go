@@ -102,6 +102,7 @@ func ValidateSetFrom(objs []Object, origin func(Object) string, ctx config.Conte
 	s.editSteps()
 	s.goBumpHoldings()
 	s.editNames()
+	s.usedSteps()
 	s.titleNames()
 	s.circular()
 	s.omittedBranches()
