@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -129,9 +130,17 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 	v1alpha3.AddToScheme(scheme)
 
 	defs := jsonschema.Definitions{}
-	kindNames := scheme.Kinds(v1alpha3.APIVersion)
+	var kindNames []string
+	for _, version := range []string{v1alpha3.GraphAPIVersion, v1alpha3.MechanicsAPIVersion} {
+		for _, kind := range scheme.Kinds(version) {
+			if !slices.Contains(kindNames, kind) {
+				kindNames = append(kindNames, kind)
+			}
+		}
+	}
+	slices.Sort(kindNames)
 	for _, kind := range kindNames {
-		obj, _ := scheme.New(v1alpha3.APIVersion, kind)
+		obj, _ := scheme.New(v1alpha3.APIVersionOf(kind), kind)
 		for name, def := range r.ReflectFromType(reflect.TypeOf(obj)).Definitions {
 			defs[name] = def
 		}
@@ -160,13 +169,13 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 	out := kinds{byKind: map[string]*jsonschema.Schema{}}
 	all := &jsonschema.Schema{
 		Version:     jsonschema.Version,
-		Title:       "gero " + v1alpha3.APIVersion + " documents",
+		Title:       "gero documents",
 		Definitions: defs,
 	}
 	for _, kind := range kindNames {
 		out.byKind[kind] = &jsonschema.Schema{
 			Version:     jsonschema.Version,
-			Title:       "gero " + v1alpha3.APIVersion + " " + kind,
+			Title:       "gero " + v1alpha3.APIVersionOf(kind) + " " + kind,
 			Ref:         defsPrefix + kind,
 			Definitions: reachable(defs, kind),
 		}
@@ -188,7 +197,7 @@ func pinKind(defs jsonschema.Definitions, kind string) error {
 	if def == nil || def.Properties == nil {
 		return fmt.Errorf("no definition for the kind %s", kind)
 	}
-	for key, want := range map[string]any{"apiVersion": v1alpha3.APIVersion, "kind": kind} {
+	for key, want := range map[string]any{"apiVersion": v1alpha3.APIVersionOf(kind), "kind": kind} {
 		field, ok := def.Properties.Get(key)
 		if !ok {
 			return fmt.Errorf("%s has no %s", kind, key)

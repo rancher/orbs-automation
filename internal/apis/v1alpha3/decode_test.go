@@ -72,7 +72,7 @@ spec:
   repo: {name: rancher/shell, managedBy: orbs}
 `)
 
-	assert.Equal(t, APIVersion, p.GetAPIVersion())
+	assert.Equal(t, GraphAPIVersion, p.GetAPIVersion())
 	assert.Equal(t, KindProject, p.GetKind())
 	assert.Equal(t, "shell", p.GetName())
 	assert.Empty(t, p.GetRefs())

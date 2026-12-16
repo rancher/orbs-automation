@@ -2,8 +2,22 @@ package v1alpha3
 
 import "github.com/rancher/orbs-automation/internal/apis/meta"
 
-// APIVersion is the apiVersion of every document in this package.
-const APIVersion = "gero/v1alpha2"
+// The groups of the documents in this package, each versioned on its own
+// (docs/design/GRAPH_AND_MECHANICS.md): the graph's kinds, and the mechanics'
+// Edit. They share one package until one group moves to a version of its own.
+const (
+	GraphAPIVersion     = "gero/v1alpha2"
+	MechanicsAPIVersion = "gero/v1alpha2"
+)
+
+// APIVersionOf is the apiVersion of a kind: the mechanics' group for an Edit,
+// else the graph's.
+func APIVersionOf(kind string) string {
+	if kind == KindEdit {
+		return MechanicsAPIVersion
+	}
+	return GraphAPIVersion
+}
 
 // Document kinds.
 const (

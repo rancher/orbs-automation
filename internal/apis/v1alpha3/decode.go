@@ -6,15 +6,16 @@ import (
 	"github.com/rancher/orbs-automation/internal/apis/meta"
 )
 
-// AddToScheme registers the kinds of this version with a Scheme.
+// AddToScheme registers the kinds of this package with a Scheme, each under its
+// group.
 func AddToScheme(s *meta.Scheme) {
-	s.AddKind(APIVersion, KindProject, func() Object { return new(Project) })
-	s.AddKind(APIVersion, KindStream, func() Object { return new(Stream) })
-	s.AddKind(APIVersion, KindArtifact, func() Object { return new(Artifact) })
-	s.AddKind(APIVersion, KindHolding, func() Object { return new(Holding) })
-	s.AddKind(APIVersion, KindEdit, func() Object { return new(Edit) })
-	s.AddKind(APIVersion, KindRancherLines, func() Object { return new(RancherLines) })
-	s.AddKind(APIVersion, KindTeams, func() Object { return new(Teams) })
+	s.AddKind(GraphAPIVersion, KindProject, func() Object { return new(Project) })
+	s.AddKind(GraphAPIVersion, KindStream, func() Object { return new(Stream) })
+	s.AddKind(GraphAPIVersion, KindArtifact, func() Object { return new(Artifact) })
+	s.AddKind(GraphAPIVersion, KindHolding, func() Object { return new(Holding) })
+	s.AddKind(MechanicsAPIVersion, KindEdit, func() Object { return new(Edit) })
+	s.AddKind(GraphAPIVersion, KindRancherLines, func() Object { return new(RancherLines) })
+	s.AddKind(GraphAPIVersion, KindTeams, func() Object { return new(Teams) })
 }
 
 // Decode reads every document of a YAML stream of this version into the typed
