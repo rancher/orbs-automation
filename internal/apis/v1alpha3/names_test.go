@@ -81,3 +81,18 @@ func TestADocumentRefusesANameNotKnownThere(t *testing.T) {
 		})
 	}
 }
+
+func TestABranchPrefixReadsOnlyTheTargetsNames(t *testing.T) {
+	prefixed := func(prefix string) []string {
+		docs := namesSet(plainTitle, plainAt, plainForm, plainArtifact, plainEdit)
+		docs[1] = doc("Project", "p", "", "  repo: {name: acme/a}\n  pullRequests: {branchPrefix: \""+prefix+"\"}\n")
+		return docs
+	}
+
+	assert.Empty(t, validateSet(t, prefixed("bot/{consumer}/{consumerRepo}/{line}/")...).Findings)
+	for _, name := range []string{"source", "version", "changedFiles"} {
+		rep := validateSet(t, prefixed("bot/{"+name+"}/")...)
+
+		assert.True(t, hasSetError(rep, `Project "p"`, "spec.pullRequests.branchPrefix", name), "{%s}: %v", name, rep.Findings)
+	}
+}

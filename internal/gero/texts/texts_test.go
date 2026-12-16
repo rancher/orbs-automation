@@ -171,3 +171,10 @@ func TestBackportBundleTextsOnlyUseTheirVariables(t *testing.T) {
 func TestBackportBodyOfASinglePRHasAPlaceForWhatWasAlreadyThere(t *testing.T) {
 	assert.Contains(t, BackportBody(), "{skipped}", "a bundle that fell back to one PR says which were left out")
 }
+
+func TestTheTextsReadTheNamesTheAccountGivesTheirCommand(t *testing.T) {
+	assert.ElementsMatch(t, templates.Join(templates.TargetNames, templates.SyncNames), SyncVars)
+	assert.ElementsMatch(t, templates.Join(templates.TargetNames, templates.BackportNames), BackportVars)
+	assert.ElementsMatch(t, templates.Join(templates.ReleaseNames, templates.TargetNames, []string{"command", "phase"}), StepCommitVars)
+	assert.ElementsMatch(t, templates.Join(templates.ReleaseNames, templates.TargetNames, []string{"strategy", "edit", "changes"}), StrategyCommitVars)
+}

@@ -1024,3 +1024,14 @@ func TestLoadRefreshRejectsAnythingElseNamingWhereItCameFrom(t *testing.T) {
 	assert.Contains(t, err.Error(), "GERO_REFRESH")
 	assert.Contains(t, err.Error(), "auto")
 }
+
+func TestTheUserFilesBranchPrefixReadsOnlyTheTargetsNames(t *testing.T) {
+	_, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{source}-\n"), UserFileName: "config.yaml"})
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "branchPrefix")
+	assert.Contains(t, err.Error(), "source")
+
+	_, err = Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{consumer}-\n"), UserFileName: "config.yaml"})
+	assert.NoError(t, err)
+}
