@@ -101,13 +101,13 @@ A named rule for where a piece of information lives in a repo, and what it holds
 | Key | Target | Rules |
 |---|---|---|
 | `project` | Project | required: the repo whose file it is |
-| `artifact` | Artifact | for `holds.kind: release` or `ownVersion`; of an Artifact with `parts`, one part, as `artifact/part` (`bro-charts/rancher-backup-crd`) |
+| `artifact` | Artifact | for `holds.kind: release` or `ownVersion`; of an Artifact with `parts`, one part, as `artifact/part` (`bro-charts/rancher-backup-crd`), or the whole Artifact, whose locations each name the `part` they hold |
 | `from` | Project | for `holds.kind: commit` or `branch`: the project whose commit or branch it holds **(provisional)** |
 | `stream` | Stream | for `holds.kind: series`: the stream whose series for the holder's line it holds **(provisional)** |
 
 Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 
-`spec.at`: where to look. One location, or a list of locations for one piece of a producer held in several places (Rancher's nested `go.mod` files, or one tag in two files). Every location is tied to the same artifact and `holds` rule.
+`spec.at`: where to look. One location, or a list of locations for one piece of a producer held in several places (Rancher's nested `go.mod` files, or one tag in two files). Every location is tied to the same artifact and `holds` rule. A Holding of a whole Artifact with parts holds each part at the locations that name it, so one Holding lands a chart and its CRD chart.
 
 | Field | Type | Default | Rules |
 |---|---|---|---|
@@ -115,6 +115,7 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 | `key` | template | required | rendered first, then read in the format's own style (below) |
 | `lines` | `{since, until}` | every line of the holding | a location only: the lines the file exists for. A location's lines and `holds.lines` overlap; where they do not, the location is not read. The two ranges work on different layers (`holds.lines` is the lines the tie covers; a location's `lines` is where a file exists), and validation warns where they leave a line with no location |
 | `format` | name | `yaml` | `yaml`, `dockerfile`, `gomod` or `regex` now; others documented below. `gomod` needs a `release` holding of a `gomod` Artifact **(provisional)** |
+| `part` | name | none | for a Holding of a whole Artifact with parts, and required on each of its locations: the part held there; the release's variables (`file`, `url`, `image`) are that part's. Every part is held at one location or more |
 
 `spec.holds`: what it holds.
 
