@@ -96,6 +96,7 @@ func ValidateSetFrom(objs []Object, origin func(Object) string, ctx config.Conte
 	s.streams()
 	s.streamStages()
 	s.holdingRefs()
+	s.holdingParts()
 	s.holdingStages()
 	s.editSteps()
 	s.goBumpHoldings()
@@ -165,7 +166,7 @@ func (s *set) checkRef(r *config.Report, key string, k refKey, names []string) {
 			at = fmt.Sprintf("%s[%d]", path, i)
 		}
 		if k.target == KindArtifact {
-			s.checkArtifactRef(r, at, name)
+			s.checkArtifactRef(r, at, name, key != "artifact")
 			continue
 		}
 		if !s.names[k.target][name] {
@@ -175,15 +176,17 @@ func (s *set) checkRef(r *config.Report, key string, k refKey, names []string) {
 }
 
 // checkArtifactRef checks a ref to an Artifact: one that exists, and of an
-// Artifact with parts, one of its parts, as artifact/part.
-func (s *set) checkArtifactRef(r *config.Report, at, ref string) {
+// Artifact with parts, one of its parts, as artifact/part. A Holding may also hold
+// the whole, whose locations each name a part (holdingParts); onePart says the ref
+// may not.
+func (s *set) checkArtifactRef(r *config.Report, at, ref string, onePart bool) {
 	name, part := SplitArtifactRef(ref)
 	a, _ := s.index[KindArtifact][name].(*Artifact)
 	switch {
 	case !s.names[KindArtifact][name]:
 		r.Errorf(at, "no %s named %q", KindArtifact, name)
 	case a == nil:
-	case part == "" && len(a.Spec.Parts) > 0:
+	case part == "" && len(a.Spec.Parts) > 0 && onePart:
 		r.Errorf(at, "Artifact %q has parts: name one of its parts, such as %s/%s", name, name, a.Spec.Parts[0].Name)
 	case part != "" && len(a.Spec.Parts) == 0:
 		r.Errorf(at, "Artifact %q has no parts: name it alone", name)
@@ -303,6 +306,50 @@ func (s *set) knownLines() {
 // holdingRefs reports a Holding whose refs do not match what it holds: a release
 // refs an artifact, a commit or a branch refs the project it is taken from, and a
 // series refs the stream whose series it holds, which must have one for a line.
+// holdingParts checks the parts a Holding's locations name: of a whole Artifact with
+// parts, each location names one of its parts and every part is held somewhere; of
+// anything else, no location names one.
+func (s *set) holdingParts() {
+	for _, o := range s.objs {
+		h, ok := o.(*Holding)
+		if !ok || Ref(h, "artifact") == "" {
+			continue
+		}
+		a, _ := s.target(h, "artifact").(*Artifact)
+		if a == nil {
+			continue
+		}
+		_, part := SplitArtifactRef(Ref(h, "artifact"))
+		whole := part == "" && len(a.Spec.Parts) > 0
+		r := s.at(o)
+		n := len(h.Spec.At)
+		held := map[string]bool{}
+		for i, at := range h.Spec.At {
+			path := atPath(i, n) + ".part"
+			switch {
+			case !whole && at.Part != "":
+				r.Errorf(path, "is only for a Holding of a whole Artifact with parts")
+			case !whole:
+			case at.Part == "":
+				r.Errorf(path, "required: the part of Artifact %q held here, one of %s", a.Name, strings.Join(a.Things(), ", "))
+			default:
+				if _, ok := a.Part(at.Part); !ok {
+					r.Errorf(path, "Artifact %q has no part %q", a.Name, at.Part)
+				}
+				held[at.Part] = true
+			}
+		}
+		if whole {
+			for _, p := range a.Things() {
+				if !held[p] {
+					r.Errorf("spec.at", "holds no location of the part %q of Artifact %q", p, a.Name)
+				}
+			}
+		}
+		s.add(r)
+	}
+}
+
 func (s *set) holdingRefs() {
 	for _, o := range s.objs {
 		h, ok := o.(*Holding)

@@ -603,8 +603,8 @@ func TestAHoldingHoldsOnePartOfAPartneredArtifact(t *testing.T) {
 		{"the whole, a location naming no part", "a", "  at:\n    - {file: f.yaml, key: .a}\n    - {file: f.yaml, key: .b, part: rancher-backup-crd}\n  holds: {kind: release}\n", "spec.at[0].part", "required"},
 		{"the whole, a location naming a part it does not have", "a", "  at:\n    - {file: f.yaml, key: .a, part: rancher-backup}\n    - {file: f.yaml, key: .b, part: nope}\n  holds: {kind: release}\n", "spec.at[1].part", `no part "nope"`},
 		{"the whole, a part held nowhere", "a", "  at:\n    - {file: f.yaml, key: .a, part: rancher-backup}\n  holds: {kind: release}\n", "spec.at", `"rancher-backup-crd"`},
-		{"a part on a Holding of one part", "a/rancher-backup", "  at: {file: f.yaml, key: .a, part: rancher-backup}\n  holds: {kind: release}\n", "spec.at[0].part", "whole Artifact with parts"},
-		{"a part on a Holding of an Artifact with none", "one", "  at: {file: f.yaml, key: .a, part: one}\n  holds: {kind: release}\n", "spec.at[0].part", "whole Artifact with parts"},
+		{"a part on a Holding of one part", "a/rancher-backup", "  at: {file: f.yaml, key: .a, part: rancher-backup}\n  holds: {kind: release}\n", "spec.at.part", "whole Artifact with parts"},
+		{"a part on a Holding of an Artifact with none", "one", "  at: {file: f.yaml, key: .a, part: one}\n  holds: {kind: release}\n", "spec.at.part", "whole Artifact with parts"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rep := validateSet(t, append(base, doc("Holding", "h", "{project: q, artifact: "+tt.ref+"}", tt.spec))...)

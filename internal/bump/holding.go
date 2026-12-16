@@ -44,7 +44,13 @@ func ReleaseOf(h *chain.Holding, tag, commit string) (Release, error) {
 	if a == nil {
 		return Release{}, fmt.Errorf("Holding %q holds no artifact of a release", h.Name())
 	}
-	rel := newRelease(tag, tagPatternOf(h), h.Producer().Slug(), commit)
+	return releaseOfArtifact(a, newRelease(tag, tagPatternOf(h), h.Producer().Slug(), commit))
+}
+
+// releaseOfArtifact fills what a release is of one artifact: its image, or its
+// file and where the file is among the release's files.
+func releaseOfArtifact(a *chain.Artifact, rel Release) (Release, error) {
+	rel.Image, rel.File, rel.URL = "", "", ""
 	if a.IsImage() {
 		rel.Image = a.Ref()
 		return rel, nil
@@ -54,7 +60,7 @@ func ReleaseOf(h *chain.Holding, tag, commit string) (Release, error) {
 		return Release{}, fmt.Errorf("Artifact %q: file %q: %w", a.Name(), a.FileName(), err)
 	}
 	rel.File = file
-	rel.URL = fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", rel.SourceRepo, tag, file)
+	rel.URL = fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", rel.SourceRepo, rel.Tag, file)
 	return rel, nil
 }
 
@@ -107,7 +113,7 @@ func PlacesOf(h *chain.Holding, line, branch string) ([]Place, error) {
 		if err != nil {
 			return nil, fmt.Errorf("Holding %q: at.key %q: %w", h.Name(), at.Key, err)
 		}
-		places = append(places, Place{File: file, Key: key, Format: at.Format})
+		places = append(places, Place{File: file, Key: key, Format: at.Format, Part: at.Part})
 	}
 	return places, nil
 }
@@ -211,40 +217,49 @@ func SeriesFormOf(h *chain.Holding, line string) (string, error) {
 // resolveHolding finds the places and the value a holding wants for a target. It
 // refuses a holding with no location for the line, and a format that is not
 // built, before anything is read or written.
-func resolveHolding(h *chain.Holding, line, branch string, rel Release) ([]Place, string, error) {
+func resolveHolding(h *chain.Holding, line, branch string, rel Release) ([]Place, []string, error) {
 	places, err := PlacesOf(h, line, branch)
 	if err != nil {
-		return nil, "", err
+		return nil, nil, err
 	}
 	if len(places) == 0 {
-		return nil, "", fmt.Errorf("Holding %q has no location for %s", h.Name(), line)
+		return nil, nil, fmt.Errorf("Holding %q has no location for %s", h.Name(), line)
 	}
 	for _, place := range places {
 		if _, built := formats[place.Format]; !built {
-			return nil, "", fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
+			return nil, nil, fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
 		}
 	}
 	form := FormOf
 	if h.Kind() == chain.HoldsSeries {
 		form = func(h *chain.Holding, _ Release) (string, error) { return SeriesFormOf(h, line) }
 	}
-	want, err := form(h, rel)
-	if err != nil {
-		return nil, "", err
+	wants := make([]string, len(places))
+	for i, place := range places {
+		r := rel
+		if place.Part != "" { // the release of the part held here, by its own file
+			if r, err = releaseOfArtifact(h.ArtifactAt(chain.Location{Part: place.Part}), rel); err != nil {
+				return nil, nil, err
+			}
+		}
+		if wants[i], err = form(h, r); err != nil {
+			return nil, nil, err
+		}
 	}
-	return places, want, nil
+	return places, wants, nil
 }
 
 // CheckHolding reads what a holding holds, in each of its locations, in src for a
 // line and a branch, and says how it compares with what the release wants. It
 // never writes.
 func CheckHolding(ctx context.Context, src Tree, h *chain.Holding, line, branch string, rel Release) (Check, error) {
-	places, want, err := resolveHolding(h, line, branch, rel)
+	places, wants, err := resolveHolding(h, line, branch, rel)
 	if err != nil {
 		return Check{}, err
 	}
-	check := Check{Want: want, UpToDate: true}
-	for _, place := range places {
+	check := Check{Want: wants[0], UpToDate: true}
+	for i, place := range places {
+		want := wants[i]
 		data, err := src.ReadFile(ctx, place.File)
 		if err != nil {
 			return Check{}, fmt.Errorf("read %s: %w", place.File, err)
@@ -285,11 +300,11 @@ func CheckHolding(ctx context.Context, src Tree, h *chain.Holding, line, branch 
 // set before any file is written, so a location that cannot be written leaves the
 // tree as it was.
 func ApplyHolding(ctx context.Context, dst WritableTree, h *chain.Holding, line, branch string, rel Release) (Result, error) {
-	places, want, err := resolveHolding(h, line, branch, rel)
+	places, wants, err := resolveHolding(h, line, branch, rel)
 	if err != nil {
 		return Result{}, err
 	}
-	return applyPlaces(ctx, dst, h, places, want)
+	return applyPlaces(ctx, dst, h, places, wants)
 }
 
 // ApplyValue writes a value into each of the holding's locations in dst, as
@@ -308,17 +323,22 @@ func ApplyValue(ctx context.Context, dst WritableTree, h *chain.Holding, line, b
 			return Result{}, fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
 		}
 	}
-	return applyPlaces(ctx, dst, h, places, want)
+	wants := make([]string, len(places))
+	for i := range wants {
+		wants[i] = want
+	}
+	return applyPlaces(ctx, dst, h, places, wants)
 }
 
-// applyPlaces sets want at each place, changing only those values, and says what
-// changed. Every place is read and set before any file is written.
-func applyPlaces(ctx context.Context, dst WritableTree, h *chain.Holding, places []Place, want string) (Result, error) {
+// applyPlaces sets each place's want at it, changing only those values, and says
+// what changed. Every place is read and set before any file is written.
+func applyPlaces(ctx context.Context, dst WritableTree, h *chain.Holding, places []Place, wants []string) (Result, error) {
 	var err error
 	pending := map[string][]byte{} // each file as it is once the places so far are set
 	var order []string             // the files that changed, in the order they first did
 	var res Result
-	for _, place := range places {
+	for i, place := range places {
+		want := wants[i]
 		data, read := pending[place.File]
 		if !read {
 			if data, err = dst.ReadFile(ctx, place.File); err != nil {

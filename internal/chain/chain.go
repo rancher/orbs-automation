@@ -78,9 +78,13 @@ func BuildWith(cfg appconfig.Config, rep config.Report) *Graph {
 		}
 	}
 	artifacts := map[string]*Artifact{}
+	parts := map[string][]*Artifact{} // the parts of each Artifact that has them, in order
 	for _, p := range g.projects {
 		for _, a := range p.artifacts {
 			artifacts[a.Name()] = a
+			if whole, _, ok := strings.Cut(a.Name(), "/"); ok {
+				parts[whole] = append(parts[whole], a)
+			}
 		}
 	}
 	for _, doc := range cfg.Artifacts { // in the order read, so what pins and what is pinned come in one
@@ -95,6 +99,10 @@ func BuildWith(cfg appconfig.Config, rep config.Report) *Graph {
 		h := &Holding{Doc: doc, holder: g.byName[strings.ToLower(v1alpha3.Ref(doc, "project"))]}
 		if name := v1alpha3.Ref(doc, "artifact"); name != "" {
 			h.artifact = artifacts[name]
+			if h.artifact == nil { // the whole of an Artifact with parts: it is of its first
+				h.parts = parts[name]
+				h.artifact = h.parts[0]
+			}
 			h.producer = h.artifact.stream.project
 		} else if name := v1alpha3.Ref(doc, "stream"); name != "" {
 			h.stream = streams[name]

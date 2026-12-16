@@ -69,8 +69,14 @@ type LocationCheck struct {
 
 // Differ reports whether the locations of the holding hold different values.
 func (c Check) Differ() bool {
+	first := map[string]string{} // the first value held of each part, "" for a Holding of one
 	for _, loc := range c.Locations {
-		if loc.Current != c.Locations[0].Current {
+		held, seen := first[loc.Place.Part]
+		if !seen {
+			first[loc.Place.Part] = loc.Current
+			continue
+		}
+		if loc.Current != held {
 			return true
 		}
 	}

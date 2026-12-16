@@ -157,7 +157,7 @@ func TestApplyHoldingOfAWholeArtifactWritesEachPartsFile(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, before.Differ(), "the two parts are of one release")
 	require.Len(t, before.Locations, 2)
-	assert.Equal(t, RelationOlder, before.Locations[1].Relation)
+	assert.Equal(t, RelationNewer, before.Locations[1].Relation, "the CRD chart is compared with its own file")
 
 	got, err := ApplyHolding(bg, tree, h, "v2.16", "main", rel)
 

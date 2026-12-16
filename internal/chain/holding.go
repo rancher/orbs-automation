@@ -12,7 +12,8 @@ type Holding struct {
 	holder   *Project
 	producer *Project
 	artifact *Artifact
-	stream   *Stream // for a series holding: the stream whose series it holds
+	parts    []*Artifact // of a Holding of a whole Artifact with parts
+	stream   *Stream     // for a series holding: the stream whose series it holds
 	edits    []*Edit
 
 	virtual  bool
@@ -126,7 +127,14 @@ func (h *Holding) Locations() []Location {
 
 // ArtifactAt is the artifact held at a location: the part it names, for a Holding
 // of a whole Artifact with parts, else the holding's artifact.
-func (h *Holding) ArtifactAt(l Location) *Artifact { return h.artifact }
+func (h *Holding) ArtifactAt(l Location) *Artifact {
+	for _, p := range h.parts {
+		if p.Ref() == l.Part {
+			return p
+		}
+	}
+	return h.artifact
+}
 
 // Edits returns the edits that follow the holding, in the order read.
 func (h *Holding) Edits() []*Edit { return h.edits }
