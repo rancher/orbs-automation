@@ -6,7 +6,7 @@
 
 | Field | Is | Rules |
 |---|---|---|
-| `apiVersion` | the schema version | the kind's group and version: `mechanics.gero/v1alpha3` for an Edit, `graph.gero/v1alpha3` for every other kind; `gero/v1alpha2` and older are refused |
+| `apiVersion` | the schema version | the kind's group and version: `mechanics.gero/v1alpha3` for an Edit and a Step, `config.gero/v1alpha3` for a `WorkflowsConfig`, `graph.gero/v1alpha3` for every other kind; `gero/v1alpha2` and older are refused |
 | `kind` | what the document is | one of the kinds below |
 | `name` | its identity | a lowercase slug (`a-z`, `0-9`, `-`); unique within its kind; used in logs, errors and `refs` |
 | `refs` | references to other documents | names only, a name or a list of names; the key says the target kind; every name must exist |
@@ -85,7 +85,7 @@ One thing each release of a stream produces. `refs`: `stream` (required), `pins`
 |---|---|---|---|
 | `kind` | `image`, `file`, `helmChart` or `gomod` | required | |
 | `name` | text | required | an image: its repository path. A file: a name template; variables `tag`, `version`. A `helmChart`: the chart's name, as its `Chart.yaml` has it; lowercase letters, digits and dashes. A `gomod`: the module path, no space |
-| `parts` | list | none | partners: things of the Artifact's kind that ship together as one release artifact, such as a chart and its CRD chart. Each part takes the fields of the kind (`name`, and `file` or `registries` where the kind has them), and its name is unique in the Artifact. An Artifact with parts gives no `name`, `file` or `registries` of its own, has at least two, and pins nothing. A Holding holds one part |
+| `parts` | list | none | partners: things of the Artifact's kind that ship together as one release artifact, such as a chart and its CRD chart. Each part takes the fields of the kind (`name`, and `file` or `registries` where the kind has them), and its name is unique in the Artifact. An Artifact with parts gives no `name`, `file` or `registries` of its own, has at least two, and pins nothing. A Holding holds one part, as `artifact/part`, or the whole, each of its locations naming the `part` it holds |
 | `file` | text | `{name}-{version}.tgz` | a `helmChart` only: the file of the GitHub release that is the packaged chart, a name template with the variables `tag`, `version`; written only when the chart's file breaks Helm's convention |
 | `lines` | `{since, until}` | every line | the lines that produce it |
 | `pins` | `{file}` | `{file: go.mod}` | for a `gomod` Artifact with `refs.pins`: the file of a release that says which version of each pinned module goes with it. The key read in it is the pinned Artifact's `name` |
@@ -123,7 +123,7 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 | Field | Type | Default | Rules |
 |---|---|---|---|
 | `kind` | `release`, `commit`, `branch` or `series` | required | A `series` holds not a release but the series a stream has for the holder's line (`lines[].series`), written in the `form`, for a file that another tool reads to pick the newest release of that series. It is exact about what it says: the expected text for a line is the form rendered over that line's series. It is read whatever follows it, and written only when an Edit follows it: without one `gero` reports a difference and writes nothing. It has no `stage` or `accept`, and a stream that is `universal` or has no series for a line has nothing to hold **(provisional)** |
-| `form` | template | `{tag}` for a release, required for a series | for `release` and `series`; how the text is written; variables `image`, `tag`, `prefix`, `bareTag`, `version`, `url`, `file`, `sourceRepo`, `commit`, `base`, `upstream`; only modifiers that can be undone |
+| `form` | template | `{tag}` for a release, required for a series | for `release` and `series`; how the text is written; the names it reads are in [the names](#templates-formats-and-paths); only modifiers that can be undone |
 | `lines` | `{since, until}` | every line the holder and the producer both list | |
 | `stage` | stage name | none | the stage branch of the holder where the holding is found |
 | `stages` | list of stage names | none | for `commit` or `branch`: which stages of the producer are read; the key uses `{stage}` |

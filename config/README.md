@@ -1,16 +1,17 @@
 # Config
 
-The configs `gero` runs on, in `graph.gero/v1alpha3`, with the Edits in `mechanics.gero/v1alpha3`: the release chain of the projects we model, as documents. The shape of each kind is in [CONFIG_SCHEMA](../docs/design/CONFIG_SCHEMA.md); how a project is described and why is in [CONFIG_UNITS](../docs/design/CONFIG_UNITS.md), and what the tools read from it is in [APP_CONFIG](../docs/specs/APP_CONFIG.md).
+The configs `gero` runs on, in `graph.gero/v1alpha3`, with the Edits and Steps in `mechanics.gero/v1alpha3`: the release chain of the projects we model, as documents. The shape of each kind is in [CONFIG_SCHEMA](../docs/design/CONFIG_SCHEMA.md); how a project is described and why is in [CONFIG_UNITS](../docs/design/CONFIG_UNITS.md), and what the tools read from it is in [APP_CONFIG](../docs/specs/APP_CONFIG.md).
 
 Every file is YAML. A document has `apiVersion`, `kind`, `name`, optional `refs` and `acknowledge`, and a `spec`, inspired by Kubernetes resources but not compatible with them (no `metadata` or `status`). Files may hold several documents, and nothing depends on a file's name or place: a document is what it says it is.
 
 | Kind | Meaning |
 |---|---|
 | `Project` | A repo as a place: who owns it, its pull requests, its branch for each Rancher line |
-| `Stream` | What a project releases: the tags, the scheme, the lines and their version series |
-| `Artifact` | One thing each release of a stream produces: an image or a file |
-| `Holding` | Where a piece of a producer's release lives in a repo, and how it is written |
+| `Stream` | What a project releases: the tags, the scheme, the lines and their version series, or for a chart their floors |
+| `Artifact` | One thing each release of a stream produces: an image, a file, a Helm chart or a Go module, or partners of one kind as its parts |
+| `Holding` | Where a piece of a producer's release lives in a repo, and how it is written; a landing says how a chart's version is made |
 | `Edit` | Extra steps when shipping, and a named rule that needs code |
+| `Step` | Steps several Edits share, written once, which an Edit runs with `uses` |
 | `RancherLines` | The set of Rancher lines and facts about each |
 | `Teams` | The teams that manage projects: each id gero uses, and the GitHub team it stands for |
 

@@ -35,7 +35,7 @@ For a target branch, a holding gives:
 | key | `at.key`, rendered the same, then read as the format's own path |
 | value | `holds.form`, rendered with the variables of the release |
 
-The variables of a form are `image` (the artifact's repository path), `tag`, `version` (the tag without its v), `url` and `file` (for a file artifact, the rendered file name and its address among the release's files), `sourceRepo` (the producer's `owner/name`), and `commit`, `base` and `upstream` for the kinds that read them. A form that uses a modifier is rendered with it; it is written only with ones that can be undone, so the value held can be read back as a tag.
+The names a form reads are the release's, the target's and the artifact's ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#templates-formats-and-paths)): `tag`, `version`, `source`, `sourceRepo`, `consumer`, `line`, `branch`, `image`, `url` and `file` among them, a part's own `file` and `url` at a location that names it. A form that uses a modifier is rendered with it; it is written only with ones that can be undone, so the value held can be read back as a tag.
 
 * **Formats built:** `yaml`, `dockerfile`, `gomod` and `regex`, each read and replaced in place without disturbing the rest of the file, by the key of the [schema](CONFIG_SCHEMA.md#templates-formats-and-paths). For `dockerfile` the key is the name of an `ARG` or `ENV` that is given a value, in any of its forms (`ARG N=v`, `ENV N=v`, several pairs on one `ENV`, the old `ENV N v`, and a continued line); a bare `ARG N` that redeclares one gives none, and a name given a value in more than one place is ambiguous, an error. The value keeps its quotes. A holding of another format is reported as not built, and is an error when it is a release holding the engine would write
 * **Check:** reads the value, renders the form for the release, and says what is held, what is wanted, whether they are the same, and how the versions in them compare (newer, same, older, or unknown when either has no version)
@@ -61,6 +61,8 @@ The edits that follow the holdings of a route run around the write, for the line
 1. every edit's `preEdit` steps whose range holds the line, in the order the edits are read
 2. the action: the write of every holding, then the strategy of each edit whose action names one, which adds to the write, all as one commit
 3. every edit's `postEdit` steps whose range holds the line
+
+A step that `uses` a composite Step is that Step's steps, in its place, each reading the edit's context and the inputs the `uses` gives ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#step)).
 
 **The context.** Each edit has a context: the release's variables and, when one of the target's holdings is a landing, the landing's names. A landing ([CONFIG_SCHEMA](CONFIG_SCHEMA.md#holding)) is worked out before anything runs: the chart's name, its floor from the minimum of the `catalog.cattle.io/rancher-version` annotation in the release's chart archive (read through what the engine is given to read a release's files) through the consumer's `floor`, and its base by the landing's pattern from what the branch holds at the intake and in the holding. The action writes the base at the intake with the holding's own write. A step's `run` arguments, a strategy's `with` values and every `commitTitle` are rendered over the context of their edit when they run. `Route.Values` works out the landing's names for the plan, with the code a run uses, so the plan's pull request title and commit titles are the run's.
 

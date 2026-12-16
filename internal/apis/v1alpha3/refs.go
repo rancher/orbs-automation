@@ -9,7 +9,7 @@ import "fmt"
 // that reaches it and not by a ref that is silently never there.
 func Ref(o Object, key string) string {
 	if refKeyOf(o, key).list {
-		panic(fmt.Sprintf("v1alpha2: refs.%s of a %s takes a list; use RefList", key, o.GetKind()))
+		panic(fmt.Sprintf("v1alpha3: refs.%s of a %s takes a list; use RefList", key, o.GetKind()))
 	}
 	if names := o.GetRefs()[key]; len(names) == 1 {
 		return names[0]
@@ -21,7 +21,7 @@ func Ref(o Object, key string) string {
 // in the order written.
 func RefList(o Object, key string) []string {
 	if !refKeyOf(o, key).list {
-		panic(fmt.Sprintf("v1alpha2: refs.%s of a %s takes one name; use Ref", key, o.GetKind()))
+		panic(fmt.Sprintf("v1alpha3: refs.%s of a %s takes one name; use Ref", key, o.GetKind()))
 	}
 	return o.GetRefs()[key]
 }
@@ -36,7 +36,7 @@ func refNames(o Object, key string) []string {
 func refKeyOf(o Object, key string) refKey {
 	k, ok := refKeys[o.GetKind()][key]
 	if !ok {
-		panic(fmt.Sprintf("v1alpha2: %s has no refs.%s", o.GetKind(), key))
+		panic(fmt.Sprintf("v1alpha3: %s has no refs.%s", o.GetKind(), key))
 	}
 	return k
 }

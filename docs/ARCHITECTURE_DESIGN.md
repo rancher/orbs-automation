@@ -66,10 +66,11 @@ The central automation repo is the source of truth for the project list, what ea
 
 Kinds so far (names are not final):
 * `Project`: a repo as a place: who owns it, its aliases, its pull request conventions, and its branches (the layout, the stages, and the branch of each Rancher line).
-* `Stream`: what a project releases: the tag scheme, the stages, and the lines and version series.
-* `Artifact`: one thing each release of a stream produces, an image or a file of the GitHub release.
+* `Stream`: what a project releases: the tag scheme, the stages, and the lines and version series, or for a chart each line's floor.
+* `Artifact`: one thing each release of a stream produces: an image, a file of the GitHub release, a Helm chart or a Go module, or partners of one kind as its parts.
 * `Holding`: where a piece of a producer's release lives in a consumer's repo (one location or several), how it is written (formats `yaml`, `gomod` and `regex`), and whether it is a release, a commit or a branch. The consumer lists its holdings, and the reverse view ("who holds X") is derived.
 * `Edit`: the steps that run around the action, the write of the holdings, and the named strategy an action or a step may take (`goBump`, `chartsReleaseEntry`, `setValue`).
+* `Step`: steps several Edits share, written once, which an Edit runs at one point with `uses: {name, with}`.
 * `RancherLines`: the Rancher lines with their lifecycle dates and Kubernetes range. The phase is derived from the dates and the current UTC time. It has no branches; each project maps its own branches to line IDs.
 * `WorkflowsConfig`: how workflows are rendered into a repo's branches. This lives in the target repo's `gero.yaml`, not centrally, and is the only kind allowed there for now. It has no Go type yet.
 
