@@ -26,6 +26,8 @@ type At struct {
 	Key    string      `yaml:"key"`    // a template, then a path in the format's own style
 	Format string      `yaml:"format"` // yaml, dockerfile or gomod
 	Lines  lines.Range `yaml:"lines"`  // the lines the file exists for
+	// Part is the part held here, for a Holding of a whole Artifact with parts.
+	Part string `yaml:"part"`
 }
 
 // Holds is what the place holds of a producer.

@@ -83,6 +83,9 @@ type Place struct {
 	File   string
 	Key    string
 	Format string
+	// Part is the part held at the place, for a Holding of a whole Artifact with
+	// parts.
+	Part string
 }
 
 // PlacesOf renders where a holding is found for a line and a branch of the

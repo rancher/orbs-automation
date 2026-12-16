@@ -44,6 +44,10 @@
         "lines": {
           "$ref": "#/$defs/Range",
           "description": "the lines the file exists for"
+        },
+        "part": {
+          "type": "string",
+          "description": "Part is the part held here, for a Holding of a whole Artifact with parts."
         }
       },
       "additionalProperties": false,

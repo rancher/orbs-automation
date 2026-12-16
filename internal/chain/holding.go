@@ -107,7 +107,9 @@ func (h *Holding) HoldsLine(line string) bool { return h.Doc.Spec.Holds.Lines.Co
 // a format, for some lines.
 type Location struct {
 	File, Key, Format string // File and Key are templates, as written
-	lines             lines.Range
+	// Part is the part held here, for a Holding of a whole Artifact with parts.
+	Part  string
+	lines lines.Range
 }
 
 // AppliesTo reports whether the file is there for the line.
@@ -117,10 +119,14 @@ func (l Location) AppliesTo(line string) bool { return l.lines.Contains(line) }
 func (h *Holding) Locations() []Location {
 	var out []Location
 	for _, at := range h.Doc.Spec.At {
-		out = append(out, Location{File: at.File, Key: at.Key, Format: at.Format, lines: at.Lines})
+		out = append(out, Location{File: at.File, Key: at.Key, Format: at.Format, Part: at.Part, lines: at.Lines})
 	}
 	return out
 }
+
+// ArtifactAt is the artifact held at a location: the part it names, for a Holding
+// of a whole Artifact with parts, else the holding's artifact.
+func (h *Holding) ArtifactAt(l Location) *Artifact { return h.artifact }
 
 // Edits returns the edits that follow the holding, in the order read.
 func (h *Holding) Edits() []*Edit { return h.edits }
