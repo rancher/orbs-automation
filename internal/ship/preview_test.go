@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/rancher/orbs-automation/internal/bump"
+	"github.com/rancher/orbs-automation/internal/platform/templates"
 	"github.com/rancher/orbs-automation/internal/proposal"
 
 	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
@@ -369,4 +370,23 @@ func TestRenderPreviewTheTitleReadsTheReleasesTheTargetsAndTheChangesNames(t *te
 
 	require.NoError(t, err)
 	assert.Equal(t, "[v2.15] scc-operator rancher/scc-operator rancher rancher/rancher v2.15 release/v2.15 build.yaml rancher/scc-operator:v0.5.3", got.Title)
+}
+
+// The account of names says what a pull request's texts and a branchPrefix may
+// read; the preview renders each with every name it allows.
+func TestRenderPreviewRendersEveryNameTheAccountLetsItsTextsRead(t *testing.T) {
+	every := func(names []string) string {
+		var parts []string
+		for _, n := range names {
+			parts = append(parts, "{"+n+"}")
+		}
+		return strings.Join(parts, "_")
+	}
+	in := previewFixture(t)
+	in.consumer = projectWith(t, "rancher", "rancher/rancher", `{title: "`+every(templates.TextVars)+`", branchPrefix: "`+every(templates.PrefixVars)+`/"}`)
+	in.line = "v2.15"
+
+	_, err := renderPreview(in)
+
+	require.NoError(t, err)
 }
