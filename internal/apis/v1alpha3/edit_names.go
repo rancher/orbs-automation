@@ -14,6 +14,11 @@ import (
 // Edit's subject, or the producer's config name.
 const SubjectName = "subject"
 
+// LandingNames are the names a landing gives the templates of its target: its
+// Edits' and its holder's pull request title. They are the graph's, worked out on
+// the read side before the plan.
+var LandingNames = []string{}
+
 // editNames checks the values an Edit's steps name and the holdings they read and
 // work out: a load or compute step names a holding the Edit refs; a compute step's
 // holding is an ownVersion, worked out once; every ownVersion the Edit refs is

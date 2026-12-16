@@ -661,6 +661,36 @@ func TestALandingIsOfAHelmChartOnBranchesWithAnIntake(t *testing.T) {
 	})
 }
 
+func TestALandingsNamesAreForItsEditsAndItsHoldersTitle(t *testing.T) {
+	base := []string{
+		doc("RancherLines", "rancher", "", "  lines:\n    - id: v2.16\n"),
+		doc("Project", "p", "", projectSpec),
+		doc("Stream", "s", "{project: p}", streamSpec),
+		doc("Artifact", "chart", "{stream: s}", "  kind: helmChart\n  name: c\n"),
+		doc("Artifact", "img", "{stream: s}", artifactSpec),
+		doc("Project", "charts", "", "  repo: {name: acme/charts}\n  pullRequests: {title: \"[{branch}] {chart} {chartVersion}\"}\n  branches: {layout: perLine, lines: [{line: v2.16, branch: dev-v2.16}], intake: {helmChart: {version: {file: \"packages/{chart}/package.yaml\", key: version}}}}\n"),
+		doc("Holding", "lands", "{project: charts, artifact: chart}", "  at: {file: f.yaml, key: .a}\n  holds: {kind: release}\n  landing: {pattern: upstreamPatch}\n"),
+		doc("Holding", "plain", "{project: charts, artifact: img}", "  at: {file: g.yaml, key: .a}\n  holds: {kind: release}\n"),
+	}
+	uses := "  postEdit:\n    - {strategy: {name: x, with: {v: \"{chartBase}\", c: \"{chart}\", h: \"{heldChartBase}\", u: \"{heldUpstream}\"}}}\n"
+
+	t.Run("an Edit of the landing and its holder's title", func(t *testing.T) {
+		rep := validateSet(t, append(base, doc("Edit", "e", "{holding: lands}", uses))...)
+
+		assert.Empty(t, rep.Findings)
+	})
+	t.Run("an Edit of no landing", func(t *testing.T) {
+		rep := validateSet(t, append(base, doc("Edit", "e", "{holding: plain}", uses))...)
+
+		assert.True(t, hasSetError(rep, `Edit "e"`, "spec.postEdit[0].strategy.with.v", "chartBase"), "%v", rep.Findings)
+	})
+	t.Run("a step that makes a landing's name again", func(t *testing.T) {
+		rep := validateSet(t, append(base, doc("Edit", "e", "{holding: lands}", "  preEdit:\n    - {load: {holding: lands, as: chartBase}}\n  postEdit:\n    - {run: x}\n"))...)
+
+		assert.True(t, hasSetError(rep, `Edit "e"`, "spec.preEdit[0].load.as", "chartBase"), "%v", rep.Findings)
+	})
+}
+
 func TestAProjectDoesNotHoldSomethingOfItself(t *testing.T) {
 	p := doc("Project", "p", "", projectSpec)
 	s := doc("Stream", "s", "{project: p}", streamSpec)

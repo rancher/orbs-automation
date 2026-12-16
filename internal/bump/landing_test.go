@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 	"github.com/rancher/orbs-automation/internal/chain/chaintest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -132,4 +133,16 @@ func TestALandingsFloorIsReadFromTheReleasesChart(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "v2.11")
 	})
+}
+
+func TestALandingGivesTheNamesTheConfigAllows(t *testing.T) {
+	route, target := landingRoute(t, "followUpstream", releaseFiles{prodArchiveURL: chartArchive(t, ">= 2.15.0-0 < 2.16.0-0")})
+	land, err := route.landingOf(bg, files{"packages/prod/package.yaml": landedPackage}, target, route.holdingsOf(target), "v1.0.1", "abc")
+	require.NoError(t, err)
+
+	var names []string
+	for name := range land.values {
+		names = append(names, name)
+	}
+	assert.ElementsMatch(t, v1alpha3.LandingNames, names)
 }
