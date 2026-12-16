@@ -7,7 +7,7 @@ import (
 	"github.com/rancher/orbs-automation/internal/bump"
 	"github.com/rancher/orbs-automation/internal/proposal"
 
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/chain/chaintest"
 	"github.com/stretchr/testify/assert"
@@ -314,8 +314,8 @@ func TestRenderPreviewTheKeyIsAVariableOfTheTitle(t *testing.T) {
 func TestRenderPreviewListsThePostEditCommands(t *testing.T) {
 	in := previewFixture(t)
 	in.steps = []bump.StepRef{
-		{Phase: bump.PostEdit, Step: chain.Step{Run: v1alpha2.Command{"scripts/generate-buildconfig"}}},
-		{Phase: bump.PostEdit, Index: 1, Step: chain.Step{Run: v1alpha2.Command{"go", "generate", "./..."}}},
+		{Phase: bump.PostEdit, Step: chain.Step{Run: v1alpha3.Command{"scripts/generate-buildconfig"}}},
+		{Phase: bump.PostEdit, Index: 1, Step: chain.Step{Run: v1alpha3.Command{"go", "generate", "./..."}}},
 	}
 	got, err := renderPreview(in)
 	require.NoError(t, err)
@@ -335,9 +335,9 @@ func TestRenderPreviewAPrereleaseKeepsItsTag(t *testing.T) {
 func TestRenderPreviewHasTheCommitEachStepWouldMakeInTheOrderTheyRun(t *testing.T) {
 	in := previewFixture(t)
 	in.steps = []bump.StepRef{
-		{Phase: bump.PreEdit, Step: chain.Step{Run: v1alpha2.Command{"scripts/prepare"}}},
-		{Phase: bump.PostEdit, Step: chain.Step{Run: v1alpha2.Command{"scripts/generate-buildconfig"}}},
-		{Phase: bump.PostEdit, Index: 1, Step: chain.Step{Run: v1alpha2.Command{"go", "generate", "./..."}}},
+		{Phase: bump.PreEdit, Step: chain.Step{Run: v1alpha3.Command{"scripts/prepare"}}},
+		{Phase: bump.PostEdit, Step: chain.Step{Run: v1alpha3.Command{"scripts/generate-buildconfig"}}},
+		{Phase: bump.PostEdit, Index: 1, Step: chain.Step{Run: v1alpha3.Command{"go", "generate", "./..."}}},
 	}
 
 	got, err := renderPreview(in)
@@ -365,7 +365,7 @@ func TestRenderPreviewWithNoStepsHasNoStepCommits(t *testing.T) {
 
 func TestRenderPreviewTheStepMessagesAreTheOnesARunCommits(t *testing.T) {
 	in := previewFixture(t)
-	in.steps = []bump.StepRef{{Phase: bump.PostEdit, Index: 2, Step: chain.Step{Run: v1alpha2.Command{"gen", "--all"}}}}
+	in.steps = []bump.StepRef{{Phase: bump.PostEdit, Index: 2, Step: chain.Step{Run: v1alpha3.Command{"gen", "--all"}}}}
 	want, err := stepMessage(in)(bump.Unit{Kind: bump.UnitStep, Phase: bump.PostEdit, Index: 2, Run: []string{"gen", "--all"}})
 	require.NoError(t, err)
 

@@ -2,13 +2,13 @@ package chain
 
 import (
 	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 )
 
 // Holding is a place in the holder's repo where a piece of information about a
 // producer lives.
 type Holding struct {
-	Doc      *v1alpha2.Holding
+	Doc      *v1alpha3.Holding
 	holder   *Project
 	producer *Project
 	artifact *Artifact
@@ -34,20 +34,20 @@ func (h *Holding) Pinned() []*Holding { return h.pinned }
 // Acknowledgement says whether the holding's document acknowledges a warning of a
 // rule, about a line when it has one, and the reason when it does.
 func (h *Holding) Acknowledgement(rule, line string) (reason string, ok bool) {
-	return v1alpha2.Acknowledges(h.Doc.Acknowledge, rule, line)
+	return v1alpha3.Acknowledges(h.Doc.Acknowledge, rule, line)
 }
 
 // RuleLocationsDiffer is the rule of the warning that the locations of a holding
 // hold different versions, found by reading a repo.
-const RuleLocationsDiffer = v1alpha2.RuleLocationsDiffer
+const RuleLocationsDiffer = v1alpha3.RuleLocationsDiffer
 
 // RuleSeriesDiffers is the rule of the warning that a series holding holds a series
 // other than the one its stream has for the line, found by reading a repo.
-const RuleSeriesDiffers = v1alpha2.RuleSeriesDiffers
+const RuleSeriesDiffers = v1alpha3.RuleSeriesDiffers
 
 // RuleReleaseDiffers is the rule of the warning that a pulled release holding holds another
 // release than the newest stable one of its stream for the line, found by reading a repo.
-const RuleReleaseDiffers = v1alpha2.RuleReleaseDiffers
+const RuleReleaseDiffers = v1alpha3.RuleReleaseDiffers
 
 // Name is the name of the document.
 func (h *Holding) Name() string { return h.Doc.Name }

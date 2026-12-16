@@ -2,12 +2,12 @@ package chain
 
 import (
 	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 )
 
 // Artifact is one thing each release of a stream produces.
 type Artifact struct {
-	Doc    *v1alpha2.Artifact
+	Doc    *v1alpha3.Artifact
 	stream *Stream
 
 	pins     []*Artifact
@@ -36,10 +36,10 @@ func (a *Artifact) Stream() *Stream { return a.stream }
 func (a *Artifact) Project() *Project { return a.stream.project }
 
 // IsImage reports whether the artifact is a container image, and not a file.
-func (a *Artifact) IsImage() bool { return a.Doc.Spec.Kind == v1alpha2.ArtifactImage }
+func (a *Artifact) IsImage() bool { return a.Doc.Spec.Kind == v1alpha3.ArtifactImage }
 
 // IsGoMod reports whether the artifact is a Go module.
-func (a *Artifact) IsGoMod() bool { return a.Doc.Spec.Kind == v1alpha2.ArtifactGoMod }
+func (a *Artifact) IsGoMod() bool { return a.Doc.Spec.Kind == v1alpha3.ArtifactGoMod }
 
 // Ref is the artifact's name: an image's repository path, or a file's name
 // template.

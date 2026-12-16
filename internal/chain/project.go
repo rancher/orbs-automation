@@ -8,12 +8,12 @@ import (
 	"strings"
 
 	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 )
 
 // Project is a repo as a place, with the streams it releases.
 type Project struct {
-	Doc     *v1alpha2.Project
+	Doc     *v1alpha3.Project
 	graph   *Graph
 	streams []*Stream
 
@@ -104,14 +104,14 @@ func (p *Project) ManagedByLabel() string { return strings.Join(p.ManagedBy(), "
 // shared one and one outside the organization are owned by no team.
 func (p *Project) Owned(team string) bool {
 	by := p.ManagedBy()
-	return team != "" && team != v1alpha2.ManagedByShared && slices.Contains(by, team)
+	return team != "" && team != v1alpha3.ManagedByShared && slices.Contains(by, team)
 }
 
 // Shared reports whether the project is managed by every team together: no team
 // owns it, and any may write into it.
 func (p *Project) Shared() bool {
 	by := p.ManagedBy()
-	return len(by) == 1 && by[0] == v1alpha2.ManagedByShared
+	return len(by) == 1 && by[0] == v1alpha3.ManagedByShared
 }
 
 // DefaultBranch is the repo's default branch.
@@ -249,7 +249,7 @@ func (p *Project) BranchOfLine(line, stage string) (branch string, ok bool) {
 
 // branchesOfLine is every branch a listed line is on: the one, or one for each
 // stage in the order of the project's stages.
-func (p *Project) branchesOfLine(bl v1alpha2.BranchLine) []string {
+func (p *Project) branchesOfLine(bl v1alpha3.BranchLine) []string {
 	switch {
 	case bl.Branch == nil:
 		return []string{p.DefaultBranch()}
@@ -513,7 +513,7 @@ func (p *Project) BranchesOfStage(stage string) []string {
 
 // PullRequests are the conventions for the pull requests opened against the
 // project's repo.
-func (p *Project) PullRequests() v1alpha2.PullRequests { return p.Doc.Spec.PullRequests }
+func (p *Project) PullRequests() v1alpha3.PullRequests { return p.Doc.Spec.PullRequests }
 
 // FinalDestination reports whether releases end in the project: the others ship
 // to it, directly or through another project, and it ships to none.

@@ -12,7 +12,7 @@ import (
 
 // Registry is a place images are published.
 type Registry struct {
-	Role  string // one of the v1alpha2.Registry* values
+	Role  string // one of the v1alpha3.Registry* values
 	Label string // for people: "Docker Hub"
 	Host  string // where the registry API is
 	Name  string // how a reference to it is written, which can differ from Host

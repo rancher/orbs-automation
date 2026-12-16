@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 	"github.com/rancher/orbs-automation/internal/bump"
 	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/chain/chaintest"
@@ -79,7 +79,7 @@ func work(t *testing.T, g *fakeGit) *workdir.Work {
 	return workdir.NewInWorktree(g, "/clone", dir, "bot/x-v0.5.3-main", "a test")
 }
 
-func step(cmd ...string) chain.Step { return chain.Step{Run: v1alpha2.Command(cmd)} }
+func step(cmd ...string) chain.Step { return chain.Step{Run: v1alpha3.Command(cmd)} }
 
 // scene is scc-operator shipping its image to rancher, which holds it in build.yaml,
 // with the given steps before and after the write.
@@ -340,7 +340,7 @@ func subjects(commits []workdir.CommitInfo) []string {
 func TestRunEachCommitHasTheFilesItChanged(t *testing.T) {
 	g := &fakeGit{files: map[string][]string{"commit1": {"build.yaml"}, "commit2": {"generated/a.go", "generated/b.go"}}}
 	w := work(t, g)
-	inv := invocation(t, nil, []chain.Step{{Run: v1alpha2.Command{"gen"}}})
+	inv := invocation(t, nil, []chain.Step{{Run: v1alpha3.Command{"gen"}}})
 
 	out, err := Run(bg, &fakeRunner{}, Input{
 		Work: w, Route: inv.route, Target: inv.target, Message: "Update to v0.5.3", Tag: "v0.5.3", Commit: "abc",

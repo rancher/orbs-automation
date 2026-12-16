@@ -5,13 +5,13 @@ import (
 	"strings"
 
 	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 	"github.com/rancher/orbs-automation/internal/platform/semver"
 )
 
 // Stream is what a project releases.
 type Stream struct {
-	Doc       *v1alpha2.Stream
+	Doc       *v1alpha3.Stream
 	project   *Project
 	artifacts []*Artifact
 }
@@ -115,7 +115,7 @@ func (s *Stream) Serves(line string) bool {
 
 // Stages are the stages of the stream: those written, else its scheme's, which for
 // a chart is the stages of the project's branches.
-func (s *Stream) Stages() []v1alpha2.Stage {
+func (s *Stream) Stages() []v1alpha3.Stage {
 	return s.Doc.EffectiveStages(s.project.Doc.Spec.Branches.Stages())
 }
 
@@ -124,7 +124,7 @@ func (s *Stream) Stages() []v1alpha2.Stage {
 // no series, for a universal stream, and for a calver stream, whose tag carries
 // its line and is read by the tag scheme.
 func (s *Stream) LineOf(tag string) (line string, ok bool) {
-	if s.Doc.Spec.Universal || s.Doc.Spec.Scheme == v1alpha2.SchemeCalverLineStage {
+	if s.Doc.Spec.Universal || s.Doc.Spec.Scheme == v1alpha3.SchemeCalverLineStage {
 		return "", false
 	}
 	for _, l := range s.Doc.Spec.Lines {

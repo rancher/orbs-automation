@@ -4,12 +4,12 @@ import (
 	"strings"
 
 	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 )
 
 // Edit is the extra steps of shipping into the holdings it follows.
 type Edit struct {
-	Doc      *v1alpha2.Edit
+	Doc      *v1alpha3.Edit
 	holdings []*Holding
 }
 
@@ -59,7 +59,7 @@ func (e *Edit) With() map[string][]string {
 }
 
 // withOf is a strategy's values as lists of templates.
-func withOf(with map[string]v1alpha2.Value) map[string][]string {
+func withOf(with map[string]v1alpha3.Value) map[string][]string {
 	if with == nil {
 		return nil
 	}
@@ -107,7 +107,7 @@ func (s Step) String() string {
 }
 
 // FromProducer reports whether the step's program comes from the producer's repo.
-func (s Step) FromProducer() bool { return s.From == v1alpha2.FromProducer }
+func (s Step) FromProducer() bool { return s.From == v1alpha3.FromProducer }
 
 // AppliesTo reports whether the step runs for a line.
 func (s Step) AppliesTo(line string) bool {
@@ -126,7 +126,7 @@ func (e *Edit) Steps(line string) (pre, post []Step) {
 	return stepsFor(e.PreEdit(), line), stepsFor(e.PostEdit(), line)
 }
 
-func stepsOf(steps []v1alpha2.Step) []Step {
+func stepsOf(steps []v1alpha3.Step) []Step {
 	out := make([]Step, len(steps))
 	for i, st := range steps {
 		out[i] = Step{Run: st.Run, From: st.From, Since: st.Since, Until: st.Until, CommitTitle: st.CommitTitle, JoinNext: st.JoinNext}

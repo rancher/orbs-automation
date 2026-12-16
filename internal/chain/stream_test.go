@@ -3,7 +3,7 @@ package chain_test
 import (
 	"testing"
 
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha2"
+	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
 	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/chain/chaintest"
 	"github.com/stretchr/testify/assert"
@@ -94,10 +94,10 @@ func TestTheStagesOfAStream(t *testing.T) {
 		return nil
 	}
 
-	assert.Equal(t, []v1alpha2.Stage{{Name: "dev", Prerelease: true}, {Name: "stable"}}, byName("assets", "calver").Stages())
-	assert.Equal(t, []v1alpha2.Stage{{Name: "dev", Prerelease: true}, {Name: "stable"}}, byName("charts", "chart").Stages())
+	assert.Equal(t, []v1alpha3.Stage{{Name: "dev", Prerelease: true}, {Name: "stable"}}, byName("assets", "calver").Stages())
+	assert.Equal(t, []v1alpha3.Stage{{Name: "dev", Prerelease: true}, {Name: "stable"}}, byName("charts", "chart").Stages())
 	assert.Empty(t, byName("assets", "semver").Stages())
-	assert.Equal(t, []v1alpha2.Stage{{Name: "nightly", Prerelease: true}}, byName("assets", "written").Stages())
+	assert.Equal(t, []v1alpha3.Stage{{Name: "nightly", Prerelease: true}}, byName("assets", "written").Stages())
 }
 
 func TestTheLineOfATag(t *testing.T) {
