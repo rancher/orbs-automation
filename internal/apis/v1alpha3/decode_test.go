@@ -120,7 +120,7 @@ spec:
   finalDestination: true
   pullRequests:
     title: "[{branch}] {package} {chartVersion} {action}"
-    branchPrefix: "bot/{source}-"
+    branchPrefix: "bot/{consumer}-"
     labels: [status/auto-created]
     botLabels: [origin/bot]
     pushTo: fork
@@ -137,7 +137,7 @@ spec:
 	assert.Equal(t, Repo{Name: "rancher/charts", ManagedBy: ManagedBy{"release-team"}, DefaultBranch: "dev-v2.16"}, p.Spec.Repo)
 	assert.True(t, p.Spec.FinalDestination)
 	assert.Equal(t, PullRequests{
-		Title: "[{branch}] {package} {chartVersion} {action}", BranchPrefix: "bot/{source}-",
+		Title: "[{branch}] {package} {chartVersion} {action}", BranchPrefix: "bot/{consumer}-",
 		Labels: []string{"status/auto-created"}, BotLabels: []string{"origin/bot"}, PushTo: "fork",
 	}, p.Spec.PullRequests)
 	require.Len(t, p.Spec.Branches, 1, "a mapping is one block")

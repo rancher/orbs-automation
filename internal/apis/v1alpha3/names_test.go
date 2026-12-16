@@ -83,16 +83,15 @@ func TestADocumentRefusesANameNotKnownThere(t *testing.T) {
 }
 
 func TestABranchPrefixReadsOnlyTheTargetsNames(t *testing.T) {
-	prefixed := func(prefix string) []string {
-		docs := namesSet(plainTitle, plainAt, plainForm, plainArtifact, plainEdit)
-		docs[1] = doc("Project", "p", "", "  repo: {name: acme/a}\n  pullRequests: {branchPrefix: \""+prefix+"\"}\n")
-		return docs
+	prefixed := func(prefix string) string {
+		return "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: p\nspec:\n  repo: {name: acme/a}\n  pullRequests: {branchPrefix: \"" + prefix + "\"}\n"
 	}
 
-	assert.Empty(t, validateSet(t, prefixed("bot/{consumer}/{consumerRepo}/{line}/")...).Findings)
+	_, rep := decodeReport(t, prefixed("bot/{consumer}/{consumerRepo}/{line}/"))
+	assert.Empty(t, rep.Findings)
 	for _, name := range []string{"source", "version", "changedFiles"} {
-		rep := validateSet(t, prefixed("bot/{"+name+"}/")...)
+		_, rep := decodeReport(t, prefixed("bot/{"+name+"}/"))
 
-		assert.True(t, hasSetError(rep, `Project "p"`, "spec.pullRequests.branchPrefix", name), "{%s}: %v", name, rep.Findings)
+		assert.True(t, hasError(rep, "spec.pullRequests.branchPrefix", name), "{%s}: %v", name, rep.Findings)
 	}
 }

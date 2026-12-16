@@ -198,14 +198,13 @@ func TestARepoNameHasNoSpaces(t *testing.T) {
 }
 
 func TestAPrefixThatRepeatsTheKeyIsAWarningAndStillValid(t *testing.T) {
-	rep := validateSet(t, doc("Project", "p", "", projectSpec+"  pullRequests: {branchPrefix: \"bot/{source}-{tag}-\"}\n"))
+	rep := validateSet(t, doc("Project", "p", "", projectSpec+"  pullRequests: {branchPrefix: \"bot/{branch}-\"}\n"))
 
 	require.NoError(t, rep.Err())
 	got := warningsOf(rep, RuleBranchPrefixRedundantVar)
-	require.Len(t, got, 2, "one for each variable")
+	require.Len(t, got, 1, "the branch is the one name a prefix reads that the key says")
 	assert.Equal(t, "spec.pullRequests.branchPrefix", got[0].Path)
-	assert.Contains(t, got[0].Msg, "{source}")
-	assert.Contains(t, got[1].Msg, "{tag}")
+	assert.Contains(t, got[0].Msg, "{branch}")
 }
 
 func TestAPrefixThatSaysNothingTwiceHasNoWarning(t *testing.T) {
@@ -215,7 +214,7 @@ func TestAPrefixThatSaysNothingTwiceHasNoWarning(t *testing.T) {
 }
 
 func TestAnAcknowledgementSilencesTheRedundantPrefixWarning(t *testing.T) {
-	spec := projectSpec + "  pullRequests: {branchPrefix: \"bot/{source}-\"}\n"
+	spec := projectSpec + "  pullRequests: {branchPrefix: \"bot/{branch}-\"}\n"
 	rep := validateSet(t, docAck("Project", "p", "", "  - {rule: branch-prefix-redundant-var, reason: the old names stay until the PRs of them are gone}\n", spec))
 
 	assert.NoError(t, rep.Err())

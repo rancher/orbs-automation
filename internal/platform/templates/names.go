@@ -51,8 +51,9 @@ var (
 	// TextVars: a Project's pullRequests title and gero's pull request texts, and the
 	// landing's names of a project that holds one.
 	TextVars = Join(ReleaseNames, TargetNames, ChangeNames)
-	// PrefixVars: a Project's pullRequests.branchPrefix, and the user file's.
-	PrefixVars = slices.DeleteFunc(slices.Clone(TextVars), func(v string) bool { return v == "key" })
+	// PrefixVars: a Project's pullRequests.branchPrefix, and the user file's: the
+	// names every command that makes a branch knows.
+	PrefixVars = Join(TargetNames)
 )
 
 // Join is the names of several groups, in order, each once.

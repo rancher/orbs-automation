@@ -9,6 +9,8 @@ package texts
 import (
 	"embed"
 	"strings"
+
+	"github.com/rancher/orbs-automation/internal/platform/templates"
 )
 
 //go:embed defaults/*
@@ -84,7 +86,7 @@ func SyncStepCommitMessage() string { return text("sync_step_commit.txt") + "\n"
 func SyncStrategyCommitMessage() string { return text("sync_strategy_commit.txt") + "\n" }
 
 // SyncVars are the variables the texts of a sync may use.
-var SyncVars = []string{"holdings", "count", "line", "branch", "consumer", "consumerRepo", "changes", "marker", "key", "command", "phase", "strategy", "edit"}
+var SyncVars = templates.Join(templates.TargetNames, templates.SyncNames)
 
 // StrategyCommitMessage is the commit message of a strategy that changed files:
 // which strategy ran, what it changed, where it fits in the bump, and the
@@ -100,10 +102,7 @@ func StepCommitMessage() string { return text("step_commit.txt") + "\n" }
 //
 //	command  the step's command, as written
 //	phase    where the step runs, such as "method postEdit"
-var StepCommitVars = []string{
-	"tag", "prefix", "bareTag", "version", "releaseType", "commit", "source", "sourceRepo", "sourceReleaseURL",
-	"consumer", "consumerRepo", "line", "branch", "command", "phase",
-}
+var StepCommitVars = templates.Join(templates.ReleaseNames, templates.TargetNames, []string{"command", "phase"})
 
 // StrategyCommitVars are the variables of the commit message of a strategy: the
 // ones that say what the bump is, and which strategy this is.
@@ -111,10 +110,7 @@ var StepCommitVars = []string{
 //	strategy  the strategy's name, such as goBump
 //	edit      the edit that names the strategy
 //	changes   what the strategy changed, one bullet for each
-var StrategyCommitVars = []string{
-	"tag", "prefix", "bareTag", "version", "releaseType", "commit", "source", "sourceRepo", "sourceReleaseURL",
-	"consumer", "consumerRepo", "line", "branch", "strategy", "edit", "changes",
-}
+var StrategyCommitVars = templates.Join(templates.ReleaseNames, templates.TargetNames, []string{"strategy", "edit", "changes"})
 
 // BackportTitle is the PR title of a backport: the original title, and the line it is carried
 // to. It may use BackportVars.
@@ -145,4 +141,4 @@ func BackportBundleBody() string { return text("backport_bundle_body.md") + "\n"
 //	conflicts     a section naming the files resolved by hand, or nothing
 //	marker        the hidden block that makes the PR known to a later run
 //	key           the end of the branch name that gero builds
-var BackportVars = []string{"line", "branch", "consumer", "consumerRepo", "number", "title", "url", "numbers", "prs", "skipped", "commits", "conflicts", "marker", "key"}
+var BackportVars = templates.Join(templates.TargetNames, templates.BackportNames)

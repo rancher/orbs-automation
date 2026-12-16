@@ -160,11 +160,11 @@ func TestRenderPreviewTheDevelopmentBranch(t *testing.T) {
 func TestRenderPreviewUsesTheProjectsTitleLabelsAndPrefix(t *testing.T) {
 	in := previewFixture(t)
 	in.consumer = projectWith(t, "rancher", "rancher/rancher",
-		`{title: "Bump {source} ({version}) on {branch}", branchPrefix: "auto/{source}/", labels: [status/auto-created, team/orbs]}`)
+		`{title: "Bump {source} ({version}) on {branch}", branchPrefix: "auto/{consumer}/", labels: [status/auto-created, team/orbs]}`)
 	got, err := renderPreview(in)
 	require.NoError(t, err)
 	assert.Equal(t, "Bump scc-operator (0.5.3) on release/v2.15", got.Title)
-	assert.Equal(t, "auto/scc-operator/scc-operator-v0.5.3-v2.15", got.Branch, "the key follows whatever the prefix says")
+	assert.Equal(t, "auto/rancher/scc-operator-v0.5.3-v2.15", got.Branch, "the key follows whatever the prefix says")
 	assert.Equal(t, []string{"status/auto-created", "team/orbs"}, got.Labels)
 }
 
