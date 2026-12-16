@@ -120,6 +120,55 @@ func TestReleaseOfAPartIsThatPartsFile(t *testing.T) {
 	assert.Equal(t, "https://github.com/acme/prod/releases/download/v1.2.0/prod-crd-1.2.0.tgz", rel.URL)
 }
 
+// wholeCharts is a Holding of both parts of a chart and its CRD chart, each at its
+// own key of one package file.
+func wholeCharts(t *testing.T) *chain.Holding {
+	t.Helper()
+	g := chaintest.Load(t,
+		chaintest.Lines("v2.16"),
+		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
+		chaintest.Doc("Stream", "prod", "{project: prod}", "  universal: true\n"),
+		chaintest.Doc("Artifact", "charts", "{stream: prod}", "  kind: helmChart\n  parts: [{name: prod}, {name: prod-crd}]\n"),
+		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n"),
+		chaintest.Doc("Holding", "h", "{project: cons, artifact: charts}",
+			"  at:\n    - {file: package.yaml, key: url, part: prod}\n    - {file: package.yaml, key: crd, part: prod-crd}\n  holds: {kind: release, form: \"{url}\"}\n"),
+	)
+	return g.Holdings()[0]
+}
+
+const packageYAML = "url: https://github.com/acme/prod/releases/download/v1.1.0/prod-1.1.0.tgz\ncrd: https://github.com/acme/prod/releases/download/v1.1.0/prod-crd-1.1.0.tgz\n"
+
+func TestAHoldingOfAWholeArtifactIsOfItsFirstPartAndHoldsEachPartAtItsLocations(t *testing.T) {
+	h := wholeCharts(t)
+	locs := h.Locations()
+	require.Len(t, locs, 2)
+	assert.Equal(t, "charts/prod", h.Artifact().Name(), "the Holding is of its first part")
+	assert.Equal(t, "charts/prod", h.ArtifactAt(locs[0]).Name())
+	assert.Equal(t, "charts/prod-crd", h.ArtifactAt(locs[1]).Name())
+}
+
+func TestApplyHoldingOfAWholeArtifactWritesEachPartsFile(t *testing.T) {
+	h := wholeCharts(t)
+	rel, err := ReleaseOf(h, "v1.2.0", "c")
+	require.NoError(t, err)
+	tree := files{"package.yaml": packageYAML}
+
+	before, err := CheckHolding(bg, tree, h, "v2.16", "main", rel)
+	require.NoError(t, err)
+	assert.False(t, before.Differ(), "the two parts are of one release")
+	require.Len(t, before.Locations, 2)
+	assert.Equal(t, RelationOlder, before.Locations[1].Relation)
+
+	got, err := ApplyHolding(bg, tree, h, "v2.16", "main", rel)
+
+	require.NoError(t, err)
+	assert.True(t, got.Changed)
+	assert.Equal(t, "url: https://github.com/acme/prod/releases/download/v1.2.0/prod-1.2.0.tgz\ncrd: https://github.com/acme/prod/releases/download/v1.2.0/prod-crd-1.2.0.tgz\n", tree["package.yaml"])
+	after, err := CheckHolding(bg, tree, h, "v2.16", "main", rel)
+	require.NoError(t, err)
+	assert.True(t, after.UpToDate)
+}
+
 func TestReleaseOfATagWithAPrefix(t *testing.T) {
 	h := holdingsOfStream(t, "  tagPattern: \"pkg-a/v*\"\n  universal: true\n", imageHolding, chartHolding)
 
