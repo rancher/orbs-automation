@@ -13,7 +13,9 @@ import (
 const (
 	ArtifactImage = "image"
 	ArtifactFile  = "file"
-	ArtifactGoMod = "gomod"
+	// ArtifactHelmChart is a file of the release that is a packaged Helm chart.
+	ArtifactHelmChart = "helmChart"
+	ArtifactGoMod     = "gomod"
 
 	RegistryDockerHub       = "dockerhub"
 	RegistryPrimeStaging    = "prime-staging"

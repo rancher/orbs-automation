@@ -41,8 +41,12 @@ func (a *Artifact) IsImage() bool { return a.Doc.Spec.Kind == v1alpha3.ArtifactI
 // IsGoMod reports whether the artifact is a Go module.
 func (a *Artifact) IsGoMod() bool { return a.Doc.Spec.Kind == v1alpha3.ArtifactGoMod }
 
-// Ref is the artifact's name: an image's repository path, or a file's name
-// template.
+// FileName is the name template of the file of a release that is the artifact,
+// for an artifact that is not an image or a Go module.
+func (a *Artifact) FileName() string { return a.Doc.Spec.Name }
+
+// Ref is the artifact's name: an image's repository path, a file's name
+// template, a chart's name or a module path.
 func (a *Artifact) Ref() string { return a.Doc.Spec.Name }
 
 // Registries are the registries an image is checked in: those written, else

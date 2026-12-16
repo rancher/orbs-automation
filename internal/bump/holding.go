@@ -49,9 +49,9 @@ func ReleaseOf(h *chain.Holding, tag, commit string) (Release, error) {
 		rel.Image = a.Ref()
 		return rel, nil
 	}
-	file, err := templates.Render(a.Ref(), map[string]string{"tag": rel.Tag, "version": rel.Version})
+	file, err := templates.Render(a.FileName(), map[string]string{"tag": rel.Tag, "version": rel.Version})
 	if err != nil {
-		return Release{}, fmt.Errorf("Artifact %q: name %q: %w", a.Name(), a.Ref(), err)
+		return Release{}, fmt.Errorf("Artifact %q: file %q: %w", a.Name(), a.FileName(), err)
 	}
 	rel.File = file
 	rel.URL = fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", rel.SourceRepo, tag, file)
