@@ -68,14 +68,30 @@ func TestParseReadsWhatCompileWroteForTheDesignFixture(t *testing.T) {
 	assert.NotEmpty(t, g.Projects())
 }
 
+func TestCompileWritesTheHeaderInTheBundleGroup(t *testing.T) {
+	assert.True(t, strings.HasPrefix(string(compiled(t)), "apiVersion: bundle.gero/v1\n"))
+}
+
 func TestParseOfANewerAPIVersionIsUnsupportedAndNamesBothVersions(t *testing.T) {
-	newer := strings.Replace(string(compiled(t)), "apiVersion: gero-bundle/v1", "apiVersion: gero-bundle/v2", 1)
+	newer := strings.Replace(string(compiled(t)), "apiVersion: bundle.gero/v1", "apiVersion: bundle.gero/v2", 1)
 
 	_, _, err := Parse([]byte(newer))
 
 	require.ErrorIs(t, err, ErrUnsupported)
-	assert.Contains(t, err.Error(), "gero-bundle/v2")
+	assert.Contains(t, err.Error(), "bundle.gero/v2")
+	assert.Contains(t, err.Error(), "bundle.gero/v1")
+}
+
+// A bundle of the header's older form is one this gero knows but does not read,
+// so a caller falls back to another bundle instead of calling it broken.
+func TestParseOfTheOlderHeaderFormIsUnsupportedAndNamesBothVersions(t *testing.T) {
+	older := "apiVersion: gero-bundle/v1\nkind: Bundle\nformatVersion: 1\ngeroVersion: v0.5.0\nsourceCommit: abc\ncompiledAt: 2026-01-02T03:04:05Z\n"
+
+	_, _, err := Parse([]byte(older))
+
+	require.ErrorIs(t, err, ErrUnsupported)
 	assert.Contains(t, err.Error(), "gero-bundle/v1")
+	assert.Contains(t, err.Error(), "bundle.gero/v1")
 }
 
 func TestParseOfANewerFormatVersionIsUnsupportedAndNamesBothVersions(t *testing.T) {
