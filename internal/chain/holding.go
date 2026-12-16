@@ -127,7 +127,12 @@ func (h *Holding) Locations() []Location {
 
 // Landing is the pattern of the holding's landing, by which its team forms the
 // version it makes in the holder; empty for a holding that is no landing.
-func (h *Holding) Landing() string { return "" }
+func (h *Holding) Landing() string {
+	if h.Doc.Spec.Landing == nil {
+		return ""
+	}
+	return h.Doc.Spec.Landing.Pattern
+}
 
 // ArtifactAt is the artifact held at a location: the part it names, for a Holding
 // of a whole Artifact with parts, else the holding's artifact.

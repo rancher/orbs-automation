@@ -3,7 +3,7 @@ package bump
 import (
 	"testing"
 
-	v1alpha3 "github.com/rancher/orbs-automation/internal/apis/v1alpha3"
+	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -30,7 +30,7 @@ func TestFollowUpstreamMovesTheBaseAsTheUpstreamMovedUnderItsFloor(t *testing.T)
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := ChartBase(v1alpha3.PatternFollowUpstream, tt.floor, tt.base, tt.from, tt.to)
+			got, err := ChartBase(chain.PatternFollowUpstream, tt.floor, tt.base, tt.from, tt.to)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -50,7 +50,7 @@ func TestUpstreamPatchIsTheFloorAndTheUpstreamsPatch(t *testing.T) {
 		{"a tag with its v", 111, "v0.12.3", "111.0.3"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := ChartBase(v1alpha3.PatternUpstreamPatch, tt.floor, "107.0.2", "0.7.2", tt.to)
+			got, err := ChartBase(chain.PatternUpstreamPatch, tt.floor, "107.0.2", "0.7.2", tt.to)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got, "what the branch holds does not matter")
@@ -65,12 +65,12 @@ func TestChartBaseRefusesWhatItHasNoRuleFor(t *testing.T) {
 		base, from, to, want string
 	}{
 		{"a pattern that is not one", "weekly", 110, "110.0.4", "11.0.5", "11.0.6", "weekly"},
-		{"no floor", v1alpha3.PatternUpstreamPatch, 0, "", "", "0.7.3", "floor"},
-		{"a base that is not three numbers", v1alpha3.PatternFollowUpstream, 110, "110.0", "11.0.5", "11.0.6", "base"},
-		{"a base with a prerelease", v1alpha3.PatternFollowUpstream, 110, "110.0.4-rc.1", "11.0.5", "11.0.6", "base"},
-		{"an upstream held that is not a version", v1alpha3.PatternFollowUpstream, 110, "110.0.4", "latest", "11.0.6", "upstream"},
-		{"a release that is not a version", v1alpha3.PatternFollowUpstream, 110, "110.0.4", "11.0.5", "next", "release"},
-		{"an upstream major that moved under the same floor", v1alpha3.PatternFollowUpstream, 110, "110.0.4", "11.0.5", "12.0.0", "floor"},
+		{"no floor", chain.PatternUpstreamPatch, 0, "", "", "0.7.3", "floor"},
+		{"a base that is not three numbers", chain.PatternFollowUpstream, 110, "110.0", "11.0.5", "11.0.6", "base"},
+		{"a base with a prerelease", chain.PatternFollowUpstream, 110, "110.0.4-rc.1", "11.0.5", "11.0.6", "base"},
+		{"an upstream held that is not a version", chain.PatternFollowUpstream, 110, "110.0.4", "latest", "11.0.6", "upstream"},
+		{"a release that is not a version", chain.PatternFollowUpstream, 110, "110.0.4", "11.0.5", "next", "release"},
+		{"an upstream major that moved under the same floor", chain.PatternFollowUpstream, 110, "110.0.4", "11.0.5", "12.0.0", "floor"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

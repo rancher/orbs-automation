@@ -188,15 +188,25 @@ func (r Route) Values(ctx context.Context, src Tree, t Target, tag, commit strin
 	if err != nil {
 		return nil, err
 	}
+	land, err := r.landingOf(ctx, src, t, holdings, tag, commit)
+	if err != nil {
+		return nil, err
+	}
 	pre, _ := r.allSteps(t)
 	contexts := map[string]map[string]string{} // each edit's context, as a run has it
 	out := map[string]string{subjectName: subject}
+	if land != nil {
+		maps.Copy(out, land.values)
+	}
 	for _, ref := range pre {
 		if !ref.Step.IsLoad() && !ref.Step.IsCompute() {
 			continue
 		}
 		if contexts[ref.Edit] == nil {
 			contexts[ref.Edit] = contextOf(rel, subject)
+			if land != nil {
+				maps.Copy(contexts[ref.Edit], land.values)
+			}
 		}
 		value, _, err := stepValue(ctx, src, t, byName[ref.Edit], ref.Step, contexts[ref.Edit], rel)
 		if err != nil {
@@ -986,10 +996,17 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 	if err != nil {
 		return Result{}, err
 	}
-	values := map[string]map[string]string{} // each edit's context: the release's variables, the subject and what its steps made
+	land, err := r.landingOf(ctx, tree, t, holdings, tag, commit) // read before anything is written
+	if err != nil {
+		return Result{}, err
+	}
+	values := map[string]map[string]string{} // each edit's context: the release's variables, the subject, the landing's names and what its steps made
 	valuesOf := func(edit string) map[string]string {
 		if values[edit] == nil {
 			values[edit] = contextOf(rel, subject)
+			if land != nil {
+				maps.Copy(values[edit], land.values)
+			}
 		}
 		return values[edit]
 	}
@@ -1064,6 +1081,16 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 		res.Changes = append(res.Changes, got.Changes...)
 		wrote = append(wrote, got.Changes...)
 		written[h] = got.Changes
+	}
+	if land != nil { // the landing's base, at the intake, with its holding's write
+		got, err := applyPlaces(ctx, tree, land.holding, []Place{land.base}, []string{land.values[nameChartBase]})
+		if err != nil {
+			return res, fmt.Errorf("the landing of Holding %q: %w", land.holding.Name(), err)
+		}
+		res.Changed = res.Changed || got.Changed
+		res.Changes = append(res.Changes, got.Changes...)
+		wrote = append(wrote, got.Changes...)
+		written[land.holding] = append(written[land.holding], got.Changes...)
 	}
 	for _, ed := range chain.EditsOf(holdings) {
 		for _, h := range ed.Holdings() {

@@ -15,6 +15,10 @@ const (
 	HoldsOwnVersion = "ownVersion"
 	AcceptAll       = "all"
 
+	// The patterns of a landing: how a chart's team forms its minor and patch.
+	PatternFollowUpstream = "followUpstream"
+	PatternUpstreamPatch  = "upstreamPatch"
+
 	RegistryDockerHub       = "dockerhub"
 	RegistryPrimeStaging    = "prime-staging"
 	RegistryPrimeProduction = "prime-production"

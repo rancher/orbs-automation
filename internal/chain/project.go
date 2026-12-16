@@ -481,7 +481,12 @@ func (p *Project) ReleaseTargetsOf(line string) []ReleaseTarget {
 // lands on its branch of a line: a file and a key, templates over {chart}, and the
 // format. ok is false when the line's block gives no intake of one.
 func (p *Project) HelmChartIntake(line string) (file, key, format string, ok bool) {
-	return "", "", "", false
+	b := p.Doc.Spec.Branches.BlockOf(line)
+	if b == nil || b.Intake == nil || b.Intake.HelmChart == nil {
+		return "", "", "", false
+	}
+	v := b.Intake.HelmChart.Version
+	return v.File, v.Key, v.Format, true
 }
 
 // FloorOf is the floor a chart stream of the project gives a line, the first to

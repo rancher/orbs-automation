@@ -19,6 +19,8 @@ func TestTheNamesTheDomainUsesAreTheOnesTheConfigAccepts(t *testing.T) {
 		v1alpha3.HoldsBranch:             chain.HoldsBranch,
 		v1alpha3.HoldsOwnVersion:         chain.HoldsOwnVersion,
 		v1alpha3.AcceptAll:               chain.AcceptAll,
+		v1alpha3.PatternFollowUpstream:   chain.PatternFollowUpstream,
+		v1alpha3.PatternUpstreamPatch:    chain.PatternUpstreamPatch,
 		v1alpha3.RegistryDockerHub:       chain.RegistryDockerHub,
 		v1alpha3.RegistryPrimeStaging:    chain.RegistryPrimeStaging,
 		v1alpha3.RegistryPrimeProduction: chain.RegistryPrimeProduction,

@@ -1,11 +1,12 @@
 package bump
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
 
-	"github.com/rancher/orbs-automation/internal/apis/v1alpha3"
+	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/platform/semver"
 )
 
@@ -15,19 +16,19 @@ import (
 // version of the release that lands.
 func ChartBase(pattern string, floor int, heldBase, heldUpstream, version string) (string, error) {
 	if floor <= 0 {
-		return "", fmt.Errorf("no floor: the chart's Rancher range gives no line charts has a floor for")
+		return "", errors.New("no floor: the chart's Rancher range gives no line charts has a floor for")
 	}
 	to, ok := semver.Parse(version)
 	if !ok {
 		return "", fmt.Errorf("the release %q is not a version of the upstream", version)
 	}
 	switch pattern {
-	case v1alpha3.PatternUpstreamPatch:
+	case chain.PatternUpstreamPatch:
 		return fmt.Sprintf("%d.0.%d", floor, to.Patch), nil
-	case v1alpha3.PatternFollowUpstream:
+	case chain.PatternFollowUpstream:
 		return followUpstreamBase(floor, heldBase, heldUpstream, to)
 	}
-	return "", fmt.Errorf("no pattern %q: there are %s and %s", pattern, v1alpha3.PatternFollowUpstream, v1alpha3.PatternUpstreamPatch)
+	return "", fmt.Errorf("no pattern %q: there are %s and %s", pattern, chain.PatternFollowUpstream, chain.PatternUpstreamPatch)
 }
 
 // followUpstreamBase is BRO's pattern: the base is kept when the upstream's version
