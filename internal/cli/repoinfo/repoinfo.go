@@ -158,7 +158,8 @@ func gather(ws Workspace, team string, open Opener, slugs []string) (Info, error
 		}
 		for _, line := range st.Lines() {
 			series, _ := st.Series(line)
-			si.Lines = append(si.Lines, StreamLineInfo{Line: line, Series: series})
+			floor, _ := st.Floor(line)
+			si.Lines = append(si.Lines, StreamLineInfo{Line: line, Series: series, Floor: floor})
 		}
 		i.Streams = append(i.Streams, si)
 	}
@@ -277,7 +278,11 @@ func renderStream(b *strings.Builder, view *style.Renderer, st StreamInfo) {
 	}
 	table := [][]string{{"  " + view.Style(style.Dim, "LINE"), view.Style(style.Dim, "SERIES")}}
 	for _, l := range st.Lines {
-		table = append(table, []string{"  " + l.Line, l.Series})
+		versions := l.Series
+		if l.Floor > 0 {
+			versions = fmt.Sprintf("floor %d", l.Floor)
+		}
+		table = append(table, []string{"  " + l.Line, versions})
 	}
 	b.WriteString(ui.Align(table, view.Width))
 }

@@ -358,7 +358,7 @@ func latestCell(v ship.HeldValue) string {
 func targets(p *chain.Project) []Target {
 	var out []Target
 	for _, t := range p.ReleaseTargets() {
-		out = append(out, Target{Line: t.Line, Series: t.Series, Stage: t.Stage, Branch: t.Branch, IsDefaultBranch: t.IsDefault})
+		out = append(out, Target{Line: t.Line, Series: t.Series, Floor: t.Floor, Stage: t.Stage, Branch: t.Branch, IsDefaultBranch: t.IsDefault})
 	}
 	return out
 }

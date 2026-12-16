@@ -375,7 +375,7 @@ func (m mapper) feedsHub(p *chain.Project, r bump.Route, line string, hubNode No
 	if err != nil || !slices.Contains(branches, hubNode.Branch) {
 		return Link{}, fmt.Sprintf("%s %s does not reach %s %s (%v)", p.Name(), line, m.hub.Name(), line, err), false
 	}
-	return Link{Project: p.Slug(), Name: p.Name(), Holdings: holdingNames(r), Series: pl.Series, Branch: pl.Branch}, "", true
+	return Link{Project: p.Slug(), Name: p.Name(), Holdings: holdingNames(r), Series: pl.Series, Floor: pl.Floor, Branch: pl.Branch}, "", true
 }
 
 // producerLink is the link of a producer on a line, as the project it ships to has
@@ -394,7 +394,7 @@ func producerLink(r bump.Route, line string) (Link, bool) {
 	if !ok {
 		return Link{}, false
 	}
-	return Link{Project: p.Slug(), Name: p.Name(), Holdings: held, Series: pl.Series, Branch: pl.Branch}, true
+	return Link{Project: p.Slug(), Name: p.Name(), Holdings: held, Series: pl.Series, Floor: pl.Floor, Branch: pl.Branch}, true
 }
 
 // shipsTo is the link to the consumer of route r that a release of its producer for
@@ -421,7 +421,7 @@ func nodeOf(p *chain.Project, line string) (Node, bool) {
 	if len(rows) == 0 {
 		return Node{}, false
 	}
-	node := Node{Project: p.Slug(), Name: p.Name(), Series: rows[0].Series}
+	node := Node{Project: p.Slug(), Name: p.Name(), Series: rows[0].Series, Floor: rows[0].Floor}
 	// A line that has a branch for each stage has no one branch to name.
 	if len(rows) == 1 && rows[0].Stage == "" {
 		node.Branch, node.IsDefaultBranch = rows[0].Branch, rows[0].IsDefault
@@ -553,6 +553,9 @@ func branchText(n Node) string {
 	if n.Series != "" {
 		text += "  series " + n.Series
 	}
+	if n.Floor > 0 {
+		text += "  " + floorText(n.Floor)
+	}
 	return text
 }
 
@@ -561,8 +564,14 @@ func seriesText(l Link) string {
 	if l.Universal {
 		return "any release"
 	}
+	if l.Floor > 0 {
+		return floorText(l.Floor)
+	}
 	return l.Series
 }
+
+// floorText is a chart line's floor, as text.
+func floorText(floor int) string { return fmt.Sprintf("floor %d", floor) }
 
 func takesRow(view *style.Renderer, l Link) []string {
 	branch := l.Branch

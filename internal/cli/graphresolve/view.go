@@ -218,6 +218,14 @@ type row struct {
 	pending                     bool
 }
 
+// versions is what a row's line releases: its series, or for a chart its floor.
+func (r row) versions() string {
+	if r.floor > 0 {
+		return fmt.Sprintf("floor %d", r.floor)
+	}
+	return r.series
+}
+
 // rows are the release lines of a project to draw, newest line first and a line's
 // stages in the order of the project's, only the one line when the view is of one.
 func (v *view) rows(p *chain.Project) []row {
@@ -226,7 +234,7 @@ func (v *view) rows(p *chain.Project) []row {
 		if t.Line == "" || (v.line != "" && lines.Normalize(t.Line) != lines.Normalize(v.line)) {
 			continue
 		}
-		out = append(out, row{line: t.Line, stage: t.Stage, branch: t.Branch, series: t.Series, pending: t.Branch == ""})
+		out = append(out, row{line: t.Line, stage: t.Stage, branch: t.Branch, series: t.Series, floor: t.Floor, pending: t.Branch == ""})
 	}
 	slices.SortStableFunc(out, func(a, c row) int { return lines.Compare(c.line, a.line) })
 	return out
