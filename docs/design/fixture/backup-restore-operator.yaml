@@ -39,13 +39,13 @@ apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: bro-chart
 refs: {stream: backup-restore-operator}
-spec: {kind: file, name: "rancher-backup-{version}.tgz"}
+spec: {kind: helmChart, name: rancher-backup}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: bro-crd-chart
 refs: {stream: backup-restore-operator}
-spec: {kind: file, name: "rancher-backup-crd-{version}.tgz"}
+spec: {kind: helmChart, name: rancher-backup-crd}
 ---
 # What BRO holds: the kuberlr image tag in its chart values.
 apiVersion: graph.gero/v1alpha3

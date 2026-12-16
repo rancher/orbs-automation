@@ -42,7 +42,7 @@ apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: remotedialer-proxy-chart
 refs: {stream: remotedialer-proxy}
-spec: {kind: file, name: "remotedialer-proxy-{version}.tgz"}
+spec: {kind: helmChart, name: remotedialer-proxy}
 ---
 # What remotedialer-proxy holds of wrangler, in go.mod: a Holding for each minor and the lines that hold it, as BRO does. Each wrangler release goes with the lasso its own go.mod requires (the Artifacts pin it), so lasso is held too. v2.12 holds wrangler 3.2, a minor with no Stream, so that line stays unresolved until one is added. Not modelled: dynamiclistener and remotedialer, which have no project here yet.
 apiVersion: graph.gero/v1alpha3

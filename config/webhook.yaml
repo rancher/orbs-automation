@@ -41,7 +41,7 @@ apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: webhook-chart
 refs: {stream: webhook}
-spec: {kind: file, name: "rancher-webhook-{version}.tgz"}
+spec: {kind: helmChart, name: rancher-webhook}
 ---
 # What webhook holds of wrangler, in go.mod: a Holding for each minor and the lines that hold it, as BRO does. Each wrangler release goes with the lasso its own go.mod requires (the Artifacts pin it), so lasso is held too. Observed from each release branch. Not modelled: norman and dynamiclistener, which have no project here yet, and the replace directives (the k8s.io pins, and the two Rancher modules pinned to commits).
 apiVersion: graph.gero/v1alpha3

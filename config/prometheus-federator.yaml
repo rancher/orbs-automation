@@ -39,7 +39,7 @@ apiVersion: graph.gero/v1alpha3
 kind: Artifact
 name: promfed-chart
 refs: {stream: prometheus-federator}
-spec: {kind: file, name: "prometheus-federator-{version}.tgz"}
+spec: {kind: helmChart, name: prometheus-federator}
 ---
 # What PromFed holds of kuberlr: the major only, in build.yaml. Its own tooling takes the newest release of that major, so
 # this names no release: it holds the series the kuberlr stream has for the line (v2.16 is 9.x, written v9).
