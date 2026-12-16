@@ -1,6 +1,7 @@
 package bump
 
 import (
+	"context"
 	"testing"
 
 	"github.com/rancher/orbs-automation/internal/chain/chaintest"
@@ -53,4 +54,23 @@ func TestAnArtifactsFileReadsTheReleasesNames(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "prod-1.2.0-stable.tgz", rel.File)
+}
+
+func TestAUsedStepsStepsRunInPlaceWithItsInputs(t *testing.T) {
+	var order []string
+	route := orderRoute(t, &order, nil,
+		d("Step", "tidy", "", "  inputs: [note]\n  steps:\n    - {run: [echo, \"{note}\", \"{source}\"], joinNext: true}\n    - {run: [make, clean], commitTitle: \"Refresh {note}\"}\n"),
+		d("Edit", "bump", "{holding: cons-chart}", "  postEdit:\n    - {run: [first]}\n    - {uses: {name: tidy, with: {note: \"v{version}\"}}}\n    - {run: [last]}\n"))
+	var units []Unit
+
+	_, err := route.Run(bg, files{"pkg.yaml": consPackage}, &recorder{order: &order}, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc", "/work", func(_ context.Context, u Unit) error {
+		units = append(units, u)
+		return nil
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"run first", "run echo v1.0.1 prod", "run make clean", "run last"}, order)
+	require.Len(t, units, 5, "the write and the four steps")
+	assert.True(t, units[2].JoinNext, "the Step's echo joins the next commit")
+	assert.Equal(t, "Refresh v1.0.1", units[3].Title)
 }
