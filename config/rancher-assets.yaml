@@ -7,7 +7,7 @@ name: rancher-assets
 spec:
   aliases: ["assets"]
   repo: {name: rancher/rancher-assets, managedBy: release}
-  pullRequests: {title: "[{branch}] Update {source} to {version}", labels: [status/auto-created, team/release-team]}
+  pullRequests: {title: "[{branch|trimprefix:release/}] Update {source} to {version}", labels: [status/auto-created, team/release-team]}
   branches: {layout: single}
 ---
 apiVersion: graph.gero/v1alpha3
