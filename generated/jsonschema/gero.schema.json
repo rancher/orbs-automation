@@ -73,6 +73,25 @@
       ],
       "description": "Artifact is one thing each release of a stream produces."
     },
+    "ArtifactPart": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "registries": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "ArtifactPart is one thing of a partnered Artifact: the fields of its kind."
+    },
     "ArtifactPins": {
       "properties": {
         "file": {
@@ -120,6 +139,13 @@
         "pins": {
           "$ref": "#/$defs/ArtifactPins",
           "description": "Pins qualifies refs.pins, the Artifacts a release of this one pins."
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/ArtifactPart"
+          },
+          "type": "array",
+          "description": "Parts are partners of the Artifact's kind that ship together as one release\nartifact, such as a chart and its CRD chart, in place of a name of its own."
         }
       },
       "additionalProperties": false,

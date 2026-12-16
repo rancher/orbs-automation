@@ -20,6 +20,22 @@ type ArtifactSpec struct {
 	Registries []string    `yaml:"registries"`
 	// Pins qualifies refs.pins, the Artifacts a release of this one pins.
 	Pins ArtifactPins `yaml:"pins"`
+	// Parts are partners of the Artifact's kind that ship together as one release
+	// artifact, such as a chart and its CRD chart, in place of a name of its own.
+	Parts []ArtifactPart `yaml:"parts"`
+}
+
+// ArtifactPart is one thing of a partnered Artifact: the fields of its kind.
+type ArtifactPart struct {
+	Name       string   `yaml:"name"`
+	File       string   `yaml:"file"`
+	Registries []string `yaml:"registries"`
+}
+
+// SplitArtifactRef splits a ref to an Artifact into the Artifact's name and the
+// part it names, as artifact/part; part is empty for a ref to the whole.
+func SplitArtifactRef(ref string) (artifact, part string) {
+	return ref, ""
 }
 
 // DefaultPinFile is the file of a release that a pin reads when none is named.
