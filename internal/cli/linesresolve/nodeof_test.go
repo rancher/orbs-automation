@@ -46,3 +46,18 @@ func TestNodeOfIsAProjectsOwnPlaceOnALine(t *testing.T) {
 		})
 	}
 }
+
+func TestNodeOfAChartsLineGivesItsFloor(t *testing.T) {
+	g := chaintest.Load(t,
+		chaintest.Lines("v2.16"),
+		chaintest.Doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16, branch: dev-v2.16}]\n"),
+		chaintest.Doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.16, floor: 111}]\n"),
+	)
+
+	node, ok := nodeOf(g.Project("charts"), "v2.16")
+
+	assert.True(t, ok)
+	assert.Equal(t, Node{Project: "acme/charts", Name: "charts", Branch: "dev-v2.16", Floor: 111}, node)
+	assert.Equal(t, "dev-v2.16  floor 111", branchText(node))
+	assert.Equal(t, "floor 111", seriesText(Link{Floor: 111}))
+}

@@ -704,3 +704,21 @@ func TestGraphManagedByTakesATeamIdAndNotAGitHubName(t *testing.T) {
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "not a team in Teams")
 }
+
+// charted is a chart's project, whose lines give a floor and no series.
+func charted(t *testing.T) *chain.Graph {
+	t.Helper()
+	return chaintest.Load(t,
+		chaintest.Doc("RancherLines", "rancher", "", "  lines:\n    - {id: v2.16, phase: ga}\n"),
+		project("charts", "  repo: {name: rancher/charts, managedBy: rancher}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16, branch: dev-v2.16}]\n"),
+		chaintest.Doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.16, floor: 111}]\n"),
+	)
+}
+
+func TestGraphLabelsAChartsLineWithItsFloor(t *testing.T) {
+	out, err := graph(fakeWorkspace{g: charted(t)}, Options{Now: day})
+	require.NoError(t, err)
+	assert.Contains(t, projectBlock(out, "rancher/charts"), `label: "v2.16\ndev-v2.16\nfloor 111"`)
+
+	assert.Contains(t, mindmapOf(t, charted(t)), "v2.16: dev-v2.16, floor 111")
+}
