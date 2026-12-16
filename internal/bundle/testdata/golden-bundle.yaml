@@ -4,7 +4,7 @@ formatVersion: 1
 geroVersion: v0.5.0
 sourceCommit: abc123
 compiledAt: 2026-01-02T03:04:05Z
-inputsDigest: 249c2747298b9158cd6f61d64b358d7a8a2586cee2b62bed24b14e3e5c13e37f
+inputsDigest: 947f03826f4a7a487391b62c4f723ae120fe5dbe5efad8e221f97eb001df5ae8
 compilerRevision: 2
 ---
 # source: a.yaml

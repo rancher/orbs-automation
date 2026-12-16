@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # k3s: Kubernetes distribution of SUSE, observed only. Nobody here ships it; consumers hold a release of it in their files
 # and `gero repo sync` brings them to the newest stable patch.
 # A tag is a git tag, v1.35.9+k3s1, with a release candidate as v1.35.9-rc1+k3s1 and a respin as +k3s2. A line of Rancher stays on

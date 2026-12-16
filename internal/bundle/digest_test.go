@@ -11,7 +11,7 @@ import (
 // digestOfFixture is the digest of fixture(), worked out apart from this code: the
 // SHA-256 of "a.yaml", a NUL, the SHA-256 of that file's bytes in hex and a newline,
 // then the same for b.yaml.
-const digestOfFixture = "249c2747298b9158cd6f61d64b358d7a8a2586cee2b62bed24b14e3e5c13e37f"
+const digestOfFixture = "947f03826f4a7a487391b62c4f723ae120fe5dbe5efad8e221f97eb001df5ae8"
 
 func digestOf(t *testing.T, fsys fstest.MapFS) string {
 	t.Helper()

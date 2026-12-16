@@ -44,11 +44,11 @@ func build() (map[string][]byte, error) {
 		return nil, err
 	}
 	for kind, s := range app.byKind {
-		if files["v1alpha2/"+strings.ToLower(kind)+".schema.json"], err = encode(s); err != nil {
+		if files[v1alpha3.APIVersionOf(kind)+"/"+strings.ToLower(kind)+".schema.json"], err = encode(s); err != nil {
 			return nil, err
 		}
 	}
-	if files["gero.v1alpha2.schema.json"], err = encode(app.all); err != nil {
+	if files["gero.schema.json"], err = encode(app.all); err != nil {
 		return nil, err
 	}
 

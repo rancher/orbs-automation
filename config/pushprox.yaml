@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # PushProx: owned, one stream for every line (universal), v0.1.x tags with -rc.N prereleases. The default branch is master.
 # Only the project and its stream so far: what it produces and who holds it are not described yet.
 apiVersion: graph.gero/v1alpha3

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # system-upgrade-controller: owned by hostbusters, one branch for every line, one image, a series for each line.
 # Only master is modelled: the chart that Rancher takes is the one in charts/ of master, for the newest line. The
 # lines from v2.15 down used to be customised in rancher/charts and are held there, not here. The team's own version

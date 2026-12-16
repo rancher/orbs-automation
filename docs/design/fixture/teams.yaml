@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # The teams that manage the projects here.
 # One document, and the one place a GitHub team is named: everywhere else, in a
 # project's managedBy and in the --team and --managed-by options, a team is its id.

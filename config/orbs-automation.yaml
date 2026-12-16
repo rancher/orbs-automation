@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # orbs-automation: owned, the gero tool itself. Plain v* tags, an RC first and the stable on the same commit; pushing a
 # tag starts its release workflow.
 apiVersion: graph.gero/v1alpha3

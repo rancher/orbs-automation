@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # compliance-operator: one release stream for each line, one image. The Rancher security team and the Infracloud team own it together.
 # The minor is the Rancher line less ten (v1.6 is v2.16). Lines at v2.11 and before are ended and not in config.
 apiVersion: graph.gero/v1alpha3

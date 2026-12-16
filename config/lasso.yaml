@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # lasso: a Go library of the frameworks team (CODEOWNERS: rancher-squad-frameworks), held by Rancher and BRO
 # in their go.mod files. Unowned, so gero only observes what is held of it.
 # One Stream: a consumer holds a v0.2.* patch, and which one goes with a wrangler release is the version in that

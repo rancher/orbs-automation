@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.v1alpha2.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # rancher-charts: unowned (release team), no tags. Charts v1 (up to v2.15) has two branches for each line; charts v2
 # (from v2.16) has two branches shared by every line. A chart's major is its floor: a version serves its floor's line
 # and the lines above it that its range allows.
