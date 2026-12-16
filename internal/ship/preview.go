@@ -136,21 +136,25 @@ func companionsText(pins []Companion) string {
 // textVars are the variables of the texts that only need to know what the bump
 // is: the producer, the consumer, the release and the target.
 func textVars(in previewInput) map[string]string {
+	prefix, bareTag := in.producer.ReleaseTagParts(in.release.Tag)
 	return map[string]string{
-		"project":          in.producer.Name(),
-		"source":           in.producer.Name(),
-		"sourceRepo":       in.producer.Slug(),
 		"tag":              in.release.Tag,
+		"prefix":           prefix,
+		"bareTag":          bareTag,
 		"version":          in.producer.ReleaseVersion(in.release.Tag),
 		"releaseType":      releaseType(in.release),
-		"branch":           strings.TrimPrefix(in.target.Branch, "release/"),
-		"targetBranch":     in.target.Branch,
-		"consumer":         in.consumer.Slug(),
-		"key":              proposal.BranchKey(in.producer.Name(), in.release.Tag, in.target.Branch),
+		"commit":           in.release.Commit,
+		"source":           in.producer.Name(),
+		"sourceRepo":       in.producer.Slug(),
 		"sourceReleaseURL": "https://github.com/" + in.producer.Slug() + "/releases/tag/" + in.release.Tag,
-		"file":             changedFiles(in.checks),
-		"from":             joined(in.checks, func(c bump.HoldingCheck) string { return c.Current }),
-		"to":               joined(in.checks, func(c bump.HoldingCheck) string { return c.Want }),
+		"consumer":         in.consumer.Name(),
+		"consumerRepo":     in.consumer.Slug(),
+		"line":             in.line,
+		"branch":           in.target.Branch,
+		"key":              proposal.BranchKey(in.producer.Name(), in.release.Tag, in.target.Branch),
+		"changedFiles":     changedFiles(in.checks),
+		"changedFrom":      joined(in.checks, func(c bump.HoldingCheck) string { return c.Current }),
+		"changedTo":        joined(in.checks, func(c bump.HoldingCheck) string { return c.Want }),
 	}
 }
 

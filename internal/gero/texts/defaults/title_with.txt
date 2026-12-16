@@ -1,1 +1,1 @@
-[{branch}] Update {source} to {tag} and {companions}
+[{branch|trimprefix:release/}] Update {source} to {tag} and {companions}

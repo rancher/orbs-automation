@@ -12,8 +12,10 @@ type Release struct {
 	Image      string // the artifact's repository path, for an image
 	File       string // the artifact's file name, for a file
 	URL        string // where the file is among the release's files, for a file
+	Source     string // the producer's config name
 	SourceRepo string // the producer's owner/name
 	Commit     string // the commit the tag is at
+	Stable     bool   // a release, and not a prerelease, by the scheme of its stream
 }
 
 // Relation says how the value a release wants compares with what the consumer

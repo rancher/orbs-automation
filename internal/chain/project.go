@@ -152,6 +152,15 @@ func (p *Project) ReleaseVersion(tag string) string {
 	return strings.TrimPrefix(tag, "v")
 }
 
+// ReleaseTagParts are a tag's prefix and the tag without it, by the pattern of the
+// project's stream the tag is of; a tag of no stream has no prefix.
+func (p *Project) ReleaseTagParts(tag string) (prefix, bareTag string) {
+	if s := p.StreamOf(tag); s != nil {
+		return TagPrefix(s.Doc.Spec.TagPattern, tag), BareTag(s.Doc.Spec.TagPattern, tag)
+	}
+	return "", tag
+}
+
 var (
 	// ErrNoStream is returned by OnlyStream for a project with no stream.
 	ErrNoStream = errors.New("the project has no stream")

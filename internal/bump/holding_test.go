@@ -59,7 +59,7 @@ func TestReleaseOfAnImage(t *testing.T) {
 	rel, err := ReleaseOf(h, "v0.5.3", "abc123")
 
 	require.NoError(t, err)
-	assert.Equal(t, Release{Tag: "v0.5.3", BareTag: "v0.5.3", Version: "0.5.3", Image: "acme/prod", SourceRepo: "acme/prod", Commit: "abc123"}, rel)
+	assert.Equal(t, Release{Tag: "v0.5.3", BareTag: "v0.5.3", Version: "0.5.3", Image: "acme/prod", Source: "prod", SourceRepo: "acme/prod", Commit: "abc123", Stable: true}, rel)
 }
 
 func TestReleaseOfAFile(t *testing.T) {
@@ -69,7 +69,7 @@ func TestReleaseOfAFile(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, Release{
-		Tag: "v1.2.0", BareTag: "v1.2.0", Version: "1.2.0", File: "prod-1.2.0.tgz", SourceRepo: "acme/prod", Commit: "abc123",
+		Tag: "v1.2.0", BareTag: "v1.2.0", Version: "1.2.0", File: "prod-1.2.0.tgz", Source: "prod", SourceRepo: "acme/prod", Commit: "abc123", Stable: true,
 		URL: "https://github.com/acme/prod/releases/download/v1.2.0/prod-1.2.0.tgz",
 	}, rel)
 }
@@ -175,7 +175,7 @@ func TestReleaseOfATagWithAPrefix(t *testing.T) {
 	img, err := ReleaseOf(h[0], "pkg-a/v1.2.3", "abc123")
 	require.NoError(t, err)
 	assert.Equal(t, Release{
-		Tag: "pkg-a/v1.2.3", Prefix: "pkg-a/", BareTag: "v1.2.3", Version: "1.2.3", Image: "acme/prod", SourceRepo: "acme/prod", Commit: "abc123",
+		Tag: "pkg-a/v1.2.3", Prefix: "pkg-a/", BareTag: "v1.2.3", Version: "1.2.3", Image: "acme/prod", Source: "prod", SourceRepo: "acme/prod", Commit: "abc123", Stable: true,
 	}, img)
 
 	file, err := ReleaseOf(h[1], "pkg-a/v1.2.3", "abc123")
@@ -238,11 +238,11 @@ func TestFormOfIsTheFormRenderedForTheRelease(t *testing.T) {
 	file, _ := ReleaseOf(h[1], "v1.2.0", "c")
 
 	for i, want := range map[int]string{0: "acme/prod:v0.5.3", 2: "v0.5.3", 3: "0.5.3"} {
-		got, err := FormOf(h[i], img)
+		got, err := FormOf(h[i], img, "v2.16", "main")
 		require.NoError(t, err)
 		assert.Equal(t, want, got)
 	}
-	got, err := FormOf(h[1], file)
+	got, err := FormOf(h[1], file, "v2.16", "main")
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/acme/prod/releases/download/v1.2.0/prod-1.2.0.tgz", got)
 }
@@ -258,7 +258,7 @@ func TestFormOfRendersThePrefixAndTheBareTag(t *testing.T) {
 	require.NoError(t, err)
 
 	for i, want := range []string{"v0.1.2", "helmtools/v0.1.2", "0.1.2", "helmtools/v0.1.2"} {
-		got, err := FormOf(h[i], rel)
+		got, err := FormOf(h[i], rel, "v2.16", "main")
 		require.NoError(t, err)
 		assert.Equal(t, want, got)
 	}
@@ -737,7 +737,7 @@ func TestSeriesFormOfIsTheFormRenderedForTheSeriesOfTheLine(t *testing.T) {
 		{"{series}", "v2.16", "", "9.x"},
 		{"v{minor}", "v2.14", ", lines: {until: v2.14}", "v7.1"},
 	} {
-		got, err := SeriesFormOf(seriesHolding(t, tt.form, tt.lines), tt.line)
+		got, err := SeriesFormOf(seriesHolding(t, tt.form, tt.lines), tt.line, "main")
 
 		require.NoError(t, err, tt.form)
 		assert.Equal(t, tt.want, got, "%s for %s", tt.form, tt.line)
@@ -745,11 +745,11 @@ func TestSeriesFormOfIsTheFormRenderedForTheSeriesOfTheLine(t *testing.T) {
 }
 
 func TestSeriesFormOfALineWithNoSeriesOrNoMinorIsAnError(t *testing.T) {
-	_, err := SeriesFormOf(seriesHolding(t, "v{major}"), "v2.13")
+	_, err := SeriesFormOf(seriesHolding(t, "v{major}"), "v2.13", "main")
 	require.ErrorContains(t, err, "v2.13")
 
 	// the holding is for v2.14 and older, so v2.16 is a line it is asked about by mistake
-	_, err = SeriesFormOf(seriesHolding(t, "{minor}", ", lines: {until: v2.14}"), "v2.16")
+	_, err = SeriesFormOf(seriesHolding(t, "{minor}", ", lines: {until: v2.14}"), "v2.16", "main")
 	require.ErrorContains(t, err, "minor")
 }
 

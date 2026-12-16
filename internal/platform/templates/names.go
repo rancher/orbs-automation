@@ -29,26 +29,24 @@ var (
 // The names each place reads.
 var (
 	// ArtifactFileVars: an Artifact's name and file.
-	ArtifactFileVars = []string{"tag", "version"}
+	ArtifactFileVars = join(ReleaseNames)
 	// AtVars: a Holding's at.file and at.key.
-	AtVars = []string{"line", "stage", "branch"}
+	AtVars = join(TargetNames, LocationNames)
 	// IntakeVars: a branch block's intake file and key.
-	IntakeVars = []string{"chart"}
+	IntakeVars = join(TargetNames, []string{"chart"})
 	// FormVars: a Holding's holds.form, for a release.
-	FormVars = []string{"image", "tag", "prefix", "bareTag", "version", "url", "file", "sourceRepo", "commit", "base", "upstream"}
-	// SeriesFormVars: a Holding's holds.form, for a series.
-	SeriesFormVars = []string{"series", "major", "minor"}
+	FormVars = join(ReleaseNames, TargetNames, ArtifactNames)
+	// SeriesFormVars: a Holding's holds.form, for a series, which is written with
+	// no release.
+	SeriesFormVars = join(TargetNames, SeriesNames)
 	// EnvVars: an Edit's env.
-	EnvVars = []string{"goToolchain", "line", "branch"}
+	EnvVars = join(ReleaseNames, TargetNames, []string{ToolchainName})
 	// EditVars: an Edit's run, with and commitTitle, and its landing's names when it
 	// follows one.
-	EditVars = FormVars
+	EditVars = join(ReleaseNames, TargetNames, ArtifactNames)
 	// TextVars: a Project's pullRequests title and gero's pull request texts, and the
 	// landing's names of a project that holds one.
-	TextVars = []string{
-		"project", "source", "sourceRepo", "tag", "version", "releaseType", "branch", "targetBranch",
-		"consumer", "sourceReleaseURL", "file", "from", "to", "companions", "changes", "marker", "key",
-	}
+	TextVars = join(ReleaseNames, TargetNames, ChangeNames)
 )
 
 // join is the names of several groups, in order, each once.

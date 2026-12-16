@@ -1,5 +1,5 @@
 ## Summary
-Backport of these PRs to `{targetBranch}`:
+Backport of these PRs to `{branch}`:
 
 {prs}
 

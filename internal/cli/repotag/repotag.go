@@ -314,12 +314,11 @@ func run(ctx context.Context, w io.Writer, ws Workspace, g Git, format string, d
 // signed when it is set to be, or when it is left to git and git is set to.
 func annotate(ctx context.Context, g Git, project *chain.Project, clone, branch, tag string, opts Options) (createtag.Annotation, bool, error) {
 	message, err := templates.Render(texts.TagMessage(), map[string]string{
-		"project":      project.Name(),
-		"sourceRepo":   project.Slug(),
-		"tag":          tag,
-		"version":      project.ReleaseVersion(tag),
-		"branch":       strings.TrimPrefix(branch, "release/"),
-		"targetBranch": branch,
+		"source":     project.Name(),
+		"sourceRepo": project.Slug(),
+		"tag":        tag,
+		"version":    project.ReleaseVersion(tag),
+		"branch":     branch,
 	})
 	if err != nil {
 		return createtag.Annotation{}, false, fmt.Errorf("the tag message: %w", err)

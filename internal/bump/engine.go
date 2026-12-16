@@ -201,10 +201,11 @@ func writeCommitOf(holdings []*chain.Holding) (template, edit string, err error)
 	return template, edit, nil
 }
 
-// contextOf is an Edit's context before its first step: the release's variables
-// and the names the target's landing gives.
-func contextOf(rel Release, land *landing) map[string]string {
+// contextOf is an Edit's context before its first step: the release's names, the
+// target's, and the names the target's landing gives.
+func contextOf(rel Release, target map[string]string, land *landing) map[string]string {
 	vars := releaseVars(rel)
+	maps.Copy(vars, target)
 	if land != nil {
 		maps.Copy(vars, land.values)
 	}
@@ -341,7 +342,18 @@ type GoReleases interface {
 // only when a value uses it. An entry that renders empty is left out. Two edits that
 // set one name to different values are an error.
 func (r Route) EnvOf(ctx context.Context, tree Tree, t Target, tag string) (map[string]string, error) {
-	vars := map[string]string{"line": t.Line, "branch": t.Branch}
+	vars := targetVars(r.Consumer, t.Line, t.Branch)
+	if holdings := r.holdingsOf(t); len(holdings) > 0 {
+		rel, err := t.releaseOf(r.Producer, r.pull, holdings[0], tag, "")
+		if err != nil {
+			return nil, err
+		}
+		for name, value := range releaseVars(rel) {
+			if slices.Contains(templates.ReleaseNames, name) {
+				vars[name] = value
+			}
+		}
+	}
 	haveToolchain := false
 	out, setBy := map[string]string{}, map[string]string{}
 	for _, ed := range chain.EditsOf(r.holdingsOf(t)) {
@@ -860,7 +872,7 @@ func (r Route) Run(ctx context.Context, tree WritableTree, runner StepRunner, t 
 	values := map[string]map[string]string{} // each edit's context: the release's variables and the landing's names
 	valuesOf := func(edit string) map[string]string {
 		if values[edit] == nil {
-			values[edit] = contextOf(rel, land)
+			values[edit] = contextOf(rel, targetVars(r.Consumer, t.Line, t.Branch), land)
 		}
 		return values[edit]
 	}

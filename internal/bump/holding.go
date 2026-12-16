@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/rancher/orbs-automation/internal/platform/semver"
 	"github.com/rancher/orbs-automation/internal/platform/templates"
 	"github.com/rancher/orbs-automation/internal/platform/yamledit"
+	"github.com/rancher/orbs-automation/internal/tagscheme"
 )
 
 // ErrFormatNotBuilt is returned for a holding whose format gero cannot read or write
@@ -44,7 +46,20 @@ func ReleaseOf(h *chain.Holding, tag, commit string) (Release, error) {
 	if a == nil {
 		return Release{}, fmt.Errorf("Holding %q holds no artifact of a release", h.Name())
 	}
-	return releaseOfArtifact(a, newRelease(tag, tagPatternOf(h), h.Producer().Slug(), commit))
+	rel := newRelease(tag, tagPatternOf(h), h.Producer().Slug(), commit)
+	rel.Source, rel.Stable = h.Producer().Name(), stableIn(a.Stream(), tag)
+	return releaseOfArtifact(a, rel)
+}
+
+// stableIn reports whether a tag of a stream is a release and not a prerelease, by
+// the stream's scheme; a scheme gero cannot list tags of reads it as semver does.
+func stableIn(st *chain.Stream, tag string) bool {
+	if st != nil {
+		if scheme, err := tagscheme.ForStream(st); err == nil && scheme != nil {
+			return scheme.IsStable(tag)
+		}
+	}
+	return !semver.Classify(tag).HasPrerelease
 }
 
 // releaseOfArtifact fills what a release is of one artifact: its image, or its
@@ -55,7 +70,7 @@ func releaseOfArtifact(a *chain.Artifact, rel Release) (Release, error) {
 		rel.Image = a.Ref()
 		return rel, nil
 	}
-	file, err := templates.Render(a.FileName(), map[string]string{"tag": rel.Tag, "version": rel.Version})
+	file, err := templates.Render(a.FileName(), releaseVars(rel))
 	if err != nil {
 		return Release{}, fmt.Errorf("Artifact %q: file %q: %w", a.Name(), a.FileName(), err)
 	}
@@ -99,7 +114,8 @@ type Place struct {
 // file and key with the line, the holding's stage and the branch. A location
 // limited to other lines is left out, so a holding can have none for a line.
 func PlacesOf(h *chain.Holding, line, branch string) ([]Place, error) {
-	vars := map[string]string{"line": line, "stage": h.Stage(), "branch": branch}
+	vars := targetVars(h.Holder(), line, branch)
+	vars["stage"] = h.Stage()
 	var places []Place
 	for _, at := range h.Locations() {
 		if !at.AppliesTo(line) {
@@ -147,10 +163,12 @@ func ReadValue(ctx context.Context, src Tree, h *chain.Holding, line, branch str
 }
 
 // FormOf renders how a holding writes the release: its form, with the release's
-// variables.
-func FormOf(h *chain.Holding, rel Release) (string, error) {
+// names and the target's, of the holder's branch of a line.
+func FormOf(h *chain.Holding, rel Release, line, branch string) (string, error) {
 	form := h.Form()
-	value, err := templates.Render(form, releaseVars(rel))
+	vars := releaseVars(rel)
+	maps.Copy(vars, targetVars(h.Holder(), line, branch))
+	value, err := templates.Render(form, vars)
 	if err != nil {
 		return "", fmt.Errorf("Holding %q: form %q: %w", h.Name(), form, err)
 	}
@@ -160,10 +178,24 @@ func FormOf(h *chain.Holding, rel Release) (string, error) {
 // releaseVars are the variables of a release that a form, and an Edit's context,
 // have.
 func releaseVars(rel Release) map[string]string {
-	return map[string]string{
-		"image": rel.Image, "tag": rel.Tag, "prefix": rel.Prefix, "bareTag": rel.BareTag, "version": rel.Version, "url": rel.URL, "file": rel.File,
-		"sourceRepo": rel.SourceRepo, "commit": rel.Commit, "base": "", "upstream": "",
+	releaseType := "prerelease"
+	if rel.Stable {
+		releaseType = "stable"
 	}
+	return map[string]string{
+		"tag": rel.Tag, "prefix": rel.Prefix, "bareTag": rel.BareTag, "version": rel.Version, "releaseType": releaseType, "commit": rel.Commit,
+		"source": rel.Source, "sourceRepo": rel.SourceRepo, "sourceReleaseURL": "https://github.com/" + rel.SourceRepo + "/releases/tag/" + rel.Tag,
+		"image": rel.Image, "url": rel.URL, "file": rel.File,
+	}
+}
+
+// targetVars are the names of a target: the consumer, and its branch of a line.
+func targetVars(consumer *chain.Project, line, branch string) map[string]string {
+	vars := map[string]string{"line": line, "branch": branch}
+	if consumer != nil {
+		vars["consumer"], vars["consumerRepo"] = consumer.Name(), consumer.Slug()
+	}
+	return vars
 }
 
 // LoadedValue is the version in the text a holding of a release holds, such as
@@ -179,7 +211,7 @@ func LoadedValue(h *chain.Holding, text string) (string, error) {
 // SeriesFormOf renders how a series holding writes the series its stream has for the
 // line: its form, over the series, its major and its minor. It is an error when the
 // stream has no series for the line, or the form asks for a minor the series has none of.
-func SeriesFormOf(h *chain.Holding, line string) (string, error) {
+func SeriesFormOf(h *chain.Holding, line, branch string) (string, error) {
 	stream := h.Stream()
 	if stream == nil {
 		return "", fmt.Errorf("Holding %q holds no stream of a series", h.Name())
@@ -192,7 +224,8 @@ func SeriesFormOf(h *chain.Holding, line string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("Stream %q: %q is not a series", stream.Name(), text)
 	}
-	vars := map[string]string{"series": series.String()}
+	vars := targetVars(h.Holder(), line, branch)
+	vars["series"] = series.String()
 	vars["major"], _ = series.Major()
 	uses, err := templates.Placeholders(h.Form())
 	if err != nil {
@@ -226,9 +259,9 @@ func resolveHolding(h *chain.Holding, line, branch string, rel Release) ([]Place
 			return nil, nil, fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
 		}
 	}
-	form := FormOf
+	form := func(h *chain.Holding, r Release) (string, error) { return FormOf(h, r, line, branch) }
 	if h.Kind() == chain.HoldsSeries {
-		form = func(h *chain.Holding, _ Release) (string, error) { return SeriesFormOf(h, line) }
+		form = func(h *chain.Holding, _ Release) (string, error) { return SeriesFormOf(h, line, branch) }
 	}
 	wants := make([]string, len(places))
 	for i, place := range places {

@@ -388,7 +388,7 @@ func prepare(ctx context.Context, g Git, sess *proposal.Session, in Input, holde
 	tg.Status = StatusReady
 	slices.Sort(numbers)
 	st.marker = proposal.Marker{Source: "backport-" + joinInts(numbers, "+"), Consumer: holder.Slug(), Target: tg.Branch, Version: fingerprintOf(tg.Picks)}
-	st.vars = varsOf(holder.Slug(), keep, tg, st.marker)
+	st.vars = varsOf(holder.Name(), holder.Slug(), keep, tg, st.marker)
 	preview, err := previewOf(in, holder, st)
 	if err != nil {
 		return nil, err
@@ -484,7 +484,7 @@ func fingerprintOf(commits []string) string {
 }
 
 // varsOf are the variables of the texts of a target, for the PRs it carries.
-func varsOf(slug string, keep []carried, tg *Target, m proposal.Marker) map[string]string {
+func varsOf(consumer, slug string, keep []carried, tg *Target, m proposal.Marker) map[string]string {
 	label := tg.Line
 	if label == "" {
 		label = tg.Branch
@@ -512,7 +512,7 @@ func varsOf(slug string, keep []carried, tg *Target, m proposal.Marker) map[stri
 	}
 	first := keep[0]
 	return map[string]string{
-		"line": label, "branch": strings.TrimPrefix(tg.Branch, "release/"), "targetBranch": tg.Branch, "consumer": slug,
+		"line": label, "branch": tg.Branch, "consumer": consumer, "consumerRepo": slug,
 		"number": strconv.Itoa(first.Number), "title": first.Title, "url": first.URL,
 		"numbers": strings.Join(numbers, ", "), "prs": strings.Join(prs, "\n"), "skipped": skipped,
 		"commits":   strings.Join(bullets, "\n"),

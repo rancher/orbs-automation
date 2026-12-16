@@ -265,7 +265,7 @@ func (r resolution) pinOf(ctx context.Context, tree bump.Tree, sp spec, v *chain
 	pin := &Pin{Pinner: pinner.Name()}
 	pin.Wanted = r.floorOf(ctx, tree, sp, v, r.wanted.For(ctx, v, line))
 	if cur, err := bump.CheckHolding(ctx, tree, pinner, line, branch, bump.Release{}); err == nil && !cur.Absent {
-		pin.Held = r.floorOf(ctx, tree, sp, v, r.wanted.Required(ctx, v, cur.Current))
+		pin.Held = r.floorOf(ctx, tree, sp, v, r.wanted.Required(ctx, v, cur.Current, line, branch))
 	}
 	return pin
 }

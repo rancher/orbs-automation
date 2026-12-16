@@ -31,7 +31,7 @@ const (
 func TestEachPlaceReadsTheNamesKnownByThen(t *testing.T) {
 	rep := validateSet(t, namesSet(
 		"[{branch|trimprefix:release/}] {source} {sourceRepo} {consumer} {consumerRepo} {line} {version} {releaseType} {changedFiles} {changedFrom} {changedTo}",
-		"{consumer}/{line}/{stage}/{branch}.yaml",
+		"{consumer}/{consumerRepo}/{line}/{branch}.yaml",
 		"{url}#{consumerRepo}",
 		"{source}-{version}.tgz",
 		"  env: {NOTE: \"{version} for {consumer} on {goToolchain}\"}\n"+

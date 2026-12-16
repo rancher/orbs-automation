@@ -250,6 +250,6 @@ func PrefixRepeats(text string) []string {
 }
 
 // keyVars are the variables whose values the key gero appends to a branch name
-// already holds: the producer's name (as project or source), the tag (as tag or
-// version) and the target branch (as branch or targetBranch).
-var keyVars = []string{"source", "project", "tag", "version", "branch", "targetBranch"}
+// already holds: the producer's name, the tag (as tag or version) and the target
+// branch.
+var keyVars = []string{"source", "tag", "version", "branch"}

@@ -162,7 +162,7 @@ func (r *Resolver) ForPinnerTag(ctx context.Context, v *chain.Holding, pinnerTag
 
 // TagOf is the release of h's stream that a value h holds is the form of: the inverse of
 // writing the release with the holding's form, found among the tags the stream accepts.
-func (r *Resolver) TagOf(ctx context.Context, h *chain.Holding, value string) (string, bool) {
+func (r *Resolver) TagOf(ctx context.Context, h *chain.Holding, value, line, branch string) (string, bool) {
 	a := h.Artifact()
 	if a == nil {
 		return "", false
@@ -179,7 +179,7 @@ func (r *Resolver) TagOf(ctx context.Context, h *chain.Holding, value string) (s
 		if err != nil {
 			return "", false
 		}
-		if written, err := bump.FormOf(h, rel); err == nil && written == value {
+		if written, err := bump.FormOf(h, rel, line, branch); err == nil && written == value {
 			return t.Name, true
 		}
 	}
@@ -189,9 +189,9 @@ func (r *Resolver) TagOf(ctx context.Context, h *chain.Holding, value string) (s
 // Required is the floor the release a pinning holding holds now puts on the virtual
 // holding v: what the go.mod of that release requires, where ForPinnerTag takes the
 // release the pinner is brought to. pinnerValue is what the pinning holding holds.
-func (r *Resolver) Required(ctx context.Context, v *chain.Holding, pinnerValue string) Want {
+func (r *Resolver) Required(ctx context.Context, v *chain.Holding, pinnerValue, line, branch string) Want {
 	pinner := v.PinnedBy()
-	tag, ok := r.TagOf(ctx, pinner, pinnerValue)
+	tag, ok := r.TagOf(ctx, pinner, pinnerValue, line, branch)
 	if !ok {
 		return Want{Err: fmt.Errorf("%s holds %q, which is no release of %s", pinner.Name(), pinnerValue, pinner.Artifact().Stream().Name())}
 	}

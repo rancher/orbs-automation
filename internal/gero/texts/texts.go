@@ -55,13 +55,12 @@ func TagMessage() string { return text("tag.txt") + "\n" }
 // TagVars are the variables of the tag message: the ones that say which release
 // of which project it is, and the branch it is on.
 //
-//	project       the project's name
-//	sourceRepo    the project's repository, owner/name
-//	tag           the tag that is made
-//	version       the tag's version, as the project writes it
-//	branch        the branch without "release/"
-//	targetBranch  the branch as it is named
-var TagVars = []string{"project", "sourceRepo", "tag", "version", "branch", "targetBranch"}
+//	source      the project's config name
+//	sourceRepo  the project's repository, owner/name
+//	tag         the tag that is made
+//	version     the tag's version, as the project writes it
+//	branch      the branch as it is named
+var TagVars = []string{"source", "sourceRepo", "tag", "version", "branch"}
 
 // Body is the PR body of a bump.
 func Body() string { return text("body.md") + "\n" }
@@ -85,7 +84,7 @@ func SyncStepCommitMessage() string { return text("sync_step_commit.txt") + "\n"
 func SyncStrategyCommitMessage() string { return text("sync_strategy_commit.txt") + "\n" }
 
 // SyncVars are the variables the texts of a sync may use.
-var SyncVars = []string{"holdings", "count", "line", "branch", "targetBranch", "consumer", "changes", "marker", "key", "command", "phase", "strategy", "edit"}
+var SyncVars = []string{"holdings", "count", "line", "branch", "consumer", "consumerRepo", "changes", "marker", "key", "command", "phase", "strategy", "edit"}
 
 // StrategyCommitMessage is the commit message of a strategy that changed files:
 // which strategy ran, what it changed, where it fits in the bump, and the
@@ -102,8 +101,8 @@ func StepCommitMessage() string { return text("step_commit.txt") + "\n" }
 //	command  the step's command, as written
 //	phase    where the step runs, such as "method postEdit"
 var StepCommitVars = []string{
-	"project", "source", "sourceRepo", "tag", "version", "branch", "targetBranch",
-	"consumer", "sourceReleaseURL", "command", "phase",
+	"tag", "prefix", "bareTag", "version", "releaseType", "commit", "source", "sourceRepo", "sourceReleaseURL",
+	"consumer", "consumerRepo", "line", "branch", "command", "phase",
 }
 
 // StrategyCommitVars are the variables of the commit message of a strategy: the
@@ -113,8 +112,8 @@ var StepCommitVars = []string{
 //	edit      the edit that names the strategy
 //	changes   what the strategy changed, one bullet for each
 var StrategyCommitVars = []string{
-	"project", "source", "sourceRepo", "tag", "version", "branch", "targetBranch",
-	"consumer", "sourceReleaseURL", "strategy", "edit", "changes",
+	"tag", "prefix", "bareTag", "version", "releaseType", "commit", "source", "sourceRepo", "sourceReleaseURL",
+	"consumer", "consumerRepo", "line", "branch", "strategy", "edit", "changes",
 }
 
 // BackportTitle is the PR title of a backport: the original title, and the line it is carried
@@ -133,9 +132,9 @@ func BackportBundleBody() string { return text("backport_bundle_body.md") + "\n"
 // BackportVars are the variables the texts of a backport may use.
 //
 //	line          the Rancher line the PR is carried to, or the branch when it has none
-//	branch        the target branch without "release/"
-//	targetBranch  the target branch as it is named
-//	consumer      the repository, owner/name
+//	branch        the target branch as it is named
+//	consumer      the repository's config name
+//	consumerRepo  the repository, owner/name
 //	number        the number of the PR that is carried
 //	title         its title
 //	url           where to see it
@@ -146,4 +145,4 @@ func BackportBundleBody() string { return text("backport_bundle_body.md") + "\n"
 //	conflicts     a section naming the files resolved by hand, or nothing
 //	marker        the hidden block that makes the PR known to a later run
 //	key           the end of the branch name that gero builds
-var BackportVars = []string{"line", "branch", "targetBranch", "consumer", "number", "title", "url", "numbers", "prs", "skipped", "commits", "conflicts", "marker", "key"}
+var BackportVars = []string{"line", "branch", "consumer", "consumerRepo", "number", "title", "url", "numbers", "prs", "skipped", "commits", "conflicts", "marker", "key"}

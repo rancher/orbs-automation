@@ -94,7 +94,8 @@ func (r Route) intakePlace(t Target, chart string) (Place, error) {
 	if !ok {
 		return Place{}, fmt.Errorf("Project %q gives no intake.helmChart for line %s", r.Consumer.Name(), t.Line)
 	}
-	vars := map[string]string{"chart": chart}
+	vars := targetVars(r.Consumer, t.Line, t.Branch)
+	vars["chart"] = chart
 	f, err := templates.Render(file, vars)
 	if err != nil {
 		return Place{}, fmt.Errorf("intake file %q: %w", file, err)

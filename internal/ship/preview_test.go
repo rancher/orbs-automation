@@ -160,7 +160,7 @@ func TestRenderPreviewTheDevelopmentBranch(t *testing.T) {
 func TestRenderPreviewUsesTheProjectsTitleLabelsAndPrefix(t *testing.T) {
 	in := previewFixture(t)
 	in.consumer = projectWith(t, "rancher", "rancher/rancher",
-		`{title: "Bump {source} ({version}) on {targetBranch}", branchPrefix: "auto/{project}/", labels: [status/auto-created, team/orbs]}`)
+		`{title: "Bump {source} ({version}) on {branch}", branchPrefix: "auto/{source}/", labels: [status/auto-created, team/orbs]}`)
 	got, err := renderPreview(in)
 	require.NoError(t, err)
 	assert.Equal(t, "Bump scc-operator (0.5.3) on release/v2.15", got.Title)
@@ -172,7 +172,7 @@ func TestRenderPreviewTheTitleMayUseTheNamesOfTheLanding(t *testing.T) {
 	in := previewFixture(t)
 	g := chaintest.Load(t,
 		chaintest.Lines("v2.15"),
-		chaintest.Doc("Project", "charts", "", "  repo: {name: rancher/charts}\n  pullRequests: {title: \"[{branch}] {chart} {chartBase}+up{version}\"}\n"+
+		chaintest.Doc("Project", "charts", "", "  repo: {name: rancher/charts}\n  pullRequests: {title: \"[{branch|trimprefix:release/}] {chart} {chartBase}+up{version}\"}\n"+
 			"  branches: {layout: perLine, lines: [{line: v2.15, branch: dev-v2.15}], intake: {helmChart: {version: {file: \"packages/{chart}/package.yaml\", key: version}}}}\n"),
 		chaintest.Doc("Project", "bro", "", "  repo: {name: rancher/backup-restore-operator}\n"),
 		chaintest.Doc("Stream", "bro", "{project: bro}", "  universal: true\n"),
