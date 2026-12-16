@@ -30,37 +30,35 @@ func archive(t *testing.T, files map[string]string) []byte {
 	return buf.Bytes()
 }
 
-func TestAnnotationsAreTheChartsOwn(t *testing.T) {
+func TestAnAnnotationIsTheTopChartsOwn(t *testing.T) {
 	data := archive(t, map[string]string{
 		"rancher-backup/values.yaml":           "a: 1\n",
 		"rancher-backup/charts/sub/Chart.yaml": "name: sub\nannotations:\n  catalog.cattle.io/rancher-version: \">= 2.1.0-0\"\n",
 		"rancher-backup/Chart.yaml":            "apiVersion: v2\nname: rancher-backup\nannotations:\n  catalog.cattle.io/rancher-version: \">= 2.15.0-0 < 2.16.0-0\"\n  catalog.cattle.io/hidden: \"true\"\n",
 	})
 
-	got, err := Annotations(data)
+	got, ok, err := Annotation(data, "catalog.cattle.io/rancher-version")
 
 	require.NoError(t, err)
-	assert.Equal(t, map[string]string{
-		"catalog.cattle.io/rancher-version": ">= 2.15.0-0 < 2.16.0-0",
-		"catalog.cattle.io/hidden":          "true",
-	}, got, "the top chart's, not a subchart's")
+	assert.True(t, ok)
+	assert.Equal(t, ">= 2.15.0-0 < 2.16.0-0", got, "the top chart's, not a subchart's")
 }
 
-func TestAnnotationsOfAChartWithNone(t *testing.T) {
-	got, err := Annotations(archive(t, map[string]string{"rancher-backup/Chart.yaml": "name: rancher-backup\n"}))
+func TestAnAnnotationAChartDoesNotHave(t *testing.T) {
+	_, ok, err := Annotation(archive(t, map[string]string{"rancher-backup/Chart.yaml": "name: rancher-backup\n"}), "catalog.cattle.io/rancher-version")
 
 	require.NoError(t, err)
-	assert.Empty(t, got)
+	assert.False(t, ok)
 }
 
-func TestAnnotationsRefuseWhatIsNotAChart(t *testing.T) {
+func TestAnAnnotationOfWhatIsNotAChartIsRefused(t *testing.T) {
 	for name, data := range map[string][]byte{
 		"not gzip":       []byte("plain text"),
 		"no Chart.yaml":  archive(t, map[string]string{"rancher-backup/values.yaml": "a: 1\n"}),
 		"a broken Chart": archive(t, map[string]string{"rancher-backup/Chart.yaml": "annotations: [\n"}),
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Annotations(data)
+			_, _, err := Annotation(data, "catalog.cattle.io/rancher-version")
 
 			assert.Error(t, err)
 		})

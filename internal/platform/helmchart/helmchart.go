@@ -1,5 +1,5 @@
-// Package helmchart reads what gero needs of a packaged Helm chart: the
-// annotations of its Chart.yaml. It does no I/O of its own, so a test feeds it an
+// Package helmchart reads what gero needs of a packaged Helm chart: an
+// annotation of its Chart.yaml. It does no I/O of its own, so a test feeds it an
 // archive it builds.
 package helmchart
 
@@ -12,29 +12,30 @@ import (
 	"io"
 	"strings"
 
-	"go.yaml.in/yaml/v4"
+	"github.com/rancher/orbs-automation/internal/platform/yamledit"
 )
 
 // maxChartFile caps the Chart.yaml read, so a broken archive cannot make it read
 // without end.
 const maxChartFile = 1 << 20
 
-// Annotations returns the annotations of the chart in a chart archive, a gzipped
-// tar with <chart>/Chart.yaml at its top.
-func Annotations(archive []byte) (map[string]string, error) {
+// Annotation returns an annotation of the chart in a chart archive, a gzipped tar
+// with <chart>/Chart.yaml at its top; ok is false when the chart has no such
+// annotation.
+func Annotation(archive []byte, name string) (value string, ok bool, err error) {
 	gz, err := gzip.NewReader(bytes.NewReader(archive))
 	if err != nil {
-		return nil, fmt.Errorf("not a chart archive: %w", err)
+		return "", false, fmt.Errorf("not a chart archive: %w", err)
 	}
 	defer gz.Close()
 	tr := tar.NewReader(gz)
 	for {
 		hdr, err := tr.Next()
 		if errors.Is(err, io.EOF) {
-			return nil, errors.New("not a chart archive: no <chart>/Chart.yaml at its top")
+			return "", false, errors.New("not a chart archive: no <chart>/Chart.yaml at its top")
 		}
 		if err != nil {
-			return nil, fmt.Errorf("not a chart archive: %w", err)
+			return "", false, fmt.Errorf("not a chart archive: %w", err)
 		}
 		dir, file, ok := strings.Cut(hdr.Name, "/")
 		if !ok || dir == "" || file != "Chart.yaml" {
@@ -42,14 +43,15 @@ func Annotations(archive []byte) (map[string]string, error) {
 		}
 		data, err := io.ReadAll(io.LimitReader(tr, maxChartFile))
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", hdr.Name, err)
+			return "", false, fmt.Errorf("read %s: %w", hdr.Name, err)
 		}
-		var chart struct {
-			Annotations map[string]string `yaml:"annotations"`
+		value, err := yamledit.Get(data, `annotations."`+name+`"`)
+		if errors.Is(err, yamledit.ErrKeyNotFound) {
+			return "", false, nil
 		}
-		if err := yaml.Unmarshal(data, &chart); err != nil {
-			return nil, fmt.Errorf("read %s: %w", hdr.Name, err)
+		if err != nil {
+			return "", false, fmt.Errorf("read %s: %w", hdr.Name, err)
 		}
-		return chart.Annotations, nil
+		return value, true, nil
 	}
 }
