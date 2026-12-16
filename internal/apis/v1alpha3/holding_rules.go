@@ -71,6 +71,16 @@ func (h *Holding) Validate(_ config.Context, r *config.Report) {
 		h.validateLocation(r, atPath(i, len(h.Spec.At)), at)
 	}
 	h.validateOverlap(r)
+	if l := h.Spec.Landing; l != nil {
+		if holds.Kind != HoldsRelease {
+			r.Errorf("spec.landing", "is only for a holding of a release, which lands a new version")
+		}
+		if l.Pattern == "" {
+			r.Errorf("spec.landing.pattern", "is required")
+		} else {
+			oneOf(r, "spec.landing.pattern", l.Pattern, PatternFollowUpstream, PatternUpstreamPatch)
+		}
+	}
 
 	kindOK := oneOf(r, "spec.holds.kind", holds.Kind, HoldsRelease, HoldsCommit, HoldsBranch, HoldsSeries, HoldsOwnVersion)
 	if kindOK {

@@ -50,7 +50,32 @@ func (p *Project) SetDefaults() {
 		if p.Spec.Branches[i].Layout == "" {
 			p.Spec.Branches[i].Layout = LayoutSingle
 		}
+		if in := p.Spec.Branches[i].Intake; in != nil && in.HelmChart != nil && in.HelmChart.Version.Format == "" {
+			in.HelmChart.Version.Format = FormatYAML
+		}
 	}
+}
+
+// intakeVars are the variables an intake's file and key may use.
+var intakeVars = []string{"chart"}
+
+// validateIntake checks a block's intake: where a helmChart's base is kept, a file
+// and a key over {chart} in a listed format.
+func validateIntake(r *config.Report, path string, in *Intake) {
+	if in == nil || in.HelmChart == nil {
+		return
+	}
+	at, v := path+".intake.helmChart.version", in.HelmChart.Version
+	for _, f := range []struct{ key, value string }{{"file", v.File}, {"key", v.Key}} {
+		if f.value == "" {
+			r.Errorf(at+"."+f.key, "is required")
+			continue
+		}
+		if err := templates.Validate(f.value, intakeVars); err != nil {
+			r.Errorf(at+"."+f.key, "%v", err)
+		}
+	}
+	oneOf(r, at+".format", v.Format, FormatYAML, FormatDockerfile, FormatGoMod, FormatRegex)
 }
 
 // Validate checks what a Project can alone: its repo, its pull request texts and
@@ -124,6 +149,7 @@ func (p *Project) validateBranches(r *config.Report) {
 			r.Errorf(path+".layout", "single keeps every release on the default branch, so it is the only block")
 		}
 		onDefault = append(onDefault, p.validateBlock(r, path, b, seen)...)
+		validateIntake(r, path, b.Intake)
 	}
 	if len(onDefault) > 1 {
 		at := "spec.branches"

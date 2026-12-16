@@ -97,6 +97,7 @@ func ValidateSetFrom(objs []Object, origin func(Object) string, ctx config.Conte
 	s.streamStages()
 	s.holdingRefs()
 	s.holdingParts()
+	s.landings()
 	s.holdingStages()
 	s.editSteps()
 	s.goBumpHoldings()
@@ -343,6 +344,33 @@ func (s *set) holdingParts() {
 			for _, p := range a.Things() {
 				if !held[p] {
 					r.Errorf("spec.at", "holds no location of the part %q of Artifact %q", p, a.Name)
+				}
+			}
+		}
+		s.add(r)
+	}
+}
+
+// landings reports a landing that is not of a helmChart, or whose holder's block
+// of a line the holding is for gives no intake of one.
+func (s *set) landings() {
+	for _, o := range s.objs {
+		h, ok := o.(*Holding)
+		if !ok || h.Spec.Landing == nil {
+			continue
+		}
+		r := s.at(o)
+		if a, _ := s.target(h, "artifact").(*Artifact); a != nil && a.Spec.Kind != ArtifactHelmChart {
+			r.Errorf("spec.landing", "is only for a %s, and Artifact %q is %s", ArtifactHelmChart, a.Name, a.Spec.Kind)
+		}
+		if p := s.holder(h); p != nil {
+			for _, ln := range p.Spec.Branches.Lines() {
+				if !h.Spec.Holds.Lines.Contains(ln.Line) {
+					continue
+				}
+				if b := p.Spec.Branches.BlockOf(ln.Line); b == nil || b.Intake == nil || b.Intake.HelmChart == nil {
+					r.Errorf("spec.landing", "Project %q gives no intake.helmChart for line %s, where its base would be kept", p.Name, ln.Line)
+					break
 				}
 			}
 		}
