@@ -65,3 +65,20 @@ func TestUpstreamFileReturnsTheReadError(t *testing.T) {
 	_, err := w.UpstreamFile(context.Background(), "o/r", "abc", "a")
 	assert.ErrorIs(t, err, boom)
 }
+
+func TestReadReleaseFile(t *testing.T) {
+	w := Open(settings(t, "", nil, nil), t.TempDir())
+	var gotToken, gotURL string
+	w.credentials = func() (string, string) { return "github.com", "secret" }
+	w.releaseFile = func(_ context.Context, token, url string) ([]byte, error) {
+		gotToken, gotURL = token, url
+		return []byte("archive"), nil
+	}
+
+	got, err := w.ReadReleaseFile(context.Background(), "https://github.com/acme/prod/releases/download/v1.0.1/prod-1.0.1.tgz")
+
+	require.NoError(t, err)
+	assert.Equal(t, "archive", string(got))
+	assert.Equal(t, "secret", gotToken)
+	assert.Equal(t, "https://github.com/acme/prod/releases/download/v1.0.1/prod-1.0.1.tgz", gotURL)
+}
