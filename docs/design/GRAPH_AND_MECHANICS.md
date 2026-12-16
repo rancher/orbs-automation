@@ -1,6 +1,6 @@
 # Graph and Mechanics
 
-**Status:** draft. The groups of [Three kinds of document](#three-kinds-of-document-each-its-own-apiversion) are built: the graph's kinds and the Edit are in one Go package, `internal/apis/v1alpha3`, until one group moves to a version of its own, and `config.gero` has no kind in Go until `WorkflowsConfig` is built. The Helm chart kind of [Generic kinds](#generic-kinds-the-receiving-repos-rules) is built, as an Artifact's `kind: helmChart`, named by its chart, and so is a chart line's floor, written as `floor` in place of a series. The rest is not built. The frame the next config shapes are designed in: the config is two domains, with config data beside them, and `gero` is a workflow engine tied to a graph of the org's projects. It reopens some entries of [CONFIG_UNITS](CONFIG_UNITS.md), listed under [What this reopens](#what-this-reopens); until a shape is decided and built, the specs still describe what `gero` does.
+**Status:** draft. The groups of [Three kinds of document](#three-kinds-of-document-each-its-own-apiversion) are built: the graph's kinds and the Edit are in one Go package, `internal/apis/v1alpha3`, until one group moves to a version of its own, and `config.gero` has no kind in Go until `WorkflowsConfig` is built. The Helm chart kind of [Generic kinds](#generic-kinds-the-receiving-repos-rules) is built, as an Artifact's `kind: helmChart`, named by its chart, and so is a chart line's floor, written as `floor` in place of a series, and an Artifact's `parts`: partners of its kind that ship together, such as a chart and its CRD chart, each held as `artifact/part`. The rest is not built. The frame the next config shapes are designed in: the config is two domains, with config data beside them, and `gero` is a workflow engine tied to a graph of the org's projects. It reopens some entries of [CONFIG_UNITS](CONFIG_UNITS.md), listed under [What this reopens](#what-this-reopens); until a shape is decided and built, the specs still describe what `gero` does.
 
 ## Two domains of config
 
@@ -126,4 +126,4 @@ webhook's team opens both pull requests, as two proposals of one Procedure.
 
 ## Open questions
 
-* **Whether BRO's three Holdings** (the chart's URL, the CRD chart's URL, the base) **become one landing.**
+* **Whether BRO's three Holdings** (the chart's URL, the CRD chart's URL, the base) **become one landing.** Its chart and CRD chart are now two parts of one Artifact, which a single Holding tracking both of its files would build on; until then each part has its Holding.
