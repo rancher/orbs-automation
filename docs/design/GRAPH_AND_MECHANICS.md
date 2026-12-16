@@ -1,6 +1,10 @@
 # Graph and Mechanics
 
-**Status:** draft. The groups of [Three kinds of document](#three-kinds-of-document-each-its-own-apiversion) are built: the graph's kinds and the Edit are in one Go package, `internal/apis/v1alpha3`, until one group moves to a version of its own, and `config.gero` has no kind in Go until `WorkflowsConfig` is built. The Helm chart kind of [Generic kinds](#generic-kinds-the-receiving-repos-rules) is built, as an Artifact's `kind: helmChart`, named by its chart, and so is a chart line's floor, written as `floor` in place of a series, and an Artifact's `parts`: partners of its kind that ship together, such as a chart and its CRD chart, each held as `artifact/part`, or held whole by one Holding whose locations each name their part; a composite `Step` an Edit runs with `uses: {name, with}`; and a Holding's `landing`, whose chart version is worked out on the read side from the floor its release's chart states and its team's `pattern`, with the base kept where a branch block's `intake` says, so the Edit has no `load`, `compute` or `subject` and no `ownVersion` Holding is left. The rest is not built. The frame the next config shapes are designed in: the config is two domains, with config data beside them, and `gero` is a workflow engine tied to a graph of the org's projects. It reopens some entries of [CONFIG_UNITS](CONFIG_UNITS.md), listed under [What this reopens](#what-this-reopens); until a shape is decided and built, the specs still describe what `gero` does.
+**Status:** draft, mostly built. The frame the config shapes are designed in: the config is two domains, with config data beside them, and `gero` is a workflow engine tied to a graph of the org's projects.
+
+* **Built:** the groups of [Three kinds of document](#three-kinds-of-document-each-its-own-apiversion), the graph's kinds and the mechanics' (`Edit`, `Step`) in one Go package, `internal/apis/v1alpha3`, until one group moves to a version of its own; the Artifact kind `helmChart` and an Artifact's `parts`, held one part at a time as `artifact/part` or whole by one Holding whose locations each name their part; a chart line's `floor`; a Holding's `landing` and a branch block's `intake`, so a chart's version is worked out on the read side and the Edit has no `load`, `compute` or `subject` and no `ownVersion` Holding is left; one account of the template names; and the composite `Step`, run with `uses: {name, with}`.
+* **Not built:** the Procedure and the outputs passed between proposals ([O18](CONFIG_UNITS.md#o18-how-do-several-changes-go-together)), so webhook's path to `build.yaml` below is shipped one proposal at a time; a release routed by its floor, and the clamp to the oldest maintained line; the tracking pull request ([O16](CONFIG_UNITS.md#o16-how-is-a-release-tracked-on-automation-core)); a `chartVersion` Stream's `chart` and the releases read from charts' index ([O15](CONFIG_UNITS.md#o15-where-does-a-stream-with-no-tags-read-its-releases)); and `WorkflowsConfig` in Go, so `config.gero` has no kind yet.
+* The entries of [CONFIG_UNITS](CONFIG_UNITS.md) it replaced say so in a **Superseded** line of their own.
 
 ## Two domains of config
 
@@ -94,7 +98,7 @@ A chart version is `MAJOR.MINOR.PATCH+upUPSTREAM`, such as `111.0.3+up0.12.3`.
 * **A release lands on the line of its floor.** When that line has ended, it lands on the oldest maintained line and keeps its major. Forward-porting it into newer lines' branches is the chart's team's act.
 * **The chart version is observed and computed on the read side.** BRO's pattern needs the version the target branch holds now; the major needs the annotation. Both are read before the plan, so a title can use the chart version without a step having made it. The version tracked on `automation-core`, the chart version less its upstream's prerelease ([O16](CONFIG_UNITS.md#o16-how-is-a-release-tracked-on-automation-core)), is computed the same way.
 
-What changes in the BRO prototype: the chart's name, its CRD chart and its package path are not written in four places, the base is no `ownVersion` Holding fed to a compute step, and charts' title no longer names a value only BRO's Edit makes. Done right, shipping BRO into charts v1 produces exactly the commits it does now ([CHAIN_TRACING](../specs/CHAIN_TRACING.md#the-charts-bump)).
+What changed in the BRO prototype: the chart's name is its Artifact's and its CRD chart a part of it, held by one Holding; the base is no `ownVersion` Holding fed to a compute step; and charts' title names the landing's names, which every chart's landing gives. Shipping BRO into charts v1 makes exactly the commits it did ([CHAIN_TRACING](../specs/CHAIN_TRACING.md#the-charts-bump)).
 
 ## Worked example: webhook through to `build.yaml`
 
@@ -107,22 +111,22 @@ webhook's team opens both pull requests, as two proposals of one Procedure.
 * **From v2.16 the Assets image must hold the chart version too.** Updating it is a direct flow of its own. Whether it holds the version is a read: the Assets tag Rancher holds, the lock file at that tag, the charts commit it pins, and the index at that commit.
 * **Rancher's Edit for `build.yaml` refs the new Holding too,** so the build config is regenerated after webhook's write as after SCC's.
 
-## Repetitions this removes
+## Repetitions this removed
 
 * **charts' steps after a chart's write** were BRO's Edit's alone. Each team that lands charts has its process, so they are a Step for each: `charts-v1-orbs-update` (the app version in the patch, the patches refreshed, the chart regenerated, `release.yaml` for the chart and its CRD chart) for BRO, and `charts-v1-frameworks-update` (the chart regenerated, `release.yaml`) for webhook and remotedialer-proxy, likely the generic one other teams take too. Rancher's `build.yaml` regeneration is already one Edit over the Holdings of the file, and the Go module bump's `env` and `goBump` action are each Edit's own, what its write takes, so neither is a Step.
-* **A chart's name, its CRD chart and its package path** are repeated across the Holdings and the steps of one Edit.
-* **The chart version's form** is in the scheme, a strategy's code, charts' title and two commit titles.
+* **A chart's name, its CRD chart and its package path** were repeated across three Holdings and the steps of one Edit. The name is the `helmChart`'s, the CRD chart a part of the same Artifact, held by one Holding, and the package path is charts' `intake`, written once for its branches.
+* **The chart version's form** was in the scheme, a strategy's code, charts' title and two commit titles, with the base made by one Edit's steps. It is the landing's `{chartVersion}`, `{chartBase}+up{version}`, worked out once on the read side.
 * **The floor of each line** was written as a `series` for each line of charts' Stream, where it read as "this line's releases are this major", true only of a chart whose floor moves with every line. It is a `floor` now, charts' encoding, copied from its `config/version_rules.json`.
 
-## What this reopens
+## What this reopened
 
-* **[O4](CONFIG_UNITS.md#o4-what-is-the-shape-of-an-edit):** the Edit's shape, and the Decided bullets on `env`, commits and `joinNext`, and on `goBump` as an Edit's strategy.
-* **[O14 addendum](CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor):** where the facts live. Its reading and shipping rules hold; the floor is a chart's, from its range, and charts' encoding is one table for the repo.
-* **[O15](CONFIG_UNITS.md#o15-where-does-a-stream-with-no-tags-read-its-releases):** the Artifact of a chart is a Helm chart kind, which O15 set aside to add no kind.
+* **[O4](CONFIG_UNITS.md#o4-what-is-the-shape-of-an-edit):** settled and built. The Edit keeps its parts, `env`, commits, `joinNext` and `goBump`; `load`, `compute` and `subject` left it, and a shared sequence is a `Step`.
+* **[O14 addendum](CONFIG_UNITS.md#o14-addendum-a-charts-major-is-a-floor):** settled and built. Its reading and shipping rules hold; the floor is a chart's, from its range, and charts' encoding is one table, the lines' `floor`.
+* **[O15](CONFIG_UNITS.md#o15-where-does-a-stream-with-no-tags-read-its-releases):** the Artifact of a chart is a `helmChart`, built. Reading a chart stream's releases from charts' index is not built.
 * **[O16](CONFIG_UNITS.md#o16-how-is-a-release-tracked-on-automation-core) and [O18](CONFIG_UNITS.md#o18-how-do-several-changes-go-together):** the tracking pull request and webhook's `build.yaml` change are each a second proposal reading the chart version the first made. O18's boundary holds, and its name `Procedure` stays.
-* **[O17](CONFIG_UNITS.md#o17-how-is-a-version-the-holder-owns-held):** the `ownVersion` Holding for a chart's base.
-* **Routing:** a release goes to the branch of the line its tag is in, read through the Stream's `series` ([UPDATE_ENGINE](UPDATE_ENGINE.md#targets)). For a chart it is the line of its floor.
+* **[O17](CONFIG_UNITS.md#o17-how-is-a-version-the-holder-owns-held):** settled and built: a landing in place of the `ownVersion` Holding.
+* **Routing:** a release goes to the branch of the line its tag is in, read through the producer's Stream's `series` ([UPDATE_ENGINE](UPDATE_ENGINE.md#targets)). For a chart it is to be the line of its floor, and not built.
 
 ## Open questions
 
-* **Whether BRO's three Holdings** (the chart's URL, the CRD chart's URL, the base) **become one landing.** Its chart and CRD chart are now two parts of one Artifact, held by one Holding that is the landing; the base is no Holding, kept at charts' intake.
+None now. BRO's three Holdings became one landing: its chart and CRD chart are two parts of one Artifact, held by one Holding, and the base is kept at charts' intake. What is not built is in the status above.
