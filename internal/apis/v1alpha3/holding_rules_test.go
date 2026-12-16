@@ -87,6 +87,7 @@ func TestHoldingRules(t *testing.T) {
 		name, spec, path, want string
 	}{
 		{"no file", "  at: {key: .a}\n  holds: {kind: release}\n", "spec.at.file", "required"},
+		{"an ownVersion, which a landing makes", "  at: {file: f.yaml, key: .a}\n  holds: {kind: ownVersion}\n", "spec.holds.kind", "release, commit, branch or series"},
 		{"a landing with no pattern", "  at: {file: f.yaml, key: .a}\n  holds: {kind: release}\n  landing: {}\n", "spec.landing.pattern", "required"},
 		{"a landing with a pattern that is not one", "  at: {file: f.yaml, key: .a}\n  holds: {kind: release}\n  landing: {pattern: weekly}\n", "spec.landing.pattern", "followUpstream or upstreamPatch"},
 		{"a landing of what is no release", "  at: {file: f.yaml, key: .a}\n  holds: {kind: commit}\n  landing: {pattern: followUpstream}\n", "spec.landing", "release"},

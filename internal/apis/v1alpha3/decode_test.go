@@ -390,6 +390,9 @@ func TestDecodeErrors(t *testing.T) {
 	}{
 		{"an apiVersion of the old shape", "apiVersion: gero/v1alpha1\nkind: Project\nname: a\n", []string{"apiVersion", "gero/v1alpha1", "graph.gero/v1alpha3"}},
 		{"no apiVersion", "kind: Project\nname: a\n", []string{"apiVersion"}},
+		{"an Edit's subject, which is its landing's chart", "apiVersion: mechanics.gero/v1alpha3\nkind: Edit\nname: a\nrefs: {holding: h}\nspec:\n  subject: x\n  postEdit:\n    - {run: x}\n", []string{"subject"}},
+		{"a load step, which the read side does", "apiVersion: mechanics.gero/v1alpha3\nkind: Edit\nname: a\nrefs: {holding: h}\nspec:\n  preEdit:\n    - {load: {holding: h, as: x}}\n", []string{"load"}},
+		{"a compute step, which the read side does", "apiVersion: mechanics.gero/v1alpha3\nkind: Edit\nname: a\nrefs: {holding: h}\nspec:\n  preEdit:\n    - {compute: {holding: h, rule: followUpstream, as: x}}\n", []string{"compute"}},
 		{"an unknown kind", "apiVersion: graph.gero/v1alpha3\nkind: Widget\nname: a\n", []string{"kind", "Widget"}},
 		{"no kind", "apiVersion: graph.gero/v1alpha3\nname: a\n", []string{"kind"}},
 		{"no name", "apiVersion: graph.gero/v1alpha3\nkind: Project\n", []string{"name is required"}},
