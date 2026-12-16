@@ -17,7 +17,6 @@ func TestTheNamesTheDomainUsesAreTheOnesTheConfigAccepts(t *testing.T) {
 		v1alpha3.HoldsRelease:            chain.HoldsRelease,
 		v1alpha3.HoldsSeries:             chain.HoldsSeries,
 		v1alpha3.HoldsBranch:             chain.HoldsBranch,
-		v1alpha3.HoldsOwnVersion:         chain.HoldsOwnVersion,
 		v1alpha3.AcceptAll:               chain.AcceptAll,
 		v1alpha3.PatternFollowUpstream:   chain.PatternFollowUpstream,
 		v1alpha3.PatternUpstreamPatch:    chain.PatternUpstreamPatch,

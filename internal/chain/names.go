@@ -10,10 +10,7 @@ const (
 	HoldsRelease = "release"
 	HoldsSeries  = "series"
 	HoldsBranch  = "branch"
-	// HoldsOwnVersion is a version of the holder's own, kept beside an artifact's
-	// releases.
-	HoldsOwnVersion = "ownVersion"
-	AcceptAll       = "all"
+	AcceptAll    = "all"
 
 	// The patterns of a landing: how a chart's team forms its minor and patch.
 	PatternFollowUpstream = "followUpstream"

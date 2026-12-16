@@ -172,7 +172,7 @@ func parse(text string) ([]part, error) {
 //	                  say it but a branchPrefix cannot (gero appends it to the prefix)
 //	marker            the hidden block that identifies the PR (PR body only)
 var TextVars = []string{
-	"project", "source", "sourceRepo", "tag", "version", "subject", "releaseType", "branch", "targetBranch",
+	"project", "source", "sourceRepo", "tag", "version", "releaseType", "branch", "targetBranch",
 	"consumer", "sourceReleaseURL", "file", "from", "to", "companions", "changes", "marker", "key",
 }
 

@@ -10,20 +10,13 @@ import (
 	"github.com/rancher/orbs-automation/internal/platform/templates"
 )
 
-// SubjectName is the name of what a change is called in an Edit's context: the
-// Edit's subject, or the producer's config name.
-const SubjectName = "subject"
-
 // LandingNames are the names a landing gives the templates of its target: its
 // Edits' and its holder's pull request title. They are the graph's, worked out on
 // the read side before the plan.
 var LandingNames = []string{"chart", "chartBase", "chartVersion", "heldChartBase", "heldUpstream"}
 
-// editNames checks the values an Edit's steps name and the holdings they read and
-// work out: a load or compute step names a holding the Edit refs; a compute step's
-// holding is an ownVersion, worked out once; every ownVersion the Edit refs is
-// worked out; and every name a step input or a strategy value uses is a variable
-// of the release or the name of an earlier preEdit step, made once.
+// editNames checks the names an Edit's templates use: each is a variable of the
+// release, or a name the landing it follows gives.
 func (s *set) editNames() {
 	for _, o := range s.objs {
 		e, ok := o.(*Edit)
@@ -31,59 +24,27 @@ func (s *set) editNames() {
 			continue
 		}
 		r := s.at(o)
-		refs := RefList(e, "holding")
-		made := map[string]bool{}
-		if s.followsLanding(refs) {
+		given := map[string]bool{}
+		if s.followsLanding(RefList(e, "holding")) {
 			for _, name := range LandingNames {
-				made[name] = true
+				given[name] = true
 			}
 		}
-		computed := map[string]bool{}
-		for i, st := range e.Spec.PreEdit {
-			at := fmt.Sprintf("spec.preEdit[%d]", i)
-			switch {
-			case st.Load != nil:
-				s.stepHolding(r, at+".load.holding", st.Load.Holding, refs)
-				nameOnce(r, at+".load.as", st.Load.As, made)
-			case st.Compute != nil:
-				c := st.Compute
-				if h := s.stepHolding(r, at+".compute.holding", c.Holding, refs); h != nil {
-					switch {
-					case h.Spec.Holds.Kind != HoldsOwnVersion:
-						r.Errorf(at+".compute.holding", "Holding %q is a %s: a compute step works out an ownVersion", c.Holding, h.Spec.Holds.Kind)
-					case computed[c.Holding]:
-						r.Errorf(at+".compute.holding", "Holding %q is worked out twice: one compute step works out an ownVersion", c.Holding)
-					}
-					computed[c.Holding] = true
+		for phase, steps := range map[string][]Step{"spec.preEdit": e.Spec.PreEdit, "spec.postEdit": e.Spec.PostEdit} {
+			for i, st := range steps {
+				at := fmt.Sprintf("%s[%d]", phase, i)
+				if st.Strategy != nil {
+					usesGiven(r, at+".strategy.with.", withTemplates(st.Strategy.With), given)
+					usesGiven(r, at+".strategy.", map[string]string{"commitTitle": st.Strategy.CommitTitle}, given)
+					continue
 				}
-				usesMade(r, at+".compute.", c.Inputs, made)
-				nameOnce(r, at+".compute.as", c.As, made)
-			case st.Strategy != nil:
-				usesMade(r, at+".strategy.with.", withTemplates(st.Strategy.With), made)
-				usesMade(r, at+".strategy.", map[string]string{"commitTitle": st.Strategy.CommitTitle}, made)
-			default:
-				usesMade(r, at+".run", runTemplates(st.Run), made)
-				usesMade(r, at+".", map[string]string{"commitTitle": st.CommitTitle}, made)
+				usesGiven(r, at+".run", runTemplates(st.Run), given)
+				usesGiven(r, at+".", map[string]string{"commitTitle": st.CommitTitle}, given)
 			}
 		}
 		if e.Spec.Action != nil {
-			usesMade(r, "spec.action.with.", withTemplates(e.Spec.Action.With), made)
-			usesMade(r, "spec.action.", map[string]string{"commitTitle": e.Spec.Action.CommitTitle}, made)
-		}
-		for i, st := range e.Spec.PostEdit {
-			at := fmt.Sprintf("spec.postEdit[%d]", i)
-			if st.Strategy != nil {
-				usesMade(r, at+".strategy.with.", withTemplates(st.Strategy.With), made)
-				usesMade(r, at+".strategy.", map[string]string{"commitTitle": st.Strategy.CommitTitle}, made)
-				continue
-			}
-			usesMade(r, at+".run", runTemplates(st.Run), made)
-			usesMade(r, at+".", map[string]string{"commitTitle": st.CommitTitle}, made)
-		}
-		for _, name := range refs {
-			if h, _ := s.index[KindHolding][name].(*Holding); h != nil && h.Spec.Holds.Kind == HoldsOwnVersion && !computed[name] {
-				r.Errorf("refs.holding", "Holding %q is an ownVersion that no compute step of the Edit works out, so nothing could write it", name)
-			}
+			usesGiven(r, "spec.action.with.", withTemplates(e.Spec.Action.With), given)
+			usesGiven(r, "spec.action.", map[string]string{"commitTitle": e.Spec.Action.CommitTitle}, given)
 		}
 		s.add(r)
 	}
@@ -101,45 +62,12 @@ func (s *set) followsLanding(holdings []string) bool {
 
 // titleNames checks the names a project's pull request title uses: each is a
 // variable every pull request has, or one a strategy gives, or a name that a
-// landing the project holds gives, or one a load or compute step of an Edit of the
-// project's holdings makes.
+// landing the project holds gives.
 func (s *set) titleNames() {
-	made := map[string]map[string]bool{} // a project's name to the names its landings give and its Edits make
+	lands := map[string]bool{} // the projects that hold a landing
 	for _, o := range s.objs {
-		h, ok := o.(*Holding)
-		if !ok || h.Spec.Landing == nil {
-			continue
-		}
-		holder := Ref(h, "project")
-		if made[holder] == nil {
-			made[holder] = map[string]bool{}
-		}
-		for _, name := range LandingNames {
-			made[holder][name] = true
-		}
-	}
-	for _, o := range s.objs {
-		e, ok := o.(*Edit)
-		if !ok {
-			continue
-		}
-		for _, name := range RefList(e, "holding") {
-			h, _ := s.index[KindHolding][name].(*Holding)
-			if h == nil {
-				continue
-			}
-			holder := Ref(h, "project")
-			if made[holder] == nil {
-				made[holder] = map[string]bool{}
-			}
-			for _, st := range e.Spec.PreEdit {
-				switch {
-				case st.Load != nil && st.Load.As != "":
-					made[holder][st.Load.As] = true
-				case st.Compute != nil && st.Compute.As != "":
-					made[holder][st.Compute.As] = true
-				}
-			}
+		if h, ok := o.(*Holding); ok && h.Spec.Landing != nil {
+			lands[Ref(h, "project")] = true
 		}
 	}
 	for _, o := range s.objs {
@@ -153,42 +81,12 @@ func (s *set) titleNames() {
 		}
 		r := s.at(o)
 		for _, name := range names {
-			if !slices.Contains(prVars, name) && !made[p.Name][name] {
-				r.Errorf("spec.pullRequests.title", "uses {%s}, which is no variable of a pull request (%s) and no name a landing of the project's or an Edit of its holdings makes", name, strings.Join(prVars, ", "))
+			if !slices.Contains(prVars, name) && !(lands[p.Name] && slices.Contains(LandingNames, name)) {
+				r.Errorf("spec.pullRequests.title", "uses {%s}, which is no variable of a pull request (%s) and no name a landing of the project's gives", name, strings.Join(prVars, ", "))
 			}
 		}
 		s.add(r)
 	}
-}
-
-// stepHolding returns the holding a step names, reporting one the Edit does not
-// ref. It is nil when the holding is not one of the Edit's.
-func (s *set) stepHolding(r *config.Report, at, name string, refs []string) *Holding {
-	if name == "" {
-		return nil
-	}
-	if !slices.Contains(refs, name) {
-		r.Errorf(at, "Holding %q is not one the Edit refs: a step reads and works out the Edit's own holdings", name)
-		return nil
-	}
-	h, _ := s.index[KindHolding][name].(*Holding)
-	return h
-}
-
-// nameOnce records the name a step gives its value, reporting one made before or
-// one that is a variable of the release.
-func nameOnce(r *config.Report, at, name string, made map[string]bool) {
-	switch {
-	case name == "":
-		return
-	case slices.Contains(formVars, name):
-		r.Errorf(at, "%q is a variable of the release: give the value another name", name)
-	case name == SubjectName:
-		r.Errorf(at, "%q is what the change is called, the Edit's subject: give the value another name", name)
-	case made[name]:
-		r.Errorf(at, "%q is made twice: each value of the Edit has one name", name)
-	}
-	made[name] = true
 }
 
 // withTemplates is each template of a strategy's values by where it is: the key
@@ -216,17 +114,17 @@ func runTemplates(run Command) map[string]string {
 	return out
 }
 
-// usesMade reports each template that uses a name which is neither a variable of
-// the release nor made by an earlier step.
-func usesMade(r *config.Report, at string, values map[string]string, made map[string]bool) {
+// usesGiven reports each template that uses a name which is neither a variable of
+// the release nor one a landing gives.
+func usesGiven(r *config.Report, at string, values map[string]string, given map[string]bool) {
 	for _, key := range slices.Sorted(maps.Keys(values)) {
 		names, err := templates.Placeholders(values[key])
 		if err != nil {
 			continue // a malformed template is reported where the document is checked alone
 		}
 		for _, name := range names {
-			if !slices.Contains(formVars, name) && name != SubjectName && !made[name] {
-				r.Errorf(at+key, "uses {%s}, which no step before it makes and is no variable of the release", name)
+			if !slices.Contains(formVars, name) && !given[name] {
+				r.Errorf(at+key, "uses {%s}, which is no variable of the release and no name a landing the Edit follows gives", name)
 			}
 		}
 	}

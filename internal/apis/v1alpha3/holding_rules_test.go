@@ -71,7 +71,6 @@ func TestAValidHoldingHasNoFindings(t *testing.T) {
 		"a list of locations":                   "  at:\n    - {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}\n    - {file: pkg/apis/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n",
 		"a location for some lines":             "  at:\n    - {file: go.mod, key: github.com/rancher/lasso, format: gomod}\n    - {file: pkg/plan/go.mod, key: github.com/rancher/lasso, format: gomod, lines: {since: v2.15}}\n  holds: {kind: release, form: \"{bareTag}\"}\n",
 		"the same place for different lines":    "  at:\n    - {file: go.mod, key: a, format: gomod, lines: {until: v2.14}}\n    - {file: go.mod, key: a, format: gomod, lines: {since: v2.15}}\n  holds: {kind: release, form: \"{bareTag}\"}\n",
-		"a version of the holder's own":         "  at: {file: packages/rancher-backup/package.yaml, key: version}\n  holds: {kind: ownVersion, stage: dev, lines: {until: v2.15}}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			h, rep := loadHolding(t, spec)
@@ -97,11 +96,8 @@ func TestHoldingRules(t *testing.T) {
 		{"a key with an unknown modifier", "  at: {file: f.yaml, key: '.{line|reverse}'}\n  holds: {kind: release}\n", "spec.at.key", "unknown modifier"},
 		{"a format that is documented and not listed", "  at: {file: f.yaml, key: .a, format: toml}\n  holds: {kind: release}\n", "spec.at.format", "yaml, dockerfile, gomod or regex"},
 		{"a format that does not exist", "  at: {file: f.yaml, key: .a, format: ini}\n  holds: {kind: release}\n", "spec.at.format", "yaml, dockerfile, gomod or regex"},
-		{"no kind", "  at: {file: f.yaml, key: .a}\n  holds: {}\n", "spec.holds.kind", "release, commit, branch, series or ownVersion"},
-		{"a kind that is none of them", "  at: {file: f.yaml, key: .a}\n  holds: {kind: tag}\n", "spec.holds.kind", "release, commit, branch, series or ownVersion"},
-		{"an own version with a form", "  at: {file: f.yaml, key: .version}\n  holds: {kind: ownVersion, form: \"{tag}\"}\n", "spec.holds.form", "ownVersion"},
-		{"an own version that accepts", "  at: {file: f.yaml, key: .version}\n  holds: {kind: ownVersion, accept: all}\n", "spec.holds.accept", "ownVersion"},
-		{"an own version with stages", "  at: {file: f.yaml, key: .version}\n  holds: {kind: ownVersion, stages: [dev]}\n", "spec.holds.stages", "commit or a branch"},
+		{"no kind", "  at: {file: f.yaml, key: .a}\n  holds: {}\n", "spec.holds.kind", "release, commit, branch or series"},
+		{"a kind that is none of them", "  at: {file: f.yaml, key: .a}\n  holds: {kind: tag}\n", "spec.holds.kind", "release, commit, branch or series"},
 		{"a series with no form", "  at: {file: f.yaml, key: .a}\n  holds: {kind: series}\n", "spec.holds.form", "required"},
 		{"a series form with a release variable", "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"{tag}\"}\n", "spec.holds.form", "unknown placeholder {tag}"},
 		{"a series form with a modifier that loses information", "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"{major|upper}\"}\n", "spec.holds.form", "upper"},

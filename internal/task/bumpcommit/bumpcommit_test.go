@@ -216,7 +216,7 @@ func TestRunCommitsTheEditAndThenWhatEachStepMade(t *testing.T) {
 func TestRunAStepsCommitTakesTheTitleItsConfigGivesAndKeepsTheBody(t *testing.T) {
 	g := &fakeGit{}
 	titled := step("make", "docs")
-	titled.CommitTitle = "chore: Refresh the docs of {subject} for {tag}"
+	titled.CommitTitle = "chore: Refresh the docs of {sourceRepo} for {tag}"
 	in := input(work(t, g), invocation(t, nil, []chain.Step{step("go", "generate"), titled}))
 	in.StepMessage = stepMessage
 
@@ -225,8 +225,8 @@ func TestRunAStepsCommitTakesTheTitleItsConfigGivesAndKeepsTheBody(t *testing.T)
 	require.NoError(t, err)
 	require.Len(t, g.commits, 3)
 	assert.Equal(t, "Run `go generate`\n\nAutomation: gero ship", g.commits[1].Message, "a step with no commit keeps gero's title")
-	assert.Equal(t, "chore: Refresh the docs of scc-operator for v0.5.3\n\nAutomation: gero ship", g.commits[2].Message)
-	assert.Equal(t, "chore: Refresh the docs of scc-operator for v0.5.3", out.Commits[2].Subject)
+	assert.Equal(t, "chore: Refresh the docs of rancher/scc-operator for v0.5.3\n\nAutomation: gero ship", g.commits[2].Message)
+	assert.Equal(t, "chore: Refresh the docs of rancher/scc-operator for v0.5.3", out.Commits[2].Subject)
 }
 
 func TestRunAStepThatJoinsTheNextMakesNoCommitAndTheNextCarriesIt(t *testing.T) {
@@ -235,7 +235,7 @@ func TestRunAStepThatJoinsTheNextMakesNoCommitAndTheNextCarriesIt(t *testing.T) 
 	prepare, patch := step("make", "prepare"), step("make", "patch")
 	prepare.JoinNext, patch.JoinNext = true, true
 	clean := step("make", "clean")
-	clean.CommitTitle = "chore: Refresh {subject} chart patches"
+	clean.CommitTitle = "chore: Refresh {sourceRepo} chart patches"
 	in := input(work(t, g), invocation(t, nil, []chain.Step{prepare, patch, clean}))
 	in.StepMessage = stepMessage
 
@@ -244,8 +244,8 @@ func TestRunAStepThatJoinsTheNextMakesNoCommitAndTheNextCarriesIt(t *testing.T) 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"make prepare", "make patch", "make clean"}, r.ran, "every step runs")
 	require.Len(t, g.commits, 2, "the write, then one commit of the three steps")
-	assert.Equal(t, "chore: Refresh scc-operator chart patches\n\nAutomation: gero ship", g.commits[1].Message)
-	assert.Equal(t, []string{"Update to v0.5.3", "chore: Refresh scc-operator chart patches"}, subjects(out.Commits))
+	assert.Equal(t, "chore: Refresh rancher/scc-operator chart patches\n\nAutomation: gero ship", g.commits[1].Message)
+	assert.Equal(t, []string{"Update to v0.5.3", "chore: Refresh rancher/scc-operator chart patches"}, subjects(out.Commits))
 }
 
 func TestRunWithoutAStepMessageAStepsCommitSaysWhatRan(t *testing.T) {

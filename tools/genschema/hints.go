@@ -27,7 +27,7 @@ var (
 		{def: "ArtifactSpec", key: "kind", enum: []string{v1alpha3.ArtifactImage, v1alpha3.ArtifactFile, v1alpha3.ArtifactHelmChart, v1alpha3.ArtifactGoMod}},
 		{def: "ArtifactSpec", key: "registries", enum: []string{v1alpha3.RegistryDockerHub, v1alpha3.RegistryPrimeStaging, v1alpha3.RegistryPrimeProduction}},
 		{def: "At", key: "format", enum: []string{v1alpha3.FormatYAML, v1alpha3.FormatDockerfile, v1alpha3.FormatGoMod, v1alpha3.FormatRegex}},
-		{def: "Holds", key: "kind", enum: []string{v1alpha3.HoldsRelease, v1alpha3.HoldsCommit, v1alpha3.HoldsBranch, v1alpha3.HoldsSeries, v1alpha3.HoldsOwnVersion}},
+		{def: "Holds", key: "kind", enum: []string{v1alpha3.HoldsRelease, v1alpha3.HoldsCommit, v1alpha3.HoldsBranch, v1alpha3.HoldsSeries}},
 		{def: "Holds", key: "accept", enum: []string{v1alpha3.AcceptStable, v1alpha3.AcceptAll}},
 		{def: "Landing", key: "pattern", enum: []string{v1alpha3.PatternFollowUpstream, v1alpha3.PatternUpstreamPatch}},
 		{def: "IntakePlace", key: "format", enum: []string{v1alpha3.FormatYAML, v1alpha3.FormatDockerfile, v1alpha3.FormatGoMod, v1alpha3.FormatRegex}},

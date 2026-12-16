@@ -166,13 +166,9 @@ func releaseVars(rel Release) map[string]string {
 	}
 }
 
-// LoadedValue is what a load step gives for the text a holding holds: the version
-// in it for a holding of a release, such as 11.0.5 in a chart's URL, and the text
-// as it is for an ownVersion.
+// LoadedValue is the version in the text a holding of a release holds, such as
+// 11.0.5 in a chart's URL.
 func LoadedValue(h *chain.Holding, text string) (string, error) {
-	if h.Kind() == chain.HoldsOwnVersion {
-		return text, nil
-	}
 	token := versionToken.FindString(text)
 	if token == "" {
 		return "", fmt.Errorf("Holding %q holds %q, which has no version in it", h.Name(), text)
@@ -303,29 +299,6 @@ func ApplyHolding(ctx context.Context, dst WritableTree, h *chain.Holding, line,
 	places, wants, err := resolveHolding(h, line, branch, rel)
 	if err != nil {
 		return Result{}, err
-	}
-	return applyPlaces(ctx, dst, h, places, wants)
-}
-
-// ApplyValue writes a value into each of the holding's locations in dst, as
-// ApplyHolding writes a release: for an ownVersion holding, whose value its
-// compute step works out.
-func ApplyValue(ctx context.Context, dst WritableTree, h *chain.Holding, line, branch, want string) (Result, error) {
-	places, err := PlacesOf(h, line, branch)
-	if err != nil {
-		return Result{}, err
-	}
-	if len(places) == 0 {
-		return Result{}, fmt.Errorf("Holding %q has no location for %s", h.Name(), line)
-	}
-	for _, place := range places {
-		if _, built := formats[place.Format]; !built {
-			return Result{}, fmt.Errorf("%w: Holding %q is in %s, which gero cannot read or write yet", ErrFormatNotBuilt, h.Name(), place.Format)
-		}
-	}
-	wants := make([]string, len(places))
-	for i := range wants {
-		wants[i] = want
 	}
 	return applyPlaces(ctx, dst, h, places, wants)
 }

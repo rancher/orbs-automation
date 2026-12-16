@@ -142,8 +142,7 @@
             "release",
             "commit",
             "branch",
-            "series",
-            "ownVersion"
+            "series"
           ],
           "description": "release, commit, branch, series or ownVersion"
         },
