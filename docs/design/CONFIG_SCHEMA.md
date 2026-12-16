@@ -190,7 +190,7 @@ Commits are the engine's, not a field: shipping commits once for the action and 
   | | `{line}` | the Rancher line of the target branch | `v2.16` |
   | | `{branch}` | the target branch as named; a title that wants it shorter says `{branch\|trimprefix:release/}` | `release/v2.15` |
   | | `{goToolchain}` | the Go toolchain the branch pins ([Edit](#edit)); worked out only where it is used | `go1.26.10` |
-  | | `{stage}` | the holding's stage, at a location | `dev` |
+  | location | `{stage}` | the holding's stage, at one of its locations | `dev` |
   | artifact | `{image}` | an image artifact's repository path | `rancher/shell` |
   | | `{url}` | a file artifact's download URL | `https://github.com/…/rancher-backup-12.0.0.tgz` |
   | | `{file}` | a file artifact's name | `rancher-backup-12.0.0.tgz` |
@@ -205,9 +205,9 @@ Commits are the engine's, not a field: shipping commits once for the action and 
   | Place | Reads |
   |---|---|
   | an Artifact's `name` and `file` | the release's names |
-  | a Holding's `at.file` and `at.key` | the target's names, but `{goToolchain}` |
+  | a Holding's `at.file` and `at.key` | the target's names, but `{goToolchain}`, and `{stage}` |
   | a branch block's `intake` `file` and `key` | the target's names, but `{goToolchain}`, and `{chart}` |
-  | a Holding's `holds.form` | the release's, the target's but `{goToolchain}`, and the artifact's; for a series, the series' in place of the artifact's |
+  | a Holding's `holds.form` | the release's, the target's but `{goToolchain}`, and the artifact's; for a series, which is written with no release, the target's but `{goToolchain}` and the series' |
   | an Edit's `env` | the release's and the target's |
   | an Edit's `run`, `with` and `commitTitle` | the release's, the target's but `{goToolchain}`, the artifact's (its first holding's), and its landing's when it follows one |
   | a Project's `pullRequests.title` and gero's pull request texts | the release's, the target's but `{goToolchain}`, the change's, and the landing's of a project that holds one |
