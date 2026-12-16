@@ -103,6 +103,9 @@ type Node struct {
 	// project's default branch.
 	IsDefaultBranch bool   `json:"isDefaultBranch,omitempty"`
 	Series          string `json:"series,omitempty"`
+	// Floor is the chart major of the line, for a chart's project, in place of a
+	// series.
+	Floor int `json:"floor,omitempty"`
 }
 
 // Link is a connection to another project on a line: the project, which holdings
@@ -116,6 +119,9 @@ type Link struct {
 	// Series and Branch are the other project's own series and branch for the line,
 	// when it ships (a producer) and has them.
 	Series string `json:"series,omitempty"`
+	// Floor is the chart major of the line, for a chart's project, in place of a
+	// series.
+	Floor  int    `json:"floor,omitempty"`
 	Branch string `json:"branch,omitempty"`
 	// Universal says the producer has no lines of its own: its releases go to every
 	// release branch of the consumer, whatever the line.

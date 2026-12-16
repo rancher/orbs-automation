@@ -82,10 +82,12 @@ type StreamInfo struct {
 	Lines              []StreamLineInfo `json:"lines,omitempty"`
 }
 
-// StreamLineInfo is the version series of a line in a stream.
+// StreamLineInfo is the version series of a line in a stream, or for a chart its
+// floor.
 type StreamLineInfo struct {
 	Line   string `json:"line"`
 	Series string `json:"series,omitempty"`
+	Floor  int    `json:"floor,omitempty"`
 }
 
 // LocalInfo is the local clone and its state. Error is set instead of the

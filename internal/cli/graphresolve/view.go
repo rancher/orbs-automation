@@ -214,6 +214,7 @@ func managedBy(p *chain.Project, team string) bool {
 // row is one line of a project: where it is branched, and what it releases.
 type row struct {
 	line, stage, branch, series string
+	floor                       int
 	pending                     bool
 }
 
