@@ -84,9 +84,9 @@ Answer, for one line: would a stable Rancher build be valid with what Rancher ho
 
 Answer, for one line: does each hop hold a version of its own line?
 
-* A project's version series follows the line (kuberlr's major, shell's minor, BRO's major, a chart's major), so the line can be read back from a held version
+* A project's version series follows the line (kuberlr's major, shell's minor, BRO's major), so the line can be read back from a held version; a chart's major is its floor, so a chart is of a line when the line is within its Rancher range
 * A hop that holds a version of another line is a mismatch; today a branch can hold a dependency from the wrong line and nobody sees it
-* Needs from config: how each project maps a version to a line; for kuberlr, shell, BRO and charts that is a function of the line, so it may be data, not a per-project rule
+* Needs from config: how each project maps a version to a line; for kuberlr, shell and BRO that is a function of the line, and for a chart its Rancher range, so it may be data, not a per-project rule
 * The verdict is a list of mismatches with the path to each, never a block on its own
 
 ## Goal: say when a consumer holds less than a pin requires
