@@ -22,35 +22,41 @@ var (
 	SeriesNames = []string{"series", "major", "minor"}
 	// LandingNames are a landing's, worked out on the read side before the plan.
 	LandingNames = []string{"chart", "chartBase", "chartVersion", "heldChartBase", "heldUpstream"}
-	// ChangeNames are known once the change is planned.
+	// ChangeNames are ship's: known once its change is planned.
 	ChangeNames = []string{"changedFiles", "changedFrom", "changedTo", "changes", "companions", "key", "marker"}
+	// SyncNames are repo sync's own, of no one release.
+	SyncNames = []string{"holdings", "count", "command", "phase", "strategy", "edit", "changes", "key", "marker"}
+	// BackportNames are backport's own, of no one release.
+	BackportNames = []string{"number", "title", "url", "numbers", "prs", "commits", "skipped", "conflicts", "key", "marker"}
 )
 
 // The names each place reads.
 var (
 	// ArtifactFileVars: an Artifact's name and file.
-	ArtifactFileVars = join(ReleaseNames)
+	ArtifactFileVars = Join(ReleaseNames)
 	// AtVars: a Holding's at.file and at.key.
-	AtVars = join(TargetNames, LocationNames)
+	AtVars = Join(TargetNames, LocationNames)
 	// IntakeVars: a branch block's intake file and key.
-	IntakeVars = join(TargetNames, []string{"chart"})
+	IntakeVars = Join(TargetNames, []string{"chart"})
 	// FormVars: a Holding's holds.form, for a release.
-	FormVars = join(ReleaseNames, TargetNames, ArtifactNames)
+	FormVars = Join(ReleaseNames, TargetNames, ArtifactNames)
 	// SeriesFormVars: a Holding's holds.form, for a series, which is written with
 	// no release.
-	SeriesFormVars = join(TargetNames, SeriesNames)
+	SeriesFormVars = Join(TargetNames, SeriesNames)
 	// EnvVars: an Edit's env.
-	EnvVars = join(ReleaseNames, TargetNames, []string{ToolchainName})
+	EnvVars = Join(ReleaseNames, TargetNames, []string{ToolchainName})
 	// EditVars: an Edit's run, with and commitTitle, and its landing's names when it
 	// follows one.
-	EditVars = join(ReleaseNames, TargetNames, ArtifactNames)
+	EditVars = Join(ReleaseNames, TargetNames, ArtifactNames)
 	// TextVars: a Project's pullRequests title and gero's pull request texts, and the
 	// landing's names of a project that holds one.
-	TextVars = join(ReleaseNames, TargetNames, ChangeNames)
+	TextVars = Join(ReleaseNames, TargetNames, ChangeNames)
+	// PrefixVars: a Project's pullRequests.branchPrefix, and the user file's.
+	PrefixVars = slices.DeleteFunc(slices.Clone(TextVars), func(v string) bool { return v == "key" })
 )
 
-// join is the names of several groups, in order, each once.
-func join(groups ...[]string) []string {
+// Join is the names of several groups, in order, each once.
+func Join(groups ...[]string) []string {
 	var out []string
 	for _, g := range groups {
 		for _, name := range g {
