@@ -124,6 +124,10 @@
         },
         "holds": {
           "$ref": "#/$defs/Holds"
+        },
+        "landing": {
+          "$ref": "#/$defs/Landing",
+          "description": "Landing is what varies for a landing that makes a new version in the\nreceiving repo, such as a chart in charts."
         }
       },
       "additionalProperties": false,
@@ -171,6 +175,17 @@
       "additionalProperties": false,
       "type": "object",
       "description": "Holds is what the place holds of a producer."
+    },
+    "Landing": {
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "followUpstream or upstreamPatch"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Landing is what varies for one landing: how its team forms the version it makes."
     },
     "Range": {
       "properties": {

@@ -59,6 +59,26 @@ type BranchBlock struct {
 	Branch map[string]string `yaml:"branch"`
 	// Lines are the lines of the block: for stageBranches, line ids only.
 	Lines []BranchLine `yaml:"lines"`
+	// Intake is the receiving repo's rules for what lands on the block's branches.
+	Intake *Intake `yaml:"intake"`
+}
+
+// Intake is how an artifact of a kind lands on a block's branches.
+type Intake struct {
+	HelmChart *HelmChartIntake `yaml:"helmChart"`
+}
+
+// HelmChartIntake is how a helmChart lands: where its base version is kept.
+type HelmChartIntake struct {
+	Version IntakePlace `yaml:"version"`
+}
+
+// IntakePlace is a place in the receiving repo: a file and a key, templates over
+// {chart}, and the format.
+type IntakePlace struct {
+	File   string `yaml:"file"`
+	Key    string `yaml:"key"`
+	Format string `yaml:"format"`
 }
 
 // Lines is every line the blocks list, in the order written. A line of a

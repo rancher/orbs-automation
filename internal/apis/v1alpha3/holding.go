@@ -14,7 +14,21 @@ type Holding struct {
 type HoldingSpec struct {
 	At    Locations `yaml:"at"`
 	Holds Holds     `yaml:"holds"`
+	// Landing is what varies for a landing that makes a new version in the
+	// receiving repo, such as a chart in charts.
+	Landing *Landing `yaml:"landing"`
 }
+
+// Landing is what varies for one landing: how its team forms the version it makes.
+type Landing struct {
+	Pattern string `yaml:"pattern"` // followUpstream or upstreamPatch
+}
+
+// The patterns of a landing: how a chart's team forms its minor and patch.
+const (
+	PatternFollowUpstream = "followUpstream"
+	PatternUpstreamPatch  = "upstreamPatch"
+)
 
 // Locations is where a piece of a producer is held: one location, or a list for a
 // piece held in several places. A mapping reads as one location.

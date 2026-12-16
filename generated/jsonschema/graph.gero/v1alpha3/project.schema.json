@@ -82,11 +82,51 @@
           },
           "type": "array",
           "description": "Lines are the lines of the block: for stageBranches, line ids only."
+        },
+        "intake": {
+          "$ref": "#/$defs/Intake",
+          "description": "Intake is the receiving repo's rules for what lands on the block's branches."
         }
       },
       "additionalProperties": false,
       "type": "object",
       "description": "BranchBlock is how the releases of some lines are laid out over branches."
+    },
+    "HelmChartIntake": {
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/IntakePlace"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "HelmChartIntake is how a helmChart lands: where its base version is kept."
+    },
+    "Intake": {
+      "properties": {
+        "helmChart": {
+          "$ref": "#/$defs/HelmChartIntake"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Intake is how an artifact of a kind lands on a block's branches."
+    },
+    "IntakePlace": {
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "IntakePlace is a place in the receiving repo: a file and a key, templates over {chart}, and the format."
     },
     "Project": {
       "properties": {

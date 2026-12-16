@@ -246,6 +246,10 @@
           },
           "type": "array",
           "description": "Lines are the lines of the block: for stageBranches, line ids only."
+        },
+        "intake": {
+          "$ref": "#/$defs/Intake",
+          "description": "Intake is the receiving repo's rules for what lands on the block's branches."
         }
       },
       "additionalProperties": false,
@@ -378,6 +382,16 @@
       "type": "object",
       "description": "EditSpec is the fields of an Edit."
     },
+    "HelmChartIntake": {
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/IntakePlace"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "HelmChartIntake is how a helmChart lands: where its base version is kept."
+    },
     "Holding": {
       "properties": {
         "apiVersion": {
@@ -448,6 +462,10 @@
         },
         "holds": {
           "$ref": "#/$defs/Holds"
+        },
+        "landing": {
+          "$ref": "#/$defs/Landing",
+          "description": "Landing is what varies for a landing that makes a new version in the\nreceiving repo, such as a chart in charts."
         }
       },
       "additionalProperties": false,
@@ -496,6 +514,32 @@
       "type": "object",
       "description": "Holds is what the place holds of a producer."
     },
+    "Intake": {
+      "properties": {
+        "helmChart": {
+          "$ref": "#/$defs/HelmChartIntake"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Intake is how an artifact of a kind lands on a block's branches."
+    },
+    "IntakePlace": {
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "IntakePlace is a place in the receiving repo: a file and a key, templates over {chart}, and the format."
+    },
     "KubernetesRange": {
       "properties": {
         "min": {
@@ -508,6 +552,17 @@
       "additionalProperties": false,
       "type": "object",
       "description": "KubernetesRange is the supported Kubernetes minor range of a line."
+    },
+    "Landing": {
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "followUpstream or upstreamPatch"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Landing is what varies for one landing: how its team forms the version it makes."
     },
     "Line": {
       "properties": {
