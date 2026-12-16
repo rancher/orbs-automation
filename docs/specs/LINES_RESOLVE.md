@@ -15,9 +15,9 @@ v2.15  ga  GA 2026-08-27, EOM 2027-02-27, EOL 2028-02-27  Kubernetes 1.34-1.36
     also on this line
       backup-restore-operator  release/v11.x  series 11.x
         takes from kuberlr-kubectl (8.x) via bro-holds-kuberlr
-        ships to rancher-charts (dev-v2.15) via charts-holds-bro-chart, charts-holds-bro-crd-chart
-      rancher-charts  series 110.x
-        takes from backup-restore-operator (11.x) via charts-holds-bro-chart, charts-holds-bro-crd-chart
+        ships to rancher-charts (dev-v2.15) via charts-holds-bro-chart
+      rancher-charts  floor 110
+        takes from backup-restore-operator (11.x) via charts-holds-bro-chart
 
 No gaps.
 ```

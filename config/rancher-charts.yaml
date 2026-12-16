@@ -46,17 +46,11 @@ spec:
 apiVersion: graph.gero/v1alpha3
 kind: Holding
 name: charts-holds-bro-chart
-refs: {project: rancher-charts, artifact: bro-charts/rancher-backup}
+refs: {project: rancher-charts, artifact: bro-charts}
 spec:
-  at: {file: packages/rancher-backup/package.yaml, key: url, format: yaml}
-  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
----
-apiVersion: graph.gero/v1alpha3
-kind: Holding
-name: charts-holds-bro-crd-chart
-refs: {project: rancher-charts, artifact: bro-charts/rancher-backup-crd}
-spec:
-  at: {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml}
+  at:
+    - {file: packages/rancher-backup/package.yaml, key: url, format: yaml, part: rancher-backup}
+    - {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml, part: rancher-backup-crd}
   holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
 ---
 # The chart's own base version, which a chart version is made of with BRO's ({base}+up{version}). It is no release of
@@ -75,7 +69,7 @@ spec:
 apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: charts-bump-rancher-backup
-refs: {holding: [charts-holds-bro-chart, charts-holds-bro-crd-chart, charts-holds-bro-base]}
+refs: {holding: [charts-holds-bro-chart, charts-holds-bro-base]}
 spec:
   subject: rancher-backup  # BRO's chart, as charts calls it
   preEdit:
