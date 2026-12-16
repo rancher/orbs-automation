@@ -28,18 +28,6 @@ const (
 	DefaultForm = "{tag}"
 )
 
-// atVars are the variables a file and a key may use, filled for each line and
-// stage the holding is read for.
-var atVars = []string{"line", "stage", "branch"}
-
-// formVars are the variables a form may use, filled from a release and its
-// artifact.
-var formVars = []string{"image", "tag", "prefix", "bareTag", "version", "url", "file", "sourceRepo", "commit", "base", "upstream"}
-
-// seriesFormVars are the variables the form of a series may use, filled from the
-// series a stream has for a line.
-var seriesFormVars = []string{"series", "major", "minor"}
-
 // SetDefaults fills the format, the accept and, for a release, the form.
 func (h *Holding) SetDefaults() {
 	for i := range h.Spec.At {
@@ -119,7 +107,7 @@ func (h *Holding) validateLocation(r *config.Report, base string, at At) {
 			r.Errorf(path, "is required")
 			continue
 		}
-		if err := templates.Validate(text, atVars); err != nil {
+		if err := templates.Validate(text, templates.AtVars); err != nil {
 			r.Errorf(path, "%v", err)
 			continue
 		}
@@ -154,7 +142,7 @@ func (h *Holding) validateOverlap(r *config.Report) {
 // one capture group. The key is a template, so it is rendered with sample values
 // first, as the engine renders it with the real ones.
 func checkPattern(r *config.Report, path, key string) {
-	if key == "" || templates.Validate(key, atVars) != nil {
+	if key == "" || templates.Validate(key, templates.AtVars) != nil {
 		return // said already
 	}
 	rendered, err := templates.Render(key, map[string]string{"line": "v0.0", "stage": "stage", "branch": "branch"})
@@ -175,9 +163,9 @@ func (h *Holding) validateForm(r *config.Report) {
 	var vars []string
 	switch holds.Kind {
 	case HoldsRelease:
-		vars = formVars
+		vars = templates.FormVars
 	case HoldsSeries:
-		vars = seriesFormVars
+		vars = templates.SeriesFormVars
 		if holds.Form == "" {
 			r.Errorf("spec.holds.form", "is required: say how the series is written")
 			return

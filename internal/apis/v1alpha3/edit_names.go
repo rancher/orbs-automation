@@ -13,7 +13,7 @@ import (
 // LandingNames are the names a landing gives the templates of its target: its
 // Edits' and its holder's pull request title. They are the graph's, worked out on
 // the read side before the plan.
-var LandingNames = []string{"chart", "chartBase", "chartVersion", "heldChartBase", "heldUpstream"}
+var LandingNames = templates.LandingNames
 
 // editNames checks the names an Edit's templates use: each is a variable of the
 // release, or a name the landing it follows gives.
@@ -123,7 +123,7 @@ func usesGiven(r *config.Report, at string, values map[string]string, given map[
 			continue // a malformed template is reported where the document is checked alone
 		}
 		for _, name := range names {
-			if !slices.Contains(formVars, name) && !given[name] {
+			if !slices.Contains(templates.EditVars, name) && !given[name] {
 				r.Errorf(at+key, "uses {%s}, which is no variable of the release and no name a landing the Edit follows gives", name)
 			}
 		}

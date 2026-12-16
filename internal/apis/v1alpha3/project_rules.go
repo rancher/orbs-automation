@@ -56,9 +56,6 @@ func (p *Project) SetDefaults() {
 	}
 }
 
-// intakeVars are the variables an intake's file and key may use.
-var intakeVars = []string{"chart"}
-
 // validateIntake checks a block's intake: where a helmChart's base is kept, a file
 // and a key over {chart} in a listed format.
 func validateIntake(r *config.Report, path string, in *Intake) {
@@ -71,7 +68,7 @@ func validateIntake(r *config.Report, path string, in *Intake) {
 			r.Errorf(at+"."+f.key, "is required")
 			continue
 		}
-		if err := templates.Validate(f.value, intakeVars); err != nil {
+		if err := templates.Validate(f.value, templates.IntakeVars); err != nil {
 			r.Errorf(at+"."+f.key, "%v", err)
 		}
 	}

@@ -22,9 +22,6 @@ const (
 	RegistryPrimeProduction = "prime-production"
 )
 
-// fileNameVars are the variables the name of a file may use.
-var fileNameVars = []string{"tag", "version"}
-
 // helmChartFile is the file of a release that is a Helm chart's package, by Helm's
 // own naming, when the Artifact does not say another.
 const helmChartFile = "-{version}.tgz"
@@ -106,7 +103,7 @@ func validateThing(r *config.Report, path, kind string, kindOK bool, t ArtifactP
 	case kindOK && kind == ArtifactHelmChart && !slug.MatchString(t.Name):
 		r.Errorf(path+".name", "%q must be a chart's name: lowercase letters, digits and dashes", t.Name)
 	case kindOK && kind == ArtifactFile:
-		if err := templates.Validate(t.Name, fileNameVars); err != nil {
+		if err := templates.Validate(t.Name, templates.ArtifactFileVars); err != nil {
 			r.Errorf(path+".name", "%v", err)
 		}
 	}
@@ -114,7 +111,7 @@ func validateThing(r *config.Report, path, kind string, kindOK bool, t ArtifactP
 	case t.File != "" && kindOK && kind != ArtifactHelmChart:
 		r.Errorf(path+".file", "is only for a %s", ArtifactHelmChart)
 	case t.File != "" && kindOK:
-		if err := templates.Validate(t.File, fileNameVars); err != nil {
+		if err := templates.Validate(t.File, templates.ArtifactFileVars); err != nil {
 			r.Errorf(path+".file", "%v", err)
 		}
 	}
