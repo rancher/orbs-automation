@@ -25,7 +25,7 @@ The shape of the YAML that describes the world `gero` operates on, where it live
 | `Step` | A composite step: steps several Edits share, written once, which an Edit runs at one point with `uses: {name, with}`, giving its `inputs` |
 | `RancherLines` | The Rancher lines with their lifecycle dates and Kubernetes range. The phase is derived from the dates and the current time, with an optional `phase` override. No branches: each project maps its own to line ids |
 | `Teams` | The teams that manage projects, each an id with the GitHub team it stands for (bare means `@rancher/`, or `@org/team`). Every other place, in config and in the CLI, names a team by its id |
-| `WorkflowsConfig` | How workflows are rendered into a repo's branches. Lives in the target repo's `gero.yaml`, not centrally |
+| `WorkflowsConfig` | Which of a repo's workflow templates are rendered onto which of its lines ([WORKFLOWS](../design/WORKFLOWS.md)). Lives in the target repo's `gero.yaml`, not centrally |
 
 There is no `External` kind: a third-party repo is a Project with `repo.external: true`, which gero never ships into.
 
@@ -50,10 +50,10 @@ Repo shapes, branch policy, line mapping and the bump model these fields express
 
 * **Release workflows are rendered into the real branch.** Keyless signing and attestation depend on the OIDC token's workflow source, so the release workflow has to live on the tagged branch itself. (Confirmed by team experience from debugging.)
 * **Central repo:** the project list, topology, where things flow between repos, the Rancher line facts, and the configs of projects we do not own (`rancher/charts`, `rancher/rancher`).
-* **Target repo:** `gero.yaml` holds **only `WorkflowsConfig`** (toolchain, test matrix, enabled workflows, `gero` version pin). Any other kind in a repo's `gero.yaml` is an error.
+* **Target repo:** `gero.yaml` holds **only `WorkflowsConfig`** (the `gero` version, and which template goes to which lines). Any other kind in a repo's `gero.yaml` is an error.
 * **Per-repo lookup:** the repo's `automation-core` branch if it exists, otherwise the default branch.
 * **The reconciler reads central config**, and fetches a repo's `gero.yaml` only when it is about to act on that repo. Facts needed just to observe (tag patterns, whether stable requires an RC) stay central.
-* **Workflows are rendered from templates and configs the repos provide**, with the RancherLines variables injected, so inputs cover the differences between branches. How a repo's CI jobs run comes from the templates that repo provides.
+* **Workflows are rendered from templates the repo owns**, beside its `gero.yaml`, with every value that differs between branches or falls behind taken from the graph or resolved when rendering ([WORKFLOWS](../design/WORKFLOWS.md)). How a repo's CI jobs run comes from the templates that repo provides.
 * **Rendered files carry a generated header** with template and CLI version and a content hash. `gero workflows verify` detects drift and exits 3 when a copy has drifted, and a dry-run diff is shown before any deploy PR is opened.
 * **Avoid:** runtime fetching of config from another branch, branch-to-branch maps hardcoded in shell scripts, and per-branch copies of workflows that could be shared.
 

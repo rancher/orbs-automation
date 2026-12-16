@@ -264,7 +264,7 @@ Nothing past loading the config reads `github`: the logic works on ids, so a tea
 There is no `External` kind: a third-party repo is a Project with `repo.external: true`.
 
 * **`RancherLines`:** a line's id, dates, Kubernetes range and optional phase override ([config/README](../../config/README.md))
-* **`WorkflowsConfig`:** rendering of workflows into a repo, kept in the repo
+* **`WorkflowsConfig`:** which of a repo's workflow templates go to which of its lines, kept in the repo ([WORKFLOWS](WORKFLOWS.md))
 
 ## Rules across documents
 

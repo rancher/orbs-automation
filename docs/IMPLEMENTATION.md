@@ -31,9 +31,8 @@ Unmarked items are decisions or working agreements. **(leaning)** is a proposal 
 ## Versioning
 
 * Actions are **sub-versioned by the CLI**: one version and one tag stream. An actions-only fix may produce a no-op binary release. Separate `actions/vX.Y.Z` tags can be added later if this proves painful.
-* Rendered stubs record when, and from which template and CLI version, they were generated, so drift can be detected.
-* A stub rendered by CLI version X pins workflows compatible with X.
-* Shared workflows are pinned by CLI version tag or SHA, never a floating branch ref, so a bad push cannot hit every branch at once.
+* Rendered workflows record from which template and commit, and by which `gero` version, they were generated, so drift can be detected ([WORKFLOWS](design/WORKFLOWS.md)).
+* Shared workflows are pinned by commit, never a floating branch ref, so a bad push cannot hit every branch at once: a repo's own by the `automation-core` commit the render was made from, a central one by the `gero` version tag or SHA.
 
 ## Tracking Issue State
 

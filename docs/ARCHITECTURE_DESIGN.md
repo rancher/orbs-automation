@@ -40,10 +40,10 @@ The central engineering tooling and automation ecosystem is designed as a hybrid
 * **CI Runners:** Workflows in CI fetch a pinned, tagged release version of the `gero` binary during initial setup steps. Running `go run` dynamically in CI is prohibited to avoid module download latency and compilation overhead.
 
 ### B. Workflow Rendering & Sync Engine
-The system uses a **Hybrid Workflow Model** combining central reusable workflows with rendered stub workflows that live in the target repo:
-* **Remote Reusable Workflows:** Standard, stateless CI tasks (linting, static analysis, generic container builds) live in the central repo and are invoked via `uses: rancher/orbs-automation/.github/workflows/<workflow>.yml@vX.Y.Z`, pinned to a CLI release tag or SHA, never a floating branch.
-* **Rendered Stub Workflows:** For workflows that must be defined in the target repo itself (e.g., release, binary signing, and container image signing, which run on GitHub runners using keyless signing and need the workflow on the tagged branch), a per-repo config defines the subscriptions. The tool reads it from the repo's `automation-core` branch if one exists, otherwise from the default branch. Rendered stubs carry a generated header (template and CLI version, content hash) so drift can be detected.
-* **CLI Sync (`gero workflows sync`):** Reads the target repo's config, pulls down canonical templates from the central repository, renders `.github/workflows/` YAML files, shows a dry-run diff, and opens a PR or commits changes. A `verify` command checks rendered files for drift.
+A repo's workflows are rendered by `gero` from templates the repo owns, onto each of its branches. The design is in [WORKFLOWS](design/WORKFLOWS.md).
+* **Reusable workflows and composite actions:** logic shared by every branch (tests, head builds, scans) lives on the repo's `automation-core` branch, and a rendered stub on each branch calls it, pinned to a commit, never a floating branch. A workflow two repos share moves to the central repo.
+* **Rendered workflows:** a workflow that signs, attests or reads Vault (the release workflow above all) is rendered inline onto the branch it releases, because keyless signing needs the workflow on the tagged branch. The repo's `gero.yaml` (`WorkflowsConfig`) says which template goes to which lines; it is read from the repo's `automation-core` branch if one exists, otherwise from the default branch. Every value that falls behind (Go, the k3s versions, the action pins) comes from the graph or is resolved when rendering. Rendered files carry a generated header (template, `gero` version, content hash) so drift can be detected.
+* **CLI sync (`gero workflows sync`):** renders each target branch and opens one PR for each branch that would change, with the dry run as its preview. `gero workflows verify` checks rendered files for drift.
 
 ### C. CLI Layer
 The CLI is built on **cobra** with a small custom loader for CLI config (no viper). `cmd/` is the only place that imports cobra: it holds the command tree, flags and help text, and a short `RunE` per command. Each command's logic lives in its own framework-free `internal/cli/<cmd>/` package, which calls into domain packages under `internal/`, and for the actions that compose (create a branch, bump and commit, push, open a PR) into single-purpose task packages under `internal/task/`, which a command runs alone or chains. *CLI config* (how an invocation behaves) is kept separate from *application config* (the YAML in section 3):
@@ -72,7 +72,7 @@ Kinds so far (names are not final):
 * `Edit`: the steps that run around the action, the write of the holdings, and the named strategy an action or a step may take (`goBump`, `chartsReleaseEntry`, `setValue`).
 * `Step`: steps several Edits share, written once, which an Edit runs at one point with `uses: {name, with}`.
 * `RancherLines`: the Rancher lines with their lifecycle dates and Kubernetes range. The phase is derived from the dates and the current UTC time. It has no branches; each project maps its own branches to line IDs.
-* `WorkflowsConfig`: how workflows are rendered into a repo's branches. This lives in the target repo's `gero.yaml`, not centrally, and is the only kind allowed there for now. It has no Go type yet.
+* `WorkflowsConfig`: which of a repo's workflow templates are rendered onto which of its lines ([WORKFLOWS](design/WORKFLOWS.md)). This lives in the target repo's `gero.yaml`, not centrally, and is the only kind allowed there for now. It has no Go type yet.
 
 Any document can list warnings it acknowledges, with a reason.
 
