@@ -196,11 +196,16 @@ Commits are the engine's, not a field: shipping commits once for the action and 
   | | `{file}` | a file artifact's name | `rancher-backup-12.0.0.tgz` |
   | series | `{series}`, `{major}`, `{minor}` | for `holds.kind: series`: the stream's series for the line, its major, and its major and minor (`9.1.x` is `9.1`; a series with no minor has none, which is an error where `{minor}` is used) | `9.x`, `9`, `9.1` |
   | landing | `{chart}`, `{chartBase}`, `{chartVersion}`, `{heldChartBase}`, `{heldUpstream}` | a landing's names ([Holding](#holding)) | `rancher-backup`, `110.0.6` |
-  | change | `{changedFiles}`, `{changedFrom}`, `{changedTo}` | what the change wrote: its files, their old and their new values | `build.yaml` |
+  | `ship`'s change | `{changedFiles}`, `{changedFrom}`, `{changedTo}` | what the change wrote: its files, their old and their new values | `build.yaml` |
   | | `{changes}` | a list of what was changed | |
   | | `{companions}` | the releases that go with this one, empty when none | `lasso to v0.2.10` |
   | | `{key}` | the branch key `{source}-{tag}-{branch\|trimprefix:release/}`, read-only: a text can say it, a `branchPrefix` cannot | |
   | | `{marker}` | the hidden block that identifies the pull request, in its body only | |
+  | `repo sync`'s | `{holdings}`, `{count}` | the holdings the sync writes, and how many | `rancher-holds-kuberlr`, `1 change` |
+  | | `{command}`, `{phase}`, `{strategy}`, `{edit}`, `{changes}`, `{key}`, `{marker}` | a step's command and phase, a strategy and its Edit, what changed, the branch key and the marker, as `ship`'s | |
+  | `backport`'s | `{number}`, `{title}`, `{url}` | the PR carried | `#12` |
+  | | `{numbers}`, `{prs}`, `{commits}`, `{skipped}`, `{conflicts}` | the PRs of a bundle, the commits picked, the PRs already there, the files resolved by hand | |
+  | | `{key}`, `{marker}` | the branch key and the marker | |
 
   | Place | Reads |
   |---|---|
@@ -210,8 +215,9 @@ Commits are the engine's, not a field: shipping commits once for the action and 
   | a Holding's `holds.form` | the release's, the target's but `{goToolchain}`, and the artifact's; for a series, which is written with no release, the target's but `{goToolchain}` and the series' |
   | an Edit's `env` | the release's and the target's |
   | an Edit's `run`, `with` and `commitTitle` | the release's, the target's but `{goToolchain}`, the artifact's (its first holding's), and its landing's when it follows one |
-  | a Project's `pullRequests.title` and gero's pull request texts | the release's, the target's but `{goToolchain}`, the change's, and the landing's of a project that holds one |
-  | a Project's `pullRequests.branchPrefix` | as the title, but `{key}` |
+  | a Project's `pullRequests.title` and gero's pull request texts of `ship` | the release's, the target's but `{goToolchain}`, `ship`'s change's, and the landing's of a project that holds one |
+  | gero's texts of `repo sync` and `backport` | the target's but `{goToolchain}`, and the command's own; neither is of one release |
+  | a Project's `pullRequests.branchPrefix`, and the user file's | the target's but `{goToolchain}`: the names every command that makes a branch knows |
 
   More are added as a case needs them; each is a release, target or layout fact.
 * **Modifiers** respell a value where it is used, apply left to right, and come from a small closed set: `upper`, `lower`, `title` (change case), `trimprefix:P`, `trimsuffix:S` (remove a prefix or suffix) and `replace:FROM=TO` (replace the whole value when it equals FROM, not a substring). `{line|trimprefix:v}` turns `v2.16` into `2.16`, and `{stage|replace:stable=prod}` turns `stable` into `prod` and leaves `dev` alone. The template says how pieces are put together, and a modifier how one piece is spelled.
