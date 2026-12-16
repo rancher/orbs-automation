@@ -100,6 +100,26 @@ func TestReleaseOfAHelmChartIsItsPackagedFile(t *testing.T) {
 	assert.Equal(t, "odd-v1.2.0.tgz", rel.File, "the file the chart says")
 }
 
+func TestReleaseOfAPartIsThatPartsFile(t *testing.T) {
+	g := chaintest.Load(t,
+		chaintest.Lines("v2.16"),
+		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
+		chaintest.Doc("Stream", "prod", "{project: prod}", "  universal: true\n"),
+		chaintest.Doc("Artifact", "charts", "{stream: prod}", "  kind: helmChart\n  parts: [{name: prod}, {name: prod-crd}]\n"),
+		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n"),
+		chaintest.Doc("Holding", "h0", "{project: cons, artifact: charts/prod-crd}", "  at: {file: package.yaml, key: crd}\n  holds: {kind: release, form: \"{url}\"}\n"),
+	)
+	h := g.Holdings()[0]
+	require.NotNil(t, h.Artifact())
+	assert.Equal(t, "charts/prod-crd", h.Artifact().Name(), "a part is named by its Artifact and its own name")
+	assert.Equal(t, "prod-crd", h.Artifact().Ref())
+
+	rel, err := ReleaseOf(h, "v1.2.0", "abc123")
+	require.NoError(t, err)
+	assert.Equal(t, "prod-crd-1.2.0.tgz", rel.File)
+	assert.Equal(t, "https://github.com/acme/prod/releases/download/v1.2.0/prod-crd-1.2.0.tgz", rel.URL)
+}
+
 func TestReleaseOfATagWithAPrefix(t *testing.T) {
 	h := holdingsOfStream(t, "  tagPattern: \"pkg-a/v*\"\n  universal: true\n", imageHolding, chartHolding)
 

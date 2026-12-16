@@ -578,6 +578,40 @@ func TestAHelmChartIsUniqueInItsStream(t *testing.T) {
 	})
 }
 
+func TestAHoldingHoldsOnePartOfAPartneredArtifact(t *testing.T) {
+	charts := "  kind: helmChart\n  parts: [{name: rancher-backup}, {name: rancher-backup-crd}]\n"
+	base := []string{
+		doc("Project", "p", "", projectSpec),
+		doc("Project", "q", "", "  repo: {name: acme/q}\n"),
+		doc("Stream", "s", "{project: p}", streamSpec),
+		doc("Artifact", "a", "{stream: s}", charts),
+		doc("Artifact", "one", "{stream: s}", "  kind: helmChart\n  name: one\n"),
+	}
+
+	t.Run("a part by artifact/part", func(t *testing.T) {
+		rep := validateSet(t, append(base, doc("Holding", "h", "{project: q, artifact: a/rancher-backup-crd}", holdingSpec))...)
+
+		assert.Empty(t, rep.Findings)
+	})
+	for _, tt := range []struct{ name, ref, want string }{
+		{"the whole of an Artifact with parts", "a", "one of its parts"},
+		{"a part it does not have", "a/nope", `no part "nope"`},
+		{"a part of an Artifact with none", "one/one", "has no parts"},
+		{"a part of an Artifact that is missing", "nope/x", `no Artifact named "nope"`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rep := validateSet(t, append(base, doc("Holding", "h", "{project: q, artifact: "+tt.ref+"}", holdingSpec))...)
+
+			assert.True(t, hasSetError(rep, `Holding "h"`, "refs.artifact", tt.want), "%v", rep.Findings)
+		})
+	}
+	t.Run("a part's name is unique in its stream", func(t *testing.T) {
+		rep := validateSet(t, append(base, doc("Artifact", "b", "{stream: s}", "  kind: helmChart\n  name: rancher-backup\n"))...)
+
+		assert.True(t, hasSetError(rep, `Artifact "b"`, "spec.name", `already an artifact of Stream "s"`), "%v", rep.Findings)
+	})
+}
+
 func TestAProjectDoesNotHoldSomethingOfItself(t *testing.T) {
 	p := doc("Project", "p", "", projectSpec)
 	s := doc("Stream", "s", "{project: p}", streamSpec)

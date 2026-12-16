@@ -32,6 +32,8 @@ func TestAValidArtifactHasNoFindings(t *testing.T) {
 		"a Go module":                    "  kind: gomod\n  name: github.com/rancher/wrangler/v3\n",
 		"a Helm chart":                   "  kind: helmChart\n  name: rancher-backup\n",
 		"a Helm chart with its file":     "  kind: helmChart\n  name: rancher-backup\n  file: \"rancher-backup-v{version}.tgz\"\n",
+		"partnered Helm charts":          "  kind: helmChart\n  parts:\n    - {name: rancher-backup}\n    - {name: rancher-backup-crd, file: \"crd-{version}.tgz\"}\n",
+		"partnered images":               "  kind: image\n  parts:\n    - {name: rancher/rancher}\n    - {name: rancher/rancher-server, registries: [dockerhub]}\n",
 		"a Go module in a subdirectory":  "  kind: gomod\n  name: github.com/rancher/ob-charts-tool/helmtools\n",
 		"a range of lines":               "  kind: image\n  name: a/b\n  lines: {since: v2.14, until: v2.16}\n",
 		"a range with the same two ends": "  kind: image\n  name: a/b\n  lines: {since: v2.15, until: v2.15}\n",
@@ -56,6 +58,14 @@ func TestArtifactRules(t *testing.T) {
 		{"a chart's file with an unknown variable", "  kind: helmChart\n  name: a\n  file: \"a-{nope}.tgz\"\n", "spec.file", "unknown placeholder {nope}"},
 		{"a file on what is not a Helm chart", "  kind: file\n  name: x\n  file: y\n", "spec.file", "helmChart"},
 		{"registries on a Helm chart", "  kind: helmChart\n  name: a\n  registries: [dockerhub]\n", "spec.registries", "image"},
+		{"parts and a name", "  kind: helmChart\n  name: a\n  parts: [{name: b}, {name: c}]\n", "spec.name", "parts"},
+		{"parts and a file", "  kind: helmChart\n  file: a.tgz\n  parts: [{name: b}, {name: c}]\n", "spec.file", "parts"},
+		{"one part", "  kind: helmChart\n  parts: [{name: b}]\n", "spec.parts", "at least two"},
+		{"a part with no name", "  kind: helmChart\n  parts: [{name: b}, {file: c.tgz}]\n", "spec.parts[1].name", "required"},
+		{"a part listed twice", "  kind: helmChart\n  parts: [{name: b}, {name: b}]\n", "spec.parts[1].name", "twice"},
+		{"a part whose name is not a chart's", "  kind: helmChart\n  parts: [{name: B}, {name: c}]\n", "spec.parts[0].name", "chart's name"},
+		{"a file on a part of images", "  kind: image\n  parts: [{name: a/b, file: x}, {name: a/c}]\n", "spec.parts[0].file", "helmChart"},
+		{"registries on a part of charts", "  kind: helmChart\n  parts: [{name: b, registries: [dockerhub]}, {name: c}]\n", "spec.parts[0].registries", "image"},
 		{"no name", "  kind: image\n", "spec.name", "required"},
 		{"an image name with a variable", "  kind: image\n  name: \"rancher/{tag}\"\n", "spec.name", "variables"},
 		{"a file name with an unknown variable", "  kind: file\n  name: \"x-{nope}.tgz\"\n", "spec.name", "unknown placeholder {nope}"},
@@ -147,4 +157,22 @@ func TestAHelmChartsFileIsHelmsPackageNameUnlessWritten(t *testing.T) {
 	a, rep = loadArtifact(t, "  kind: helmChart\n  name: rancher-backup\n  file: \"rancher-backup-{tag}.tgz\"\n")
 	require.Empty(t, rep.Findings)
 	assert.Equal(t, "rancher-backup-{tag}.tgz", a.Spec.File)
+}
+
+func TestAPartOfHelmChartsIsItsPackageUnlessWritten(t *testing.T) {
+	a, rep := loadArtifact(t, "  kind: helmChart\n  parts:\n    - {name: rancher-backup}\n    - {name: rancher-backup-crd, file: \"crd-{tag}.tgz\"}\n")
+	require.Empty(t, rep.Findings)
+	assert.Equal(t, "rancher-backup-{version}.tgz", a.Spec.Parts[0].File)
+	assert.Equal(t, "crd-{tag}.tgz", a.Spec.Parts[1].File)
+	assert.Empty(t, a.Spec.File, "the Artifact has no file of its own")
+}
+
+func TestSplitArtifactRef(t *testing.T) {
+	artifact, part := SplitArtifactRef("bro-charts/rancher-backup-crd")
+	assert.Equal(t, "bro-charts", artifact)
+	assert.Equal(t, "rancher-backup-crd", part)
+
+	artifact, part = SplitArtifactRef("webhook-chart")
+	assert.Equal(t, "webhook-chart", artifact)
+	assert.Empty(t, part)
 }
