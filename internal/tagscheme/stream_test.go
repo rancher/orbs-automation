@@ -30,7 +30,7 @@ func graph(t *testing.T) *chain.Graph {
 		proj("assets", "  repo: {name: rancher/rancher-assets}\n"),
 		strm("assets", "assets", "  scheme: calverLineStage\n  lines: [{line: v2.16}, {line: v2.15}]\n"),
 		proj("charts", "  repo: {name: rancher/charts}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines: [{line: v2.16, branch: {dev: d, stable: s}}]\n"),
-		strm("chart", "charts", "  scheme: chartVersion\n  lines: [{line: v2.16, series: \"111.x\"}]\n"),
+		strm("chart", "charts", "  scheme: chartVersion\n  lines: [{line: v2.16, floor: 111}]\n"),
 		proj("mono", "  repo: {name: acme/mono}\n"),
 		strm("a", "mono", "  universal: true\n  tagPattern: \"a/v*\"\n"),
 		strm("b", "mono", "  universal: true\n  tagPattern: \"b/v*\"\n"),

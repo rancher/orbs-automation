@@ -77,7 +77,7 @@ func chartsWorkspace(t *testing.T) *fakeWorkspace {
 		docs: []string{
 			chaintest.Lines("v2.15"),
 			chaintest.Doc("Project", "rancher-charts", "", "  repo: {name: rancher/charts, managedBy: release-team}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines:\n      - {line: v2.15, branch: {dev: dev-v2.15, stable: release-v2.15}}\n"),
-			chaintest.Doc("Stream", "rancher-charts", "{project: rancher-charts}", "  scheme: chartVersion\n  lines: [{line: v2.15, series: \"110.x\"}]\n"),
+			chaintest.Doc("Stream", "rancher-charts", "{project: rancher-charts}", "  scheme: chartVersion\n  lines: [{line: v2.15, floor: 110}]\n"),
 		},
 		current:  "rancher/charts",
 		paths:    map[string]workspace.RepoPath{"rancher/charts": {Path: "/src/charts", Source: workspace.PathCwd}},

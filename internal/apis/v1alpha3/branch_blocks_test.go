@@ -135,7 +135,7 @@ func TestAChartStreamOverBlocksOfDifferentStagesListsItsOwn(t *testing.T) {
     - {layout: perLine, stages: [dev], lines: [{line: v2.15, branch: {dev: dev-v2.15}}]}
 `)
 	stream := func(extra string) string {
-		return doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.16, series: \"111.x\"}, {line: v2.15, series: \"110.x\"}]\n"+extra)
+		return doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.16, floor: 111}, {line: v2.15, floor: 110}]\n"+extra)
 	}
 
 	t.Run("stages from the blocks", func(t *testing.T) {

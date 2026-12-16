@@ -615,7 +615,7 @@ func TestTheStagesAHoldingNamesAreStagesOfTheProjectsInvolved(t *testing.T) {
 	charts := doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines: [{line: v2.16, branch: {dev: d, stable: s}}]\n")
 	assets := doc("Project", "assets", "", "  repo: {name: acme/assets}\n")
 	assetsStream := doc("Stream", "assets", "{project: assets}", "  scheme: calverLineStage\n  lines: [{line: v2.16}]\n")
-	chartStream := doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.16, series: \"111.x\"}]\n")
+	chartStream := doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.16, floor: 111}]\n")
 	chartArtifact := doc("Artifact", "chart-file", "{stream: chart}", "  kind: file\n  name: chart-{version}.tgz\n")
 	holder := doc("Project", "holder", "", "  repo: {name: acme/holder}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines: [{line: v2.16, branch: {dev: d, stable: s}}]\n")
 	plain := doc("Project", "plain", "", "  repo: {name: acme/plain}\n")
