@@ -81,13 +81,14 @@ One thing each release of a stream produces. `refs`: `stream` (required), `pins`
 
 | Field | Type | Default | Rules |
 |---|---|---|---|
-| `kind` | `image`, `file` or `gomod` | required | |
-| `name` | text | required | an image: its repository path. A file: a name template; variables `tag`, `version`. A `gomod`: the module path, no space |
+| `kind` | `image`, `file`, `helmChart` or `gomod` | required | |
+| `name` | text | required | an image: its repository path. A file: a name template; variables `tag`, `version`. A `helmChart`: the chart's name, as its `Chart.yaml` has it; lowercase letters, digits and dashes. A `gomod`: the module path, no space |
+| `file` | text | `{name}-{version}.tgz` | a `helmChart` only: the file of the GitHub release that is the packaged chart, a name template with the variables `tag`, `version`; written only when the chart's file breaks Helm's convention |
 | `lines` | `{since, until}` | every line | the lines that produce it |
 | `pins` | `{file}` | `{file: go.mod}` | for a `gomod` Artifact with `refs.pins`: the file of a release that says which version of each pinned module goes with it. The key read in it is the pinned Artifact's `name` |
 | `registries` | list | by release kind | an image only; `dockerhub`, `prime-staging`, `prime-production`; the default is Docker Hub and Prime staging always, Prime production for a stable |
 
-An image is checked in its registries; a file on the GitHub release **(provisional: exists only)**. A `gomod` exists when its tag is on the repo and the version is listed by the public Go module proxy, which `gero repo images exist` and `gero ship` ask over HTTP ([IMAGES_EXIST](../specs/IMAGES_EXIST.md#go-modules)) **(provisional: the proxy is not configurable; a field can name another later)**.
+A `helmChart` is a file of the GitHub release that is a packaged Helm chart: everything said of a file holds of it, and it also names its chart. An image is checked in its registries; a file on the GitHub release **(provisional: exists only)**. A `gomod` exists when its tag is on the repo and the version is listed by the public Go module proxy, which `gero repo images exist` and `gero ship` ask over HTTP ([IMAGES_EXIST](../specs/IMAGES_EXIST.md#go-modules)) **(provisional: the proxy is not configurable; a field can name another later)**.
 
 ## Holding
 
