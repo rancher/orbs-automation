@@ -25,10 +25,17 @@ const (
 // fileNameVars are the variables the name of a file may use.
 var fileNameVars = []string{"tag", "version"}
 
-// SetDefaults fills the file a pin reads, for an Artifact that pins. Its
-// registries, when it names none, are the ones its release kind goes to, which a
-// getter gives.
+// helmChartFile is the file of a release that is a Helm chart's package, by Helm's
+// own naming, when the Artifact does not say another.
+const helmChartFile = "-{version}.tgz"
+
+// SetDefaults fills the file a pin reads, for an Artifact that pins, and the file
+// of a helmChart, Helm's package name for it. Its registries, when it names none,
+// are the ones its release kind goes to, which a getter gives.
 func (a *Artifact) SetDefaults() {
+	if a.Spec.Kind == ArtifactHelmChart && a.Spec.File == "" && a.Spec.Name != "" {
+		a.Spec.File = a.Spec.Name + helmChartFile
+	}
 	if len(RefList(a, "pins")) > 0 && a.Spec.Pins.File == "" {
 		a.Spec.Pins.File = DefaultPinFile
 	}
@@ -38,7 +45,7 @@ func (a *Artifact) SetDefaults() {
 // of an image and the range of lines that produce it.
 func (a *Artifact) Validate(_ config.Context, r *config.Report) {
 	spec := a.Spec
-	kindOK := oneOf(r, "spec.kind", spec.Kind, ArtifactImage, ArtifactFile, ArtifactGoMod)
+	kindOK := oneOf(r, "spec.kind", spec.Kind, ArtifactImage, ArtifactFile, ArtifactHelmChart, ArtifactGoMod)
 	switch {
 	case spec.Name == "":
 		r.Errorf("spec.name", "is required")
@@ -48,9 +55,19 @@ func (a *Artifact) Validate(_ config.Context, r *config.Report) {
 		r.Errorf("spec.name", "%q is a repository path and has no space", spec.Name)
 	case kindOK && spec.Kind == ArtifactGoMod && strings.ContainsAny(spec.Name, "{} \t"):
 		r.Errorf("spec.name", "%q is a module path and has no variables or space", spec.Name)
+	case kindOK && spec.Kind == ArtifactHelmChart && !slug.MatchString(spec.Name):
+		r.Errorf("spec.name", "%q must be a chart's name: lowercase letters, digits and dashes", spec.Name)
 	case kindOK && spec.Kind == ArtifactFile:
 		if err := templates.Validate(spec.Name, fileNameVars); err != nil {
 			r.Errorf("spec.name", "%v", err)
+		}
+	}
+	switch {
+	case spec.File != "" && kindOK && spec.Kind != ArtifactHelmChart:
+		r.Errorf("spec.file", "is only for a %s", ArtifactHelmChart)
+	case spec.File != "" && kindOK:
+		if err := templates.Validate(spec.File, fileNameVars); err != nil {
+			r.Errorf("spec.file", "%v", err)
 		}
 	}
 

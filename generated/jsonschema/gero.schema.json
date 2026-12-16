@@ -90,6 +90,7 @@
           "enum": [
             "image",
             "file",
+            "helmChart",
             "gomod"
           ],
           "description": "image, file, helmChart or gomod"

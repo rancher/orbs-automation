@@ -42,8 +42,14 @@ func (a *Artifact) IsImage() bool { return a.Doc.Spec.Kind == v1alpha3.ArtifactI
 func (a *Artifact) IsGoMod() bool { return a.Doc.Spec.Kind == v1alpha3.ArtifactGoMod }
 
 // FileName is the name template of the file of a release that is the artifact,
-// for an artifact that is not an image or a Go module.
-func (a *Artifact) FileName() string { return a.Doc.Spec.Name }
+// for an artifact that is not an image or a Go module: a chart's package file, or
+// a file's name.
+func (a *Artifact) FileName() string {
+	if a.Doc.Spec.Kind == v1alpha3.ArtifactHelmChart {
+		return a.Doc.Spec.File
+	}
+	return a.Doc.Spec.Name
+}
 
 // Ref is the artifact's name: an image's repository path, a file's name
 // template, a chart's name or a module path.

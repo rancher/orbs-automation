@@ -24,7 +24,7 @@ var (
 	pushTo = []string{v1alpha3.PushToFork, v1alpha3.PushToUpstream}
 
 	appHints = []hint{
-		{def: "ArtifactSpec", key: "kind", enum: []string{v1alpha3.ArtifactImage, v1alpha3.ArtifactFile, v1alpha3.ArtifactGoMod}},
+		{def: "ArtifactSpec", key: "kind", enum: []string{v1alpha3.ArtifactImage, v1alpha3.ArtifactFile, v1alpha3.ArtifactHelmChart, v1alpha3.ArtifactGoMod}},
 		{def: "ArtifactSpec", key: "registries", enum: []string{v1alpha3.RegistryDockerHub, v1alpha3.RegistryPrimeStaging, v1alpha3.RegistryPrimeProduction}},
 		{def: "At", key: "format", enum: []string{v1alpha3.FormatYAML, v1alpha3.FormatDockerfile, v1alpha3.FormatGoMod, v1alpha3.FormatRegex}},
 		{def: "Holds", key: "kind", enum: []string{v1alpha3.HoldsRelease, v1alpha3.HoldsCommit, v1alpha3.HoldsBranch, v1alpha3.HoldsSeries, v1alpha3.HoldsOwnVersion}},

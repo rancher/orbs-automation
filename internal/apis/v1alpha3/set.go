@@ -552,7 +552,7 @@ func (s *set) artifacts() {
 			continue
 		}
 		scope, scopeKind := Ref(st, "project"), "Project"
-		if a.Spec.Kind == ArtifactGoMod || a.Spec.Kind == ArtifactFile {
+		if a.Spec.Kind == ArtifactGoMod || a.Spec.Kind == ArtifactFile || a.Spec.Kind == ArtifactHelmChart {
 			scope, scopeKind = st.Name, "Stream"
 		}
 		k := key{scopeKind + " " + scope, a.Spec.Kind, a.Spec.Name}
