@@ -53,6 +53,7 @@ func TestBuildMakesAFileForEachKindThePairAndTheUserFile(t *testing.T) {
 		"graph.gero/v1alpha3/stream.schema.json",
 		"graph.gero/v1alpha3/teams.schema.json",
 		"mechanics.gero/v1alpha3/edit.schema.json",
+		"mechanics.gero/v1alpha3/step.schema.json",
 		"user-config.schema.json",
 	}, names)
 }
@@ -122,7 +123,7 @@ func TestTheGoCommentsAreTheDescriptions(t *testing.T) {
 func TestThePairPicksTheSchemaOfAKindByItsKind(t *testing.T) {
 	doc := built(t)["gero.schema.json"]
 	branches := dig(t, doc, "allOf").([]any)
-	require.Len(t, branches, 7, "one for each kind")
+	require.Len(t, branches, 8, "one for each kind")
 	kinds := map[any]any{}
 	for _, b := range branches {
 		kinds[dig(t, b, "if", "properties", "kind", "const")] = dig(t, b, "then", "$ref")

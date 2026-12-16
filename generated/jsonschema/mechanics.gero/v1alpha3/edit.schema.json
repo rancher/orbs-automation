@@ -138,6 +138,10 @@
           "$ref": "#/$defs/StrategyRef",
           "description": "Strategy is a rule in code run at this point, in a preEdit step only."
         },
+        "uses": {
+          "$ref": "#/$defs/UsesRef",
+          "description": "Uses runs a composite Step at this point."
+        },
         "since": {
           "type": "string"
         },
@@ -196,6 +200,33 @@
       "additionalProperties": false,
       "type": "object",
       "description": "StrategyRef names a strategy and gives it its own values."
+    },
+    "UsesRef": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "a value for each of the Step's inputs"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "UsesRef names a Step an Edit runs at one point, and gives its inputs."
     }
   },
   "title": "gero mechanics.gero/v1alpha3 Edit"

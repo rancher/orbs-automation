@@ -23,13 +23,14 @@ type Config struct {
 	Artifacts []*v1alpha3.Artifact
 	Holdings  []*v1alpha3.Holding
 	Edits     []*v1alpha3.Edit
+	Steps     []*v1alpha3.CompositeStep
 	Lines     *v1alpha3.RancherLines // nil when there is no RancherLines document
 	Teams     *v1alpha3.Teams        // nil when there is no Teams document
 }
 
 // Empty reports whether the config has no document at all.
 func (c Config) Empty() bool {
-	return len(c.Projects)+len(c.Streams)+len(c.Artifacts)+len(c.Holdings)+len(c.Edits) == 0 && c.Lines == nil && c.Teams == nil
+	return len(c.Projects)+len(c.Streams)+len(c.Artifacts)+len(c.Holdings)+len(c.Edits)+len(c.Steps) == 0 && c.Lines == nil && c.Teams == nil
 }
 
 // Load reads every *.yaml and *.yml file under the root of fsys, whatever its name
@@ -100,6 +101,8 @@ func build(objs []v1alpha3.Object) Config {
 			c.Holdings = append(c.Holdings, o)
 		case *v1alpha3.Edit:
 			c.Edits = append(c.Edits, o)
+		case *v1alpha3.CompositeStep:
+			c.Steps = append(c.Steps, o)
 		case *v1alpha3.RancherLines:
 			if c.Lines == nil {
 				c.Lines = o

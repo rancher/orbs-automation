@@ -139,8 +139,10 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 		}
 	}
 	slices.Sort(kindNames)
+	defOf := map[string]string{} // each kind's definition: its Go type's name, which a Step's is not
 	for _, kind := range kindNames {
 		obj, _ := scheme.New(v1alpha3.APIVersionOf(kind), kind)
+		defOf[kind] = reflect.TypeOf(obj).Elem().Name()
 		for name, def := range r.ReflectFromType(reflect.TypeOf(obj)).Definitions {
 			defs[name] = def
 		}
@@ -156,7 +158,7 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 		return kinds{}, err
 	}
 	for _, kind := range kindNames {
-		if err := pinKind(defs, kind); err != nil {
+		if err := pinKind(defs, defOf[kind], kind); err != nil {
 			return kinds{}, err
 		}
 	}
@@ -171,14 +173,14 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 		out.byKind[kind] = &jsonschema.Schema{
 			Version:     jsonschema.Version,
 			Title:       "gero " + v1alpha3.APIVersionOf(kind) + " " + kind,
-			Ref:         defsPrefix + kind,
-			Definitions: reachable(defs, kind),
+			Ref:         defsPrefix + defOf[kind],
+			Definitions: reachable(defs, defOf[kind]),
 		}
 		is := jsonschema.NewProperties()
 		is.Set("kind", &jsonschema.Schema{Const: kind})
 		all.AllOf = append(all.AllOf, &jsonschema.Schema{
 			If:   &jsonschema.Schema{Properties: is, Required: []string{"kind"}},
-			Then: &jsonschema.Schema{Ref: defsPrefix + kind},
+			Then: &jsonschema.Schema{Ref: defsPrefix + defOf[kind]},
 		})
 	}
 	out.all = all
@@ -187,8 +189,8 @@ func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 
 // pinKind makes the envelope of a kind exact: the one apiVersion and kind it can
 // have, a name that is a slug, and the four keys every document has.
-func pinKind(defs jsonschema.Definitions, kind string) error {
-	def := defs[kind]
+func pinKind(defs jsonschema.Definitions, defName, kind string) error {
+	def := defs[defName]
 	if def == nil || def.Properties == nil {
 		return fmt.Errorf("no definition for the kind %s", kind)
 	}

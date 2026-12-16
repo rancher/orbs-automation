@@ -10,9 +10,11 @@ type Step struct {
 	Run Command `yaml:"run"`
 	// Strategy is a rule in code run at this point, in a preEdit step only.
 	Strategy *StrategyRef `yaml:"strategy"`
-	Since    string       `yaml:"since"`
-	Until    string       `yaml:"until"`
-	From     string       `yaml:"from"` // where the program comes from
+	// Uses runs a composite Step at this point.
+	Uses  *UsesRef `yaml:"uses"`
+	Since string   `yaml:"since"`
+	Until string   `yaml:"until"`
+	From  string   `yaml:"from"` // where the program comes from
 	// CommitTitle is the title of the commit after a run step, a template over the
 	// Edit's context, in place of the one gero makes.
 	CommitTitle string `yaml:"commitTitle"`

@@ -10,10 +10,10 @@ const (
 	MechanicsAPIVersion = "mechanics.gero/v1alpha3"
 )
 
-// APIVersionOf is the apiVersion of a kind: the mechanics' group for an Edit,
-// else the graph's.
+// APIVersionOf is the apiVersion of a kind: the mechanics' group for an Edit and
+// a Step, else the graph's.
 func APIVersionOf(kind string) string {
-	if kind == KindEdit {
+	if kind == KindEdit || kind == KindStep {
 		return MechanicsAPIVersion
 	}
 	return GraphAPIVersion

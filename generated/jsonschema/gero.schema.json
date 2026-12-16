@@ -256,6 +256,80 @@
       "type": "object",
       "description": "BranchBlock is how the releases of some lines are laid out over branches."
     },
+    "CompositeStep": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "mechanics.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "Step"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/CompositeStepSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "CompositeStep is a document of kind Step: a sequence of steps several Edits share, which an Edit runs at one point with uses."
+    },
+    "CompositeStepSpec": {
+      "properties": {
+        "inputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Inputs are the names an Edit gives the Step with uses' with, each required."
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "type": "array",
+          "description": "Steps are run in order, as if written where the Step is used."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "CompositeStepSpec is the fields of a Step."
+    },
     "Dates": {
       "properties": {
         "ga": {
@@ -840,6 +914,10 @@
           "$ref": "#/$defs/StrategyRef",
           "description": "Strategy is a rule in code run at this point, in a preEdit step only."
         },
+        "uses": {
+          "$ref": "#/$defs/UsesRef",
+          "description": "Uses runs a composite Step at this point."
+        },
         "since": {
           "type": "string"
         },
@@ -1093,6 +1171,33 @@
       "additionalProperties": false,
       "type": "object",
       "description": "TeamsSpec is the fields of Teams."
+    },
+    "UsesRef": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "a value for each of the Step's inputs"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "UsesRef names a Step an Edit runs at one point, and gives its inputs."
     }
   },
   "allOf": [
@@ -1169,6 +1274,21 @@
       },
       "then": {
         "$ref": "#/$defs/RancherLines"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Step"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/CompositeStep"
       }
     },
     {

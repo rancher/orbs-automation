@@ -14,6 +14,7 @@ func AddToScheme(s *meta.Scheme) {
 	s.AddKind(GraphAPIVersion, KindArtifact, func() Object { return new(Artifact) })
 	s.AddKind(GraphAPIVersion, KindHolding, func() Object { return new(Holding) })
 	s.AddKind(MechanicsAPIVersion, KindEdit, func() Object { return new(Edit) })
+	s.AddKind(MechanicsAPIVersion, KindStep, func() Object { return new(CompositeStep) })
 	s.AddKind(GraphAPIVersion, KindRancherLines, func() Object { return new(RancherLines) })
 	s.AddKind(GraphAPIVersion, KindTeams, func() Object { return new(Teams) })
 }
