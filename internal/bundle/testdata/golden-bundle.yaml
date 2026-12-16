@@ -1,11 +1,11 @@
-apiVersion: gero-bundle/v1
+apiVersion: bundle.gero/v1
 kind: Bundle
 formatVersion: 1
 geroVersion: v0.5.0
 sourceCommit: abc123
 compiledAt: 2026-01-02T03:04:05Z
 inputsDigest: 249c2747298b9158cd6f61d64b358d7a8a2586cee2b62bed24b14e3e5c13e37f
-compilerRevision: 1
+compilerRevision: 2
 ---
 # source: a.yaml
 # a: first

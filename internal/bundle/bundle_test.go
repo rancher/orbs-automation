@@ -43,7 +43,7 @@ var header = Header{
 	CompiledAt:   time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
 }
 
-const wantHeader = `apiVersion: gero-bundle/v1
+const wantHeader = `apiVersion: bundle.gero/v1
 kind: Bundle
 formatVersion: 1
 geroVersion: v0.5.0

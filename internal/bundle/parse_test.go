@@ -49,7 +49,7 @@ func TestParseGivesTheConfigChunkAsOneFileTheLoaderReads(t *testing.T) {
 	body, err := fs.ReadFile(fsys, Name)
 	require.NoError(t, err)
 	assert.True(t, strings.HasPrefix(string(body), "---\n# source: a.yaml\n"), "the body starts where the header ends")
-	assert.NotContains(t, string(body), "gero-bundle", "the header is not part of the config")
+	assert.NotContains(t, string(body), "bundle.gero", "the header is not part of the config")
 	g, rep := chainload.Load(fsys, config.Context{Now: header.CompiledAt})
 	require.NoError(t, rep.Err())
 	assert.Len(t, g.Projects(), 2)
