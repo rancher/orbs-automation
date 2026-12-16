@@ -17,7 +17,7 @@ const SubjectName = "subject"
 // LandingNames are the names a landing gives the templates of its target: its
 // Edits' and its holder's pull request title. They are the graph's, worked out on
 // the read side before the plan.
-var LandingNames = []string{}
+var LandingNames = []string{"chart", "chartBase", "chartVersion", "heldChartBase", "heldUpstream"}
 
 // editNames checks the values an Edit's steps name and the holdings they read and
 // work out: a load or compute step names a holding the Edit refs; a compute step's
@@ -33,6 +33,11 @@ func (s *set) editNames() {
 		r := s.at(o)
 		refs := RefList(e, "holding")
 		made := map[string]bool{}
+		if s.followsLanding(refs) {
+			for _, name := range LandingNames {
+				made[name] = true
+			}
+		}
 		computed := map[string]bool{}
 		for i, st := range e.Spec.PreEdit {
 			at := fmt.Sprintf("spec.preEdit[%d]", i)
@@ -84,11 +89,35 @@ func (s *set) editNames() {
 	}
 }
 
+// followsLanding reports whether one of the holdings named is a landing.
+func (s *set) followsLanding(holdings []string) bool {
+	for _, name := range holdings {
+		if h, _ := s.index[KindHolding][name].(*Holding); h != nil && h.Spec.Landing != nil {
+			return true
+		}
+	}
+	return false
+}
+
 // titleNames checks the names a project's pull request title uses: each is a
-// variable every pull request has, or one a strategy gives, or a name that a load
-// or compute step of an Edit of the project's holdings makes.
+// variable every pull request has, or one a strategy gives, or a name that a
+// landing the project holds gives, or one a load or compute step of an Edit of the
+// project's holdings makes.
 func (s *set) titleNames() {
-	made := map[string]map[string]bool{} // a project's name to the names its Edits make
+	made := map[string]map[string]bool{} // a project's name to the names its landings give and its Edits make
+	for _, o := range s.objs {
+		h, ok := o.(*Holding)
+		if !ok || h.Spec.Landing == nil {
+			continue
+		}
+		holder := Ref(h, "project")
+		if made[holder] == nil {
+			made[holder] = map[string]bool{}
+		}
+		for _, name := range LandingNames {
+			made[holder][name] = true
+		}
+	}
 	for _, o := range s.objs {
 		e, ok := o.(*Edit)
 		if !ok {
@@ -125,7 +154,7 @@ func (s *set) titleNames() {
 		r := s.at(o)
 		for _, name := range names {
 			if !slices.Contains(prVars, name) && !made[p.Name][name] {
-				r.Errorf("spec.pullRequests.title", "uses {%s}, which is no variable of a pull request (%s) and no name an Edit of the project's holdings makes", name, strings.Join(prVars, ", "))
+				r.Errorf("spec.pullRequests.title", "uses {%s}, which is no variable of a pull request (%s) and no name a landing of the project's or an Edit of its holdings makes", name, strings.Join(prVars, ", "))
 			}
 		}
 		s.add(r)
