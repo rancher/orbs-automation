@@ -12,7 +12,7 @@ cmd
      └─ domain (ship, reposync, proposal, bump, chain, chainload, workspace, appconfig, tagscheme, wanted,
         calver, registry, releasetag, steprun, lifecycle, bundle, bundlestore, bundlefetch, task/*)
          └─ gero (internal/gero/*)
-             └─ apis (internal/apis/meta, internal/apis/lines, internal/apis/v1alpha2)
+             └─ apis (internal/apis/meta, internal/apis/lines, internal/apis/v1alpha3)
                  └─ platform (internal/platform/*)
 ```
 

@@ -79,7 +79,7 @@ From v2.16 charts works from `staging` and `production`, shared by every line, a
 
 ### The config contract and the foundation
 
-* **M: Freeze the field names of the kinds that exist, and rename `gero/v1alpha2` to `gero/v1`.** Done when the schemas, `config/`, the tests and [APP_CONFIG](specs/APP_CONFIG.md) agree.
+* **M: Freeze the field names of the graph's kinds, and move `graph.gero` to `v1`.** Done when the schemas, `config/`, the tests and [APP_CONFIG](specs/APP_CONFIG.md) agree.
 * **S: Validate every file of `config/` against the JSON Schemas in a Go test.** Needs a validator module, which needs an entry in [DEPENDENCY_POLICY](specs/DEPENDENCY_POLICY.md). Done when an invalid file in `config/` fails `go test`.
 * **S: Make `gero config validate` and `gero doctor` build the update engine and report its errors,** so a strategy that cannot run fails there and not at `ship`. Done when an unbuilt strategy named in config is reported by both.
 * **S: Add the exit-code helper.** A usage or validation error exits 2. Done when a typed error maps to 2 in `Execute` and each command class has a test. [CLI_FRAMEWORK](specs/CLI_FRAMEWORK.md), [DOCTOR](specs/DOCTOR.md)

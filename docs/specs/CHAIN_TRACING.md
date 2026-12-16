@@ -120,7 +120,7 @@ The Edit's `subject` names the chart (`rancher-backup`), and the strategies' and
 
 ## Where it lives
 
-* `internal/apis/v1alpha2` holds `managedBy`, the scheme of a stream, the stages and a holding's stage, and validates them. `internal/chain` answers the branch of a line, the stream and line of a tag, and who holds what ([CHAIN_MODEL](../design/CHAIN_MODEL.md)).
+* `internal/apis/v1alpha3` holds `managedBy`, the scheme of a stream, the stages and a holding's stage, and validates them. `internal/chain` answers the branch of a line, the stream and line of a tag, and who holds what ([CHAIN_MODEL](../design/CHAIN_MODEL.md)).
 * `internal/calver` and `internal/tagscheme` are above. `internal/ship` refuses a producer the active team does not own, unless `--to` names a consumer it owns or one that is `shared` and asks the scheme for releases, lines and order; `internal/cli/repostatus` asks it for a project's latest tags.
 * **The walk (planned):** a pure, cycle-safe walk over the chain's graph that returns a tree and follows each project's own holdings by line. It asks the graph for holdings and a small reader interface for what a hop holds, with fakes in tests, and `internal/cli/linesresolve` and `internal/cli/repostatus` use it.
 

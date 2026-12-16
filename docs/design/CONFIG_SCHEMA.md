@@ -1,12 +1,12 @@
 # Config Schema
 
-**Status:** field reference, built in `internal/apis/v1alpha2`. Each kind of [CONFIG_UNITS](CONFIG_UNITS.md) with its fields, types, defaults and rules. Items marked **(provisional)** take the lean of a choice in CONFIG_UNITS and are revisited when a case needs more. The shapes are written in [`fixture/`](fixture/README.md).
+**Status:** field reference, built in `internal/apis/v1alpha3`. Each kind of [CONFIG_UNITS](CONFIG_UNITS.md) with its fields, types, defaults and rules. Items marked **(provisional)** take the lean of a choice in CONFIG_UNITS and are revisited when a case needs more. The shapes are written in [`fixture/`](fixture/README.md).
 
 ## Every document
 
 | Field | Is | Rules |
 |---|---|---|
-| `apiVersion` | the schema version | `gero/v1alpha2`; the old shape is `gero/v1alpha1`, and a document says which it is |
+| `apiVersion` | the schema version | the kind's group and version: `mechanics.gero/v1alpha3` for an Edit, `graph.gero/v1alpha3` for every other kind; `gero/v1alpha2` and older are refused |
 | `kind` | what the document is | one of the kinds below |
 | `name` | its identity | a lowercase slug (`a-z`, `0-9`, `-`); unique within its kind; used in logs, errors and `refs` |
 | `refs` | references to other documents | names only, a name or a list of names; the key says the target kind; every name must exist |

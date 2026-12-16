@@ -62,7 +62,7 @@ Data goes to stdout and diagnostics to stderr, with `--json` on data commands an
 
 ## 3. Topology & Config
 
-The central automation repo is the source of truth for the project list, what each project holds of the others, the Rancher release lines, and the configs of projects we do not own. Config is a set of YAML documents with `apiVersion` (`gero/v1alpha2`), `kind`, `name`, `spec` and `refs`, inspired by Kubernetes resources but not compatible with them. A document says what it is and a set of documents is checked together; nothing depends on which file holds which.
+The central automation repo is the source of truth for the project list, what each project holds of the others, the Rancher release lines, and the configs of projects we do not own. Config is a set of YAML documents with `apiVersion` (a group and its version, such as `graph.gero/v1alpha3`), `kind`, `name`, `spec` and `refs`, inspired by Kubernetes resources but not compatible with them. A document says what it is and a set of documents is checked together; nothing depends on which file holds which.
 
 Kinds so far (names are not final):
 * `Project`: a repo as a place: who owns it, its aliases, its pull request conventions, and its branches (the layout, the stages, and the branch of each Rancher line).

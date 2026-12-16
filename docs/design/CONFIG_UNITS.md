@@ -1,6 +1,6 @@
 # Config Units
 
-**Status:** decisions, built in `gero/v1alpha2`. Why the config is split into small kinds, and the choices behind them. [CONFIG_SCHEMA](CONFIG_SCHEMA.md) is the field reference, [CHAIN_MODEL](CHAIN_MODEL.md) is the graph built from the kinds, and the [fixture](fixture/README.md) writes more projects in this shape. Breaking changes are acceptable while the version is `gero/v1alpha2`.
+**Status:** decisions, built in `graph.gero/v1alpha3` and `mechanics.gero/v1alpha3`. Why the config is split into small kinds, and the choices behind them. [CONFIG_SCHEMA](CONFIG_SCHEMA.md) is the field reference, [CHAIN_MODEL](CHAIN_MODEL.md) is the graph built from the kinds, and the [fixture](fixture/README.md) writes more projects in this shape. Breaking changes are acceptable while a group's version is alpha.
 
 ## What the tooling works from
 

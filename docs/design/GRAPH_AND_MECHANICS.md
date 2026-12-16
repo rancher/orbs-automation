@@ -1,6 +1,6 @@
 # Graph and Mechanics
 
-**Status:** draft, not built. The frame the next config shapes are designed in: the config is two domains, with config data beside them, and `gero` is a workflow engine tied to a graph of the org's projects. It reopens some entries of [CONFIG_UNITS](CONFIG_UNITS.md), listed under [What this reopens](#what-this-reopens); until a shape is decided and built, the specs still describe what `gero` does.
+**Status:** draft. The groups of [Three kinds of document](#three-kinds-of-document-each-its-own-apiversion) are built: the graph's kinds and the Edit are in one Go package, `internal/apis/v1alpha3`, until one group moves to a version of its own, and `config.gero` has no kind in Go until `WorkflowsConfig` is built. The rest is not built. The frame the next config shapes are designed in: the config is two domains, with config data beside them, and `gero` is a workflow engine tied to a graph of the org's projects. It reopens some entries of [CONFIG_UNITS](CONFIG_UNITS.md), listed under [What this reopens](#what-this-reopens); until a shape is decided and built, the specs still describe what `gero` does.
 
 ## Two domains of config
 
@@ -23,7 +23,7 @@
 
 * **Three kinds of document, two domains of logic.** Config data is not a third domain: the code still reads and writes, as below.
 * **The graph's documents are config too.** A value that configures something of the graph stays in the graph, beside what it is about; a kind moves to `config.gero` only when it stands apart from the graph, as `WorkflowsConfig` does. Nothing is moved for the sake of the split.
-* **Every group starts at `v1alpha3`,** the next version of `gero/v1alpha2`, which the split replaces. Each then moves on its own, so the graph can reach `v1` while the mechanics stay alpha, and the TODO's freeze of field names becomes the graph's.
+* **Every group starts at `v1alpha3`,** the next version of `gero/v1alpha2`, which the split replaced. Each then moves on its own, so the graph can reach `v1` while the mechanics stay alpha, and the TODO's freeze of field names becomes the graph's.
 * **The bundle's group follows the same form,** `bundle.gero`, and keeps its own versions: they say whether the bundled format changed.
 * **A reference is a kind and a name,** never a field, so a version of one group does not break a reference from another. The names the graph gives the mechanics' templates (the release's variables, a landing's values, the read side's values) are part of the graph's API: renaming one is a change of the graph's version.
 * **Each `gero` release accepts a set of versions of each group.** No document says which version of another group it needs until a real break calls for it.
