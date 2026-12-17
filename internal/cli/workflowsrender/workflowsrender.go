@@ -1,9 +1,8 @@
 // Package workflowsrender holds the logic of gero workflows render: it renders a
 // repo's workflow templates for one of its branches into a directory, with no pull
 // request, for working on the templates (docs/design/WORKFLOWS.md). It reads the
-// repo's clone: gero.yaml and the templates from the upstream's automation-core
-// branch, else its default branch, and the target branch from the upstream. It is
-// framework-free: cmd/ owns the cobra wiring.
+// repo's clone through internal/workflowsclone. It is framework-free: cmd/ owns
+// the cobra wiring.
 package workflowsrender
 
 import (
@@ -11,37 +10,23 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
-	"github.com/rancher/orbs-automation/internal/apis/lines"
-	"github.com/rancher/orbs-automation/internal/bundlestore"
-	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/gero/clicfg"
-	"github.com/rancher/orbs-automation/internal/platform/git"
-	"github.com/rancher/orbs-automation/internal/platform/git/gitcli"
 	"github.com/rancher/orbs-automation/internal/platform/goreleases"
 	"github.com/rancher/orbs-automation/internal/workflows"
+	"github.com/rancher/orbs-automation/internal/workflowsclone"
 	"github.com/rancher/orbs-automation/internal/workspace"
 )
 
 // ConfigBranch is the branch that holds a repo's gero.yaml and templates, when
 // the repo has one; else its default branch does.
-const ConfigBranch = "automation-core"
+const ConfigBranch = workflowsclone.ConfigBranch
 
-// Workspace is what the command needs from the invocation's workspace. It is
-// defined here, where it is consumed, so tests can use a fake.
-type Workspace interface {
-	Chain() (*chain.Graph, error)
-	ConfigSource() (workspace.ConfigSource, error)
-	Project(key string) (*chain.Project, error)
-	RepoWorkflows(fsys fs.FS) (chain.Workflows, error)
-	UpstreamRefs(ctx context.Context, slug string) (git.Refs, error)
-	UpstreamFor(slug string) string
-}
+// Workspace is what the command needs from the invocation's workspace.
+type Workspace = workflowsclone.Workspace
 
 // Options is what the user asked to render.
 type Options struct {
@@ -124,12 +109,7 @@ func report(w io.Writer, format string, res Result) error {
 	return err
 }
 
-func short(commit string) string {
-	if len(commit) > 7 {
-		return commit[:7]
-	}
-	return commit
-}
+func short(commit string) string { return workflowsclone.Short(commit) }
 
 // render renders the target's workflows from the clone in dir and writes them
 // under opts.Out, else into the clone.
@@ -137,52 +117,19 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 	if opts.Out == "" {
 		opts.Out = dir
 	}
-	g, err := ws.Chain()
+	c, err := workflowsclone.Open(ctx, ws, dir, goReleases, workflowsclone.Request{Project: opts.Project, ConfigRef: opts.ConfigRef, Gero: opts.Gero})
 	if err != nil {
 		return Result{}, err
 	}
-	p, err := ws.Project(opts.Project)
+	t, err := c.Pick(opts.Target)
 	if err != nil {
 		return Result{}, err
 	}
-	targets, err := workflows.Targets(p, g.Line, time.Now())
+	files, err := c.Render(ctx, t)
 	if err != nil {
 		return Result{}, err
 	}
-	t, err := pick(targets, opts)
-	if err != nil {
-		return Result{}, err
-	}
-
-	remote := ws.UpstreamFor(p.Slug())
-	configBranch, configCommit, automationCore, err := configSource(ctx, ws, dir, remote, p, opts.ConfigRef)
-	if err != nil {
-		return Result{}, err
-	}
-	branchCommit, err := gitcli.Fetch(ctx, dir, remote, t.Branch)
-	if err != nil {
-		return Result{}, fmt.Errorf("fetch %s of %s: %w", t.Branch, remote, err)
-	}
-	wf, err := ws.RepoWorkflows(gitcli.RevFS(ctx, dir, configCommit))
-	if err != nil {
-		return Result{}, fmt.Errorf("%s at %s: %w", configBranch, short(configCommit), err)
-	}
-
-	src, err := ws.ConfigSource()
-	if err != nil {
-		return Result{}, err
-	}
-	in := workflows.Input{
-		Project: p, Line: g.Line, Workflows: wf,
-		ConfigRev: configCommit, ConfigCommit: configCommit, AutomationCore: automationCore,
-		BranchRev:    func(string) string { return branchCommit },
-		ConfigSource: configBranch, Gero: releaseOf(opts.Gero), CentralConfig: centralConfig(src),
-	}
-	files, err := workflows.Render(ctx, clone{dir}, workflows.NewResolver(ws, g, goReleases), in, t)
-	if err != nil {
-		return Result{}, err
-	}
-	res := Result{Project: p.Name(), Line: t.Line, Branch: t.Branch, ConfigBranch: configBranch, ConfigCommit: configCommit, ConfigRef: opts.ConfigRef, AutomationCore: automationCore, Out: opts.Out}
+	res := Result{Project: c.Project.Name(), Line: t.Line, Branch: t.Branch, ConfigBranch: c.ConfigBranch, ConfigCommit: c.ConfigCommit, ConfigRef: c.ConfigRef, AutomationCore: c.AutomationCore, Out: opts.Out}
 	for _, f := range files {
 		path := filepath.Join(opts.Out, filepath.FromSlash(f.Path))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -194,88 +141,4 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 		res.Files = append(res.Files, f.Path)
 	}
 	return res, nil
-}
-
-// releaseOf is a build version as gero's releases are tagged, or as it is.
-func releaseOf(version string) string {
-	if tag := bundlestore.OwnRelease(version); tag != "" {
-		return tag
-	}
-	return version
-}
-
-// centralConfig is what the central config was read from, as the manifest
-// records it: never a local path, which differs from machine to machine.
-func centralConfig(src workspace.ConfigSource) string {
-	switch b := src.Bundle; {
-	case b == nil:
-		return "a local directory"
-	case b.Embedded:
-		return "bundle " + b.Tag + ", built into gero"
-	case b.File != "":
-		return "bundle " + b.Tag + ", from a file"
-	default:
-		return "bundle " + b.Tag
-	}
-}
-
-// configSource is where gero.yaml and the templates are read from, its
-// commit, and automationCore: the revision of the clone ref names, or else the
-// upstream's automation-core branch, or its default branch, fetched.
-// automationCore is the commit when that upstream branch holds it, and else the
-// branch's name, so the files never call a commit the host may not have.
-func configSource(ctx context.Context, ws Workspace, dir, remote string, p *chain.Project, ref string) (branch, commit, automationCore string, err error) {
-	refs, err := ws.UpstreamRefs(ctx, p.Slug())
-	if err != nil {
-		return "", "", "", fmt.Errorf("read the branches of %s: %w", p.Slug(), err)
-	}
-	upstreamBranch := p.DefaultBranch()
-	if _, ok := refs.Branch(ConfigBranch); ok {
-		upstreamBranch = ConfigBranch
-	}
-	tip, err := gitcli.Fetch(ctx, dir, remote, upstreamBranch)
-	if err != nil {
-		return "", "", "", fmt.Errorf("fetch %s of %s: %w", upstreamBranch, remote, err)
-	}
-	if ref == "" {
-		return upstreamBranch, tip, tip, nil
-	}
-	commit, ok, err := gitcli.RevCommit(ctx, dir, ref)
-	if err != nil {
-		return "", "", "", err
-	}
-	if !ok {
-		return "", "", "", fmt.Errorf("--config-ref %q is not a commit of the clone in %s", ref, dir)
-	}
-	held, err := gitcli.IsAncestor(ctx, dir, commit, tip)
-	if err != nil {
-		return "", "", "", fmt.Errorf("is %s on %s of %s: %w", short(commit), upstreamBranch, remote, err)
-	}
-	if held {
-		return ref, commit, commit, nil
-	}
-	return ref, commit, upstreamBranch, nil
-}
-
-// pick is the one target the options name.
-func pick(targets []workflows.Target, opts Options) (workflows.Target, error) {
-	var names []string
-	for _, t := range targets {
-		names = append(names, t.Branch+" ("+t.Line+")")
-		if opts.Target != "" && (t.Branch == opts.Target || lines.Normalize(t.Line) == lines.Normalize(opts.Target)) {
-			return t, nil
-		}
-	}
-	list := strings.Join(names, ", ")
-	if opts.Target == "" {
-		return workflows.Target{}, fmt.Errorf("name the target as <line>, a line or its branch: the targets are %s", list)
-	}
-	return workflows.Target{}, fmt.Errorf("%s is not a target line or branch: the targets are %s", opts.Target, list)
-}
-
-// clone is the clone in a directory, read at a revision.
-type clone struct{ dir string }
-
-func (c clone) ReadFile(ctx context.Context, rev, path string) ([]byte, error) {
-	return gitcli.ReadFileAt(ctx, c.dir, rev, path)
 }
