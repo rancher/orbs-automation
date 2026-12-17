@@ -46,7 +46,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: <% action:actions/checkout@v6 %>
 `
 
 func gitIn(t *testing.T, dir string, args ...string) string {

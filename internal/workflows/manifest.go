@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -75,17 +74,20 @@ func (v *values) manifestOf(files []File) []byte {
 	}
 
 	var resolved []string
-	minors := sortedKeys(v.k3s)
-	slices.SortFunc(minors, compareMinors)
-	for _, minor := range minors {
-		resolved = append(resolved, fmt.Sprintf("| The newest k3s release of Kubernetes %s | `%s` |\n", minor, v.k3s[minor]))
+	for _, head := range sortedKeys(v.calls) {
+		r := v.calls[head]
+		what := "`" + head + "`"
+		if strings.HasPrefix(r.call.Written, "$") {
+			what += " (" + r.call.Value + ")"
+		}
+		to := "`" + r.release + "`"
+		if r.release == "" {
+			to = fmt.Sprintf("%s at `%s`", r.pin.Version, r.pin.Commit)
+		}
+		resolved = append(resolved, fmt.Sprintf("| %s | %s |\n", what, to))
 	}
 	if v.goRead && v.goErr == nil {
 		resolved = append(resolved, fmt.Sprintf("| The Go toolchain of the branch's go.mod | `%s` |\n", v.goToolchain))
-	}
-	for _, key := range sortedKeys(v.pins) {
-		pin := v.pins[key]
-		resolved = append(resolved, fmt.Sprintf("| `%s` | %s at `%s` |\n", key, pin.Version, pin.Commit))
 	}
 	if len(resolved) > 0 {
 		b.WriteString("\n## Resolved\n\n| What | Resolved to |\n|---|---|\n")
@@ -103,22 +105,6 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	slices.Sort(keys)
 	return keys
-}
-
-// compareMinors orders Kubernetes minors such as 1.9 and 1.31 by number.
-func compareMinors(a, b string) int {
-	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
-	for i := 0; i < len(pa) && i < len(pb); i++ {
-		na, errA := strconv.Atoi(pa[i])
-		nb, errB := strconv.Atoi(pb[i])
-		if errA != nil || errB != nil {
-			return strings.Compare(a, b)
-		}
-		if na != nb {
-			return na - nb
-		}
-	}
-	return len(pa) - len(pb)
 }
 
 // gitBlob is the id git gives a file of this content: the SHA-1 of its blob

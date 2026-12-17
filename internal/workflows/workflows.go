@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"io/fs"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
@@ -116,7 +115,7 @@ type File struct {
 // Each file starts with a header naming its template. With the manifest on, the
 // header points to it, and the manifest comes last.
 func Render(ctx context.Context, clone Clone, res Resolver, in Input, t Target) ([]File, error) {
-	v := &values{clone: clone, res: res, in: in, t: t, names: map[string]string{}, k3s: map[string]string{}, pins: map[string]Pin{}}
+	v := &values{clone: clone, res: res, in: in, t: t, names: map[string]string{}, calls: map[string]resolved{}}
 	var out []File
 	for _, wf := range in.Workflows.For(t.Line) {
 		template, content, err := v.render(ctx, wf.Template)
@@ -164,11 +163,17 @@ type values struct {
 	goErr                error
 
 	// What the templates read and what was resolved for them, for the manifest:
-	// each name's value, each k3s release by Kubernetes minor, and each pin by
-	// repo@accepts.
+	// each name's value, and each resolver call by its head as written.
 	names map[string]string
-	k3s   map[string]string
-	pins  map[string]Pin
+	calls map[string]resolved
+}
+
+// resolved is one resolver call and what it resolved: a k3s release, or an
+// action's pin.
+type resolved struct {
+	call    templates.Call
+	release string
+	pin     Pin
 }
 
 // render is one template as read, and filled, pinned and checked.
@@ -192,18 +197,11 @@ func (v *values) render(ctx context.Context, template string) (data, out []byte,
 		}
 		v.names[name] = vars[name]
 	}
-	k3s := func(ctx context.Context, c templates.Call) (string, error) {
-		release, err := v.res.K3s(ctx, c.Value)
-		if err == nil {
-			v.k3s[c.Value] = release
-		}
-		return release, err
-	}
-	rendered, err := templates.RenderWith(ctx, text, vars, templates.Resolvers{templates.ResolverK3s: k3s})
+	rendered, err := templates.RenderWith(ctx, text, vars, templates.Resolvers{
+		templates.ResolverK3s:    v.k3s,
+		templates.ResolverAction: v.action,
+	})
 	if err != nil {
-		return nil, nil, err
-	}
-	if rendered, err = pinUses(ctx, v.res, rendered, v.pins); err != nil {
 		return nil, nil, err
 	}
 	if err := yamledit.Valid([]byte(rendered)); err != nil {
@@ -321,35 +319,27 @@ func (v *values) readGo(ctx context.Context) (toolchain, minor string, err error
 	return toolchain, m[1], nil
 }
 
-// usesLine is a uses: line with a ref: its lead, the action, its ref, and what
-// follows, a quote and a comment.
-var (
-	usesLine = regexp.MustCompile(`^(\s*(?:-\s+)?uses:\s*)["']?([^"'\s@#]+)@([^"'\s#]+)["']?(\s+#.*)?\s*$`)
-	commit   = regexp.MustCompile(`^[0-9a-f]{40}$`)
-)
-
-// pinUses writes the pin of every uses: line that names an action by a version:
-// action@commit # release. A local action, a docker:// image and a ref that is
-// already a commit, as the repo's own <% automationCore %> refs are, are left alone.
-// Each pin is recorded in pinned, by repo@accepts.
-func pinUses(ctx context.Context, res Resolver, text string, pinned map[string]Pin) (string, error) {
-	rows := strings.Split(text, "\n")
-	for i, line := range rows {
-		m := usesLine.FindStringSubmatch(line)
-		if m == nil || commit.MatchString(m[3]) || strings.HasPrefix(m[2], "./") || strings.HasPrefix(m[2], "docker:") {
-			continue
-		}
-		lead, action, accepts := m[1], m[2], m[3]
-		parts := strings.Split(action, "/")
-		if len(parts) < 2 || slices.Contains(parts[:2], "") {
-			return "", fmt.Errorf("uses: %s@%s does not name an owner/repo", action, accepts)
-		}
-		pin, err := res.Action(ctx, parts[0]+"/"+parts[1], accepts)
-		if err != nil {
-			return "", fmt.Errorf("uses: %s@%s: %w", action, accepts, err)
-		}
-		pinned[parts[0]+"/"+parts[1]+"@"+accepts] = pin
-		rows[i] = lead + action + "@" + pin.Commit + " # " + pin.Version
+// k3s resolves <% k3s:minor %>: the newest stable k3s release of the minor.
+func (v *values) k3s(ctx context.Context, c templates.Call) (string, error) {
+	release, err := v.res.K3s(ctx, c.Value)
+	if err != nil {
+		return "", err
 	}
-	return strings.Join(rows, "\n"), nil
+	v.calls[c.Resolver+":"+c.Written] = resolved{call: c, release: release}
+	return release, nil
+}
+
+// action resolves <% action:owner/repo[/path]@accepts %>: the action at the commit
+// of the newest stable release accepts takes, with the release as a comment, the
+// form Renovate reads.
+func (v *values) action(ctx context.Context, c templates.Call) (string, error) {
+	at := strings.LastIndex(c.Value, "@")
+	action, accepts := c.Value[:at], c.Value[at+1:]
+	parts := strings.SplitN(action, "/", 3)
+	pin, err := v.res.Action(ctx, parts[0]+"/"+parts[1], accepts)
+	if err != nil {
+		return "", err
+	}
+	v.calls[c.Resolver+":"+c.Written] = resolved{call: c, pin: pin}
+	return action + "@" + pin.Commit + " # " + pin.Version, nil
 }

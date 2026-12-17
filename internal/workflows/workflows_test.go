@@ -480,7 +480,7 @@ func TestRenderErrorsNameTheTemplate(t *testing.T) {
 		{"a name a template cannot read", "x: <% tag %>\n", "", []string{"tag"}},
 		{"a placeholder that does not parse", "x: <% line\n", "", []string{"unclosed"}},
 		{"a lookup that fails", "x: <% k3s:$k8sMax %>\n", "", []string{"1.33", "no k3s release"}},
-		{"an action with no release", "steps:\n  - uses: actions/nope@v1\n", "", []string{"actions/nope", "v1"}},
+		{"an action with no release", "steps:\n  - uses: <% action:actions/nope@v1 %>\n", "", []string{"actions/nope", "v1"}},
 		{"a file that is not YAML", "x: [<% line %>\n", "", []string{"YAML"}},
 		{"Go read on a branch with no go.mod", "x: <% goMinor %>\n", "", []string{"go.mod"}},
 		{"Go read from a go.mod with no go line", "x: <% goMinor %>\n", "module x\n", []string{"go.mod", "go line"}},
