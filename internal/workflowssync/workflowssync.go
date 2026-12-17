@@ -56,7 +56,7 @@ type Workspace interface {
 // Input is what the user asked to sync.
 type Input struct {
 	Project string // by config name or slug; "" for the repository of the working directory
-	Target  string // one target, a line or its branch; "" for every target
+	Lines   []string // limit the run to these targets, each a line or its branch; none for every target
 	// ConfigRef is a revision of the clone to read gero.yaml and the templates
 	// from instead of the upstream's branch; "" for the upstream's.
 	ConfigRef string
@@ -143,8 +143,8 @@ func Run(ctx context.Context, ws Workspace, goReleases workflows.GoReleases, in 
 		return Plan{}, err
 	}
 	targets := c.Targets
-	if in.Target != "" {
-		t, err := c.Pick(in.Target)
+	if len(in.Lines) > 0 {
+		t, err := c.Pick(in.Lines[0])
 		if err != nil {
 			return Plan{}, err
 		}

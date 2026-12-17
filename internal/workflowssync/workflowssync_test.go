@@ -207,7 +207,7 @@ func TestSyncWithoutAnExecutorOnlyPlansEachTarget(t *testing.T) {
 func TestSyncCommitsTheRenderedFilesOnABranchAndLeavesTheRest(t *testing.T) {
 	ws, core := newWorkspace(t)
 
-	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Target: "2.13", NoPush: true}, executor(t))
+	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"2.13"}, NoPush: true}, executor(t))
 
 	require.NoError(t, err)
 	v9 := branchOf(t, plan, "release/v9.x")
@@ -226,13 +226,13 @@ func TestSyncCommitsTheRenderedFilesOnABranchAndLeavesTheRest(t *testing.T) {
 
 func TestSyncOfABranchThatHoldsWhatItRendersIsUpToDate(t *testing.T) {
 	ws, _ := newWorkspace(t)
-	first, err := Run(bg, ws, nil, Input{Team: "orbs", Target: "main", NoPush: true}, executor(t))
+	first, err := Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"main"}, NoPush: true}, executor(t))
 	require.NoError(t, err)
 	made := branchOf(t, first, "main").Result.Branch
 	runGit(t, ws.up, "fetch", "--quiet", ws.clone, made+":"+made)
 	runGit(t, ws.up, "merge", "--quiet", "--ff-only", made)
 
-	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Target: "main"}, nil)
+	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"main"}}, nil)
 
 	require.NoError(t, err)
 	main := branchOf(t, plan, "main")
@@ -244,14 +244,20 @@ func TestSyncOfABranchThatHoldsWhatItRendersIsUpToDate(t *testing.T) {
 func TestSyncOfOneTargetRendersOnlyIt(t *testing.T) {
 	ws, _ := newWorkspace(t)
 
-	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Target: "release/v9.x"}, nil)
+	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"release/v9.x"}}, nil)
 
 	require.NoError(t, err)
 	require.Len(t, plan.Branches, 1)
 	assert.Equal(t, "release/v9.x", plan.Branches[0].Branch)
 
-	_, err = Run(bg, ws, nil, Input{Team: "orbs", Target: "2.99"}, nil)
+	_, err = Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"2.99"}}, nil)
 	assert.ErrorContains(t, err, "2.99 is not a target line or branch")
+
+	plan, err = Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"v2.13", "main", "release/v9.x"}}, nil)
+	require.NoError(t, err)
+	require.Len(t, plan.Branches, 2, "a target named twice is rendered once")
+	assert.Equal(t, "release/v9.x", plan.Branches[0].Branch, "in the order asked")
+	assert.Equal(t, "main", plan.Branches[1].Branch)
 }
 
 func TestSyncFromAConfigRefTheUpstreamLacksCallsTheBranchAndSaysSo(t *testing.T) {
@@ -262,7 +268,7 @@ func TestSyncFromAConfigRefTheUpstreamLacksCallsTheBranchAndSaysSo(t *testing.T)
 	wip := runGit(t, ws.clone, "rev-parse", "HEAD")
 	runGit(t, ws.clone, "checkout", "--quiet", "main")
 
-	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Target: "main", ConfigRef: "wip", NoPush: true}, executor(t))
+	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"main"}, ConfigRef: "wip", NoPush: true}, executor(t))
 
 	require.NoError(t, err)
 	assert.Equal(t, "wip", plan.ConfigRef)
@@ -317,14 +323,14 @@ func TestSyncOpensOnePRForEachBranchWithAMarker(t *testing.T) {
 
 func TestSyncFindsItsOpenPRAgainAndMakesNothing(t *testing.T) {
 	ws, ex, remote, lg := publishing(t)
-	checked, err := Run(bg, ws, nil, Input{Team: "orbs", Target: "main"}, nil)
+	checked, err := Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"main"}}, nil)
 	require.NoError(t, err)
 	fp := branchOf(t, checked, "main").fingerprint
 	require.NotEmpty(t, fp)
 	m := proposal.Marker{Source: Source, Consumer: "rancher/bro", Target: "main", Version: fp}
 	remote.Open = pulls.Open{PRs: []pulls.PR{proposaltest.PR(77, "danpock", m.String())}}
 
-	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Target: "main", Refresh: proposal.RefreshOff}, ex)
+	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"main"}, Refresh: proposal.RefreshOff}, ex)
 
 	require.NoError(t, err)
 	res := branchOf(t, plan, "main").Result
@@ -338,7 +344,7 @@ func TestSyncDryRunLeavesNothingBehind(t *testing.T) {
 	ws, _ := newWorkspace(t)
 	ex := executor(t)
 
-	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Target: "main", NoPush: true, DryRun: true}, ex)
+	plan, err := Run(bg, ws, nil, Input{Team: "orbs", Lines: []string{"main"}, NoPush: true, DryRun: true}, ex)
 
 	require.NoError(t, err)
 	main := branchOf(t, plan, "main")

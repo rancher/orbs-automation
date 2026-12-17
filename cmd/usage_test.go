@@ -252,6 +252,17 @@ func TestWorkflowsRenderNeedsNoOut(t *testing.T) {
 	assert.NotContains(t, render.Flags().Lookup("out").Annotations, cobra.BashCompOneRequiredFlag)
 }
 
+func TestWorkflowsSyncTakesTheFlagsOfAProposalAndTheConfigRef(t *testing.T) {
+	sync, _, err := newRootCmd().Find([]string{"workflows", "sync"})
+	require.NoError(t, err)
+
+	assert.Equal(t, "sync [project]", sync.Use)
+	for _, name := range []string{"line", "config-ref", "preview", "push-to", "yes", "non-interactive", "no-push", "refresh"} {
+		assert.NotNil(t, sync.Flags().Lookup(name), name)
+	}
+	assert.Error(t, sync.Args(sync, []string{"a", "b"}), "one project at most")
+}
+
 // cobra checks required flags and flag groups after a command's Args and outside
 // its flag errors, so these are the cases a usageError could miss.
 func TestUsageErrorOfTheFlagsACommandRequires(t *testing.T) {
