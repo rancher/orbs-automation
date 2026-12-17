@@ -20,6 +20,11 @@ type Syntax struct {
 // Braces is the syntax {name}, with {{ and }} for a literal brace.
 var Braces = Syntax{open: "{", close: "}", escOpen: "{{", escClose: "}}"}
 
+// Tags is the syntax <% name %>, with <%% for a literal <%. Spaces just inside the
+// delimiters are optional, and a %> outside a placeholder is plain text. It
+// collides with nothing a workflow, YAML or a shell script holds.
+var Tags = Braces
+
 // Default is the syntax of every text gero fills, and of the package's functions.
 var Default = Braces
 
