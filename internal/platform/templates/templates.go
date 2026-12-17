@@ -105,6 +105,13 @@ func (m modifier) apply(value string) string {
 		if value == from {
 			return to
 		}
+	case "replaceall":
+		from, to, _ := strings.Cut(m.arg, "=")
+		return strings.ReplaceAll(value, from, to)
+	case "imagetag":
+		// An OCI tag cannot hold a plus, so build metadata is written after an
+		// underscore, as Helm writes a chart's version.
+		return strings.ReplaceAll(value, "+", "_")
 	}
 	return value
 }

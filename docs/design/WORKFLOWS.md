@@ -67,7 +67,7 @@ jobs:
   ci:
     uses: rancher/backup-restore-operator/.github/workflows/ci.yaml@<% automationCore %>
     with:
-      k3s_versions: '["<% k8sMin|k3s %>", "<% k8sMax|k3s %>"]'
+      k3s_versions: '["<% k8sMin|k3s|replaceall:+=- %>", "<% k8sMax|k3s|replaceall:+=- %>"]'
       go_image: 'go<% goMinor %>'
   scan:
     runs-on: ubuntu-latest
@@ -80,7 +80,7 @@ jobs:
 * **`<% %>` collides with nothing a workflow holds:** not GitHub's `${{ }}`, not a YAML flow map, not bash's `[[ ]]`, `${x%y}` or heredocs. A value that starts with a placeholder is still valid YAML unquoted, so an editor can read a template. Spaces inside are optional: `<%line%>` is `<% line %>`. `<%%` is a literal `<%`.
 * **One syntax everywhere.** `<% %>` is the syntax of every text `gero` fills, in config and in templates. A user's own file may still hold a `branchPrefix` in the older `{name}` syntax: it is read as `<% name %>`, with a warning, since the file is not `gero`'s to rewrite ([CLI_CONFIG](../specs/CLI_CONFIG.md)).
 * **No conditions, loops or function calls.** A template differs between branches only through the names it reads. A text that needs logic belongs in a script or an action on `automation-core`.
-* **A lookup is a modifier that resolves.** `<% k8sMin|k3s %>` turns the line's lowest Kubernetes minor into the newest stable k3s release of it, when rendering. Lookups are a closed set, as the other modifiers are.
+* **A lookup is a modifier that resolves.** `<% k8sMin|k3s %>` turns the line's lowest Kubernetes minor into the newest stable k3s release of it, such as `v1.35.12+k3s1`, when rendering. Lookups are a closed set, as the other modifiers are, and the modifiers after one respell what it resolves: k3s publishes that release as the image `v1.35.12-k3s1`, which `<% k8sMin|k3s|replaceall:+=- %>` writes, and `imagetag` writes the OCI convention, `v1.35.12_k3s1` ([CONFIG_SCHEMA](CONFIG_SCHEMA.md)).
 * **Every `uses:` line is pinned by `gero`.** A template writes an action with the version it accepts, `uses: actions/checkout@v6`, and `gero` writes the newest stable release of it, `uses: actions/checkout@<sha> # v6.0.2`. A local `./` action and the repo's own `<% automationCore %>` refs are left alone.
 * **A template is checked when the config is validated:** its placeholders parse, and it reads only the names below.
 * **The rendered file is parsed as YAML** before it is written.
