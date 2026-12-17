@@ -7,10 +7,20 @@ package workflows
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"regexp"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/rancher/orbs-automation/internal/apis/lines"
 	"github.com/rancher/orbs-automation/internal/chain"
+	"github.com/rancher/orbs-automation/internal/platform/gomodedit"
+	"github.com/rancher/orbs-automation/internal/platform/semver"
+	"github.com/rancher/orbs-automation/internal/platform/templates"
+	"github.com/rancher/orbs-automation/internal/platform/yamledit"
 )
 
 // Clone is the repo's clone, read at a revision: a branch of its upstream, such
@@ -51,8 +61,21 @@ type Target struct {
 // Targets are the branches of the project's lines that are not past their end of
 // life at now, in the order of its lines. line gives a Rancher line's lifecycle;
 // a line it does not know is a target. A line with no branch yet is not one.
-func Targets(_ *chain.Project, _ func(id string) (lines.Line, bool), _ time.Time) ([]Target, error) {
-	return nil, nil
+func Targets(p *chain.Project, line func(id string) (lines.Line, bool), now time.Time) ([]Target, error) {
+	if p.Layout() == chain.LayoutSingle {
+		return nil, fmt.Errorf("Project %q has one branch, and workflows are rendered onto a project with a branch for each line", p.Name())
+	}
+	var out []Target
+	for _, rt := range p.ReleaseTargets() {
+		if rt.Branch == "" {
+			continue
+		}
+		if l, ok := line(rt.Line); ok && l.PhaseAt(now) == lines.PhaseEOL {
+			continue
+		}
+		out = append(out, Target{Line: rt.Line, Stage: rt.Stage, Branch: rt.Branch})
+	}
+	return out, nil
 }
 
 // Input is what a render reads besides the clone and the resolver.
@@ -78,6 +101,201 @@ type File struct {
 // Render renders the workflows of the target's line, in the order written: each
 // template checked, filled with the target's values, its uses: lines pinned and
 // the result checked to be YAML. The error names the template.
-func Render(_ context.Context, _ Clone, _ Resolver, _ Input, _ Target) ([]File, error) {
-	return nil, nil
+func Render(ctx context.Context, clone Clone, res Resolver, in Input, t Target) ([]File, error) {
+	v := &values{clone: clone, res: res, in: in, t: t}
+	var out []File
+	for _, wf := range in.Workflows.For(t.Line) {
+		content, err := v.render(ctx, wf.Template)
+		if err != nil {
+			return nil, fmt.Errorf("template %s for %s: %w", wf.Template, t.Branch, err)
+		}
+		out = append(out, File{Path: wf.Path, Template: wf.Template, Content: content})
+	}
+	return out, nil
+}
+
+// values works out the value of each name for one target, each the first time a
+// template reads it.
+type values struct {
+	clone Clone
+	res   Resolver
+	in    Input
+	t     Target
+
+	goRead               bool
+	goToolchain, goMinor string
+	goErr                error
+}
+
+// render is one template, filled, pinned and checked.
+func (v *values) render(ctx context.Context, template string) ([]byte, error) {
+	data, err := v.clone.ReadFile(ctx, v.in.ConfigRev, template)
+	if err != nil {
+		return nil, err
+	}
+	text := string(data)
+	if err := templates.ValidateWith(text, templates.WorkflowVars, templates.WorkflowLookups); err != nil {
+		return nil, err
+	}
+	uses, err := templates.Placeholders(text)
+	if err != nil {
+		return nil, err
+	}
+	vars := map[string]string{}
+	for _, name := range uses {
+		if vars[name], err = v.value(ctx, name); err != nil {
+			return nil, err
+		}
+	}
+	out, err := templates.RenderWith(ctx, text, vars, templates.Lookups{templates.LookupK3s: v.res.K3s})
+	if err != nil {
+		return nil, err
+	}
+	if out, err = pinUses(ctx, v.res, out); err != nil {
+		return nil, err
+	}
+	if err := yamledit.Valid([]byte(out)); err != nil {
+		return nil, fmt.Errorf("the rendered file: %w", err)
+	}
+	return []byte(out), nil
+}
+
+// value is the value of one name for the target.
+func (v *values) value(ctx context.Context, name string) (string, error) {
+	p, t := v.in.Project, v.t
+	switch name {
+	case "project":
+		return p.Name(), nil
+	case "repo":
+		return p.Slug(), nil
+	case "line":
+		return t.Line, nil
+	case "branch":
+		return t.Branch, nil
+	case "series", "major", "minor":
+		return v.series(name)
+	case "k8sMin", "k8sMax":
+		l, _ := v.in.Line(t.Line)
+		value := l.Kubernetes.Min
+		if name == "k8sMax" {
+			value = l.Kubernetes.Max
+		}
+		if value == "" {
+			return "", fmt.Errorf("<%% %s %%> has no value: line %s has no Kubernetes range in RancherLines", name, t.Line)
+		}
+		return value, nil
+	case templates.ToolchainName, "goMinor":
+		toolchain, minor, err := v.goOf(ctx)
+		if name == "goMinor" {
+			return minor, err
+		}
+		return toolchain, err
+	case "automationCore":
+		return v.in.ConfigCommit, nil
+	case "geroVersion":
+		return v.res.Gero(ctx)
+	}
+	return "", fmt.Errorf("<%% %s %%> is not a name a workflow template reads", name)
+}
+
+// series is the series the project's stream has for the line, or its major or
+// minor.
+func (v *values) series(name string) (string, error) {
+	text := v.in.Project.SeriesOf(v.t.Line)
+	s, ok := semver.ParseSeries(text)
+	if !ok {
+		return "", fmt.Errorf("<%% %s %%> has no value: Project %q has no series for %s", name, v.in.Project.Name(), v.t.Line)
+	}
+	var part string
+	switch name {
+	case "series":
+		return s.String(), nil
+	case "major":
+		part, ok = s.Major()
+	default:
+		part, ok = s.Minor()
+	}
+	if !ok {
+		return "", fmt.Errorf("<%% %s %%> has no value: the series %s of %s has none", name, text, v.t.Line)
+	}
+	return part, nil
+}
+
+var (
+	goPatch   = regexp.MustCompile(`^[0-9]+\.[0-9]+(\.[0-9]+|(rc|beta)[0-9]+)$`) // 1.26.3, 1.27rc1
+	goMinorRe = regexp.MustCompile(`^(?:go)?([0-9]+\.[0-9]+)`)                   // the minor of a version or a toolchain
+)
+
+// goOf is the toolchain the target branch's go.mod pins, and its minor: the
+// toolchain line, else the go line when it names a patch, else the newest patch of
+// its minor. It is read once.
+func (v *values) goOf(ctx context.Context) (toolchain, minor string, err error) {
+	if v.goRead {
+		return v.goToolchain, v.goMinor, v.goErr
+	}
+	v.goRead = true
+	v.goToolchain, v.goMinor, v.goErr = v.readGo(ctx)
+	return v.goToolchain, v.goMinor, v.goErr
+}
+
+func (v *values) readGo(ctx context.Context) (toolchain, minor string, err error) {
+	rev := v.in.BranchRev(v.t.Branch)
+	data, err := v.clone.ReadFile(ctx, rev, "go.mod")
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", "", fmt.Errorf("the template reads Go, and %s has no go.mod", rev)
+	}
+	if err != nil {
+		return "", "", err
+	}
+	goVersion, toolchain, err := gomodedit.Directives(data)
+	if err != nil {
+		return "", "", fmt.Errorf("go.mod of %s: %w", rev, err)
+	}
+	switch {
+	case toolchain != "" && toolchain != "default":
+	case goPatch.MatchString(goVersion):
+		toolchain = "go" + goVersion
+	case goMinorRe.MatchString(goVersion):
+		if toolchain, err = v.res.GoPatch(ctx, goVersion); err != nil {
+			return "", "", fmt.Errorf("go.mod of %s says go %s: %w", rev, goVersion, err)
+		}
+	default:
+		return "", "", fmt.Errorf("the template reads Go, and the go.mod of %s has no go line", rev)
+	}
+	m := goMinorRe.FindStringSubmatch(toolchain)
+	if m == nil {
+		return "", "", fmt.Errorf("go.mod of %s: toolchain %q is not a Go version", rev, toolchain)
+	}
+	return toolchain, m[1], nil
+}
+
+// usesLine is a uses: line with a ref: its lead, the action, its ref, and what
+// follows, a quote and a comment.
+var (
+	usesLine = regexp.MustCompile(`^(\s*(?:-\s+)?uses:\s*)["']?([^"'\s@#]+)@([^"'\s#]+)["']?(\s+#.*)?\s*$`)
+	commit   = regexp.MustCompile(`^[0-9a-f]{40}$`)
+)
+
+// pinUses writes the pin of every uses: line that names an action by a version:
+// action@commit # release. A local action, a docker:// image and a ref that is
+// already a commit, as the repo's own <% automationCore %> refs are, are left alone.
+func pinUses(ctx context.Context, res Resolver, text string) (string, error) {
+	rows := strings.Split(text, "\n")
+	for i, line := range rows {
+		m := usesLine.FindStringSubmatch(line)
+		if m == nil || commit.MatchString(m[3]) || strings.HasPrefix(m[2], "./") || strings.HasPrefix(m[2], "docker:") {
+			continue
+		}
+		lead, action, accepts := m[1], m[2], m[3]
+		parts := strings.Split(action, "/")
+		if len(parts) < 2 || slices.Contains(parts[:2], "") {
+			return "", fmt.Errorf("uses: %s@%s does not name an owner/repo", action, accepts)
+		}
+		pin, err := res.Action(ctx, parts[0]+"/"+parts[1], accepts)
+		if err != nil {
+			return "", fmt.Errorf("uses: %s@%s: %w", action, accepts, err)
+		}
+		rows[i] = lead + action + "@" + pin.Commit + " # " + pin.Version
+	}
+	return strings.Join(rows, "\n"), nil
 }
