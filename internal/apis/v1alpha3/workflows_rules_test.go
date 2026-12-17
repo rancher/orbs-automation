@@ -24,8 +24,7 @@ func loadWorkflows(t *testing.T, spec string) (*WorkflowsConfig, config.Report) 
 }
 
 func TestAWorkflowWritesUnderGitHubWorkflowsByDefault(t *testing.T) {
-	w, rep := loadWorkflows(t, `  gero: {version: v0.3.0}
-  workflows:
+	w, rep := loadWorkflows(t, `  workflows:
     - {template: templates/ci.yaml.tmpl}
     - {template: templates/fossa.yml}
     - {template: templates/release.tmpl, path: .github/workflows/release.yaml}
@@ -33,7 +32,6 @@ func TestAWorkflowWritesUnderGitHubWorkflowsByDefault(t *testing.T) {
 
 	require.NoError(t, rep.Err())
 	require.NotNil(t, w)
-	assert.Equal(t, "v0.3.0", w.Spec.Gero.Version)
 	require.Len(t, w.Spec.Workflows, 3)
 	assert.Equal(t, ".github/workflows/ci.yaml", w.Spec.Workflows[0].Path)
 	assert.Equal(t, ".github/workflows/fossa.yml", w.Spec.Workflows[1].Path)
@@ -53,7 +51,7 @@ func TestWorkflowsConfigRules(t *testing.T) {
 	tests := []struct {
 		name, spec, path, want string
 	}{
-		{"no workflow", "  gero: {version: v0.3.0}\n", "spec.workflows", "at least one"},
+		{"no workflow", "  workflows: []\n", "spec.workflows", "at least one"},
 		{"no template", "  workflows: [{path: .github/workflows/ci.yaml}]\n", "spec.workflows[0].template", "required"},
 		{"a template outside the repo", "  workflows: [{template: ../ci.yaml.tmpl}]\n", "spec.workflows[0].template", "inside the repo"},
 		{"a template written absolute", "  workflows: [{template: /ci.yaml.tmpl}]\n", "spec.workflows[0].template", "inside the repo"},
@@ -78,6 +76,15 @@ func TestWorkflowsConfigRules(t *testing.T) {
 			assert.True(t, hasError(rep, tt.path, tt.want), "want an error at %s containing %q, got %v", tt.path, tt.want, rep.Findings)
 		})
 	}
+}
+
+// A WorkflowsConfig names no gero version: the templates are the repo's, and the
+// gero a workflow installs is resolved when rendering, so there is nothing to pin.
+func TestAWorkflowsConfigNamesNoGeroVersion(t *testing.T) {
+	_, rep := loadWorkflows(t, "  gero: {version: v0.3.0}\n  workflows: [{template: ci.yaml.tmpl}]\n")
+
+	require.Error(t, rep.Err())
+	assert.Contains(t, rep.Err().Error(), "field gero not found")
 }
 
 func TestTheCentralConfigRefusesAWorkflowsConfig(t *testing.T) {

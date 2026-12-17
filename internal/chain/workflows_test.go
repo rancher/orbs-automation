@@ -11,7 +11,6 @@ import (
 
 func workflowsDoc() *v1alpha3.WorkflowsConfig {
 	doc := &v1alpha3.WorkflowsConfig{Spec: v1alpha3.WorkflowsConfigSpec{
-		Gero: v1alpha3.GeroMeta{Version: "v0.3.0"},
 		Workflows: []v1alpha3.Workflow{
 			{Template: "templates/ci.yaml.tmpl", Path: ".github/workflows/ci.yaml"},
 			{Template: "templates/release-new.yaml.tmpl", Path: ".github/workflows/release.yaml", Lines: lines.Range{Since: "v2.13"}},
@@ -26,7 +25,6 @@ func TestWorkflowsOfIsTheConfigAsWritten(t *testing.T) {
 	w := WorkflowsOf(workflowsDoc())
 
 	assert.Equal(t, "bro", w.Name)
-	assert.Equal(t, "v0.3.0", w.GeroVersion)
 	assert.Equal(t, []Workflow{
 		{Template: "templates/ci.yaml.tmpl", Path: ".github/workflows/ci.yaml"},
 		{Template: "templates/release-new.yaml.tmpl", Path: ".github/workflows/release.yaml", Lines: lines.Range{Since: "v2.13"}},
