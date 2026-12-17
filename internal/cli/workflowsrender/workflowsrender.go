@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/rancher/orbs-automation/internal/apis/lines"
+	"github.com/rancher/orbs-automation/internal/bundlestore"
 	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/gero/clicfg"
 	"github.com/rancher/orbs-automation/internal/platform/git"
@@ -46,7 +47,8 @@ type Workspace interface {
 type Options struct {
 	Project string // by config name or slug; "" for the repository of the working directory
 	Target  string // the target: a line, written with or without its v, or one of its branches
-	// Gero is the version of this gero, which the manifest records.
+	// Gero is the version of this gero as it was built, which the manifest
+	// records as its release, v1.2.3, or as it is, such as dev.
 	Gero string
 	// ConfigRef is a revision of the clone to read gero.yaml and the templates
 	// from instead of the upstream's branch, such as HEAD; "" for the upstream's.
@@ -163,10 +165,15 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 		return Result{}, fmt.Errorf("%s at %s: %w", configBranch, short(configCommit), err)
 	}
 
+	src, err := ws.ConfigSource()
+	if err != nil {
+		return Result{}, err
+	}
 	in := workflows.Input{
 		Project: p, Line: g.Line, Workflows: wf,
 		ConfigRev: configCommit, ConfigCommit: configCommit,
-		BranchRev: func(string) string { return branchCommit },
+		BranchRev:    func(string) string { return branchCommit },
+		ConfigSource: configBranch, Gero: releaseOf(opts.Gero), CentralConfig: centralConfig(src),
 	}
 	files, err := workflows.Render(ctx, clone{dir}, workflows.NewResolver(ws, g, goReleases), in, t)
 	if err != nil {
@@ -186,10 +193,27 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 	return res, nil
 }
 
+// releaseOf is a build version as gero's releases are tagged, or as it is.
+func releaseOf(version string) string {
+	if tag := bundlestore.OwnRelease(version); tag != "" {
+		return tag
+	}
+	return version
+}
+
 // centralConfig is what the central config was read from, as the manifest
 // records it: never a local path, which differs from machine to machine.
 func centralConfig(src workspace.ConfigSource) string {
-	return ""
+	switch b := src.Bundle; {
+	case b == nil:
+		return "a local directory"
+	case b.Embedded:
+		return "bundle " + b.Tag + ", built into gero"
+	case b.File != "":
+		return "bundle " + b.Tag + ", from a file"
+	default:
+		return "bundle " + b.Tag
+	}
 }
 
 // configSource is where gero.yaml and the templates are read from, and its

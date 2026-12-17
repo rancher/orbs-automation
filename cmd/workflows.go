@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 
+	"github.com/rancher/orbs-automation/cmd/version"
 	"github.com/rancher/orbs-automation/internal/cli/workflowsrender"
 	"github.com/rancher/orbs-automation/internal/gero/errs"
 	"github.com/spf13/cobra"
@@ -59,6 +60,7 @@ with the branch, not for committing, and the report says so.`,
 				opts.Project, args = args[0], args[1:]
 			}
 			opts.Target = args[0]
+			opts.Gero = version.Version
 			return workflowsrender.Run(ctx, cmd.OutOrStdout(), settingsFrom(cmd), cwd, opts)
 		},
 	}
