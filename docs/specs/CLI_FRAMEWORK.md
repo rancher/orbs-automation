@@ -135,7 +135,7 @@ One helper maps errors to codes so commands return errors and never call `os.Exi
 
 ## Not built yet
 
-* `gero workflows sync`, `gero workflows verify` and `gero ci:reconcile` are stubs that return `errs.NotImplemented`. `gero dashboard` is not registered. The remaining steps of `ship` are [use cases](TASK_COMMANDS.md#use-cases-not-yet-commands) without command names, and get one only if someone asks.
+* `gero workflows verify` and `gero ci:reconcile` are stubs that return `errs.NotImplemented`. `gero dashboard` is not registered. The remaining steps of `ship` are [use cases](TASK_COMMANDS.md#use-cases-not-yet-commands) without command names, and get one only if someone asks.
 * Exit 2 for a validation error (invalid config) and 3 for drift: the exit-code helper maps the usage error type to 2, and other errors to 1 until they carry a type of their own.
 * Styled usage errors (the error and hint roles of `internal/ui/style`), help without pflag's `[=true|false]` on boolean flags, and `Examples` on the commands whose arguments are all optional.
 * `--json` for `config validate`, and `--output env` for `auth status`.

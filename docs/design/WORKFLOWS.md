@@ -1,6 +1,6 @@
 # Workflows
 
-**Status:** draft, partly built: `WorkflowsConfig`, `gero workflows render`, resolvers, the header and the manifest. How `gero` renders a repo's GitHub Actions workflows onto its branches, keeps them current, and finds a copy that has drifted: `WorkflowsConfig`, `gero workflows render`, `verify` and `sync`.
+**Status:** draft, partly built: `WorkflowsConfig`, `gero workflows render` and `sync`, resolvers, the header and the manifest. How `gero` renders a repo's GitHub Actions workflows onto its branches, keeps them current, and finds a copy that has drifted: `WorkflowsConfig`, `gero workflows render`, `verify` and `sync`.
 
 It is modelled on the `automation-core` branches of [backup-restore-operator](../projects/backup-restore-operator.md) and [rancher-shell](../projects/rancher-shell.md), and keeps what works there. A value kept by hand for each branch (Go, the k3s versions, the action pins, the ref of `automation-core`) falls behind the branch as Renovate and people edit it, and the next deploy moves the branch back. Here every such value comes from the graph or is resolved when rendering, so `WorkflowsConfig` holds none.
 
@@ -207,7 +207,7 @@ The names a template may read are a closed set, kept with the other places' name
 |---|---|
 | `gero workflows render [project] <line>` | Renders the templates for one line or branch into the clone, or a directory with `--out`, with no pull request. For working on templates |
 | `gero workflows verify` | Renders each target branch again with the values its files hold, and exits 3 when a file differs in anything but a newer resolved value ([CLI_FRAMEWORK](../specs/CLI_FRAMEWORK.md)) |
-| `gero workflows sync` | Resolves, renders and opens one pull request for each target branch whose files would change |
+| `gero workflows sync [project]` | Resolves, renders and opens one pull request for each target branch whose files would change |
 
 * **They read the repo's clone,** found as every command finds a repo ([CLI_CONFIG](../specs/CLI_CONFIG.md)): `gero.yaml` and the templates from the upstream's `automation-core` (or default) branch, and each target branch's files from the upstream's branch.
 * **`render --config-ref <rev>` and `sync --config-ref <rev>` read `gero.yaml` and the templates from a commit of the clone instead,** not fetched: a local branch with a template change, `HEAD`, a fork's branch. The two always come from one tree, as `gero.yaml` names the templates by their paths in it.
