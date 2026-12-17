@@ -224,3 +224,29 @@ func TestNameArguments(t *testing.T) {
 		})
 	}
 }
+
+// cobra checks required flags and flag groups after a command's Args and outside
+// its flag errors, so these are the cases a usageError could miss.
+func TestUsageErrorOfTheFlagsACommandRequires(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want string
+	}{
+		"a required flag left out":                       {[]string{"workflows", "render", "--branch", "main"}, `required flag(s) "out" not set`},
+		"flags that exclude each other":                  {[]string{"workflows", "render", "--branch", "main", "--line", "v2.13", "--out", "x"}, "[branch line] were all set"},
+		"flags of another command":                       {[]string{"repo", "tag", "--minor", "--major"}, "[major minor] were all set"},
+		"neither of two flags, one of which is required": {[]string{"workflows", "render", "--out", "x"}, "at least one of the flags in the group [branch line] is required"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, stderr, err := runUsage(t, tt.args...)
+
+			requireUsageError(t, err)
+			assert.Contains(t, err.Error(), tt.want)
+			path := "gero " + tt.args[0] + " " + tt.args[1]
+			assert.Contains(t, err.Error(), "\n\nUsage:\n  "+path+" ")
+			assert.Contains(t, err.Error(), "Run '"+path+" --help' to see all flags and the full description.")
+			assert.Equal(t, "Error: "+err.Error()+"\n", stderr, "printed once, with nothing else")
+		})
+	}
+}
