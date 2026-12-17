@@ -10,7 +10,7 @@ import (
 
 func TestManifestListedIsTheFilesItsTableNames(t *testing.T) {
 	c := clone(map[string]string{"templates/ci.yaml.tmpl": "name: ci\n", "templates/release.yaml.tmpl": "name: release\n"}, nil)
-	in := input(t, chain.Workflow{Template: "templates/ci.yaml.tmpl"}, chain.Workflow{Template: "templates/release.yaml.tmpl", Path: ".github/workflows/rel.yaml"})
+	in := input(t, chain.Workflow{Template: "templates/ci.yaml.tmpl", Path: ".github/workflows/ci.yaml"}, chain.Workflow{Template: "templates/release.yaml.tmpl", Path: ".github/workflows/rel.yaml"})
 	in.Workflows.Manifest = true
 
 	files, err := Render(ctx, c, newResolver(), in, v9)

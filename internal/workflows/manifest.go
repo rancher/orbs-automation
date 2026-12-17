@@ -119,5 +119,19 @@ func gitBlob(content []byte) string {
 // ManifestListed is the paths of the files a manifest lists, in its order: what
 // gero rendered on the branch when it was written.
 func ManifestListed(manifest []byte) []string {
-	return nil
+	files := describes(manifest)
+	if end := strings.Index(files, "\n## "); end >= 0 {
+		files = files[:end]
+	}
+	var out []string
+	for _, row := range strings.Split(files, "\n") {
+		rest, ok := strings.CutPrefix(row, "| `")
+		if !ok {
+			continue
+		}
+		if path, _, ok := strings.Cut(rest, "`"); ok {
+			out = append(out, path)
+		}
+	}
+	return out
 }
