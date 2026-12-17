@@ -19,6 +19,7 @@
 package templates
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"slices"
@@ -37,8 +38,12 @@ type part struct {
 	mods          []modifier // a placeholder's modifiers, in order
 }
 
-// modifier respells a value: a name and, for some, an argument.
-type modifier struct{ name, arg string }
+// modifier respells a value: a name and, for some, an argument. A lookup is a
+// modifier that resolves, by a function the caller gives.
+type modifier struct {
+	name, arg string
+	lookup    bool
+}
 
 // modifierNames are the modifiers there are.
 var modifierNames = []string{"upper", "lower", "title", "trimprefix", "trimsuffix", "replace"}
@@ -53,6 +58,12 @@ func parseModifier(f, placeholder string) (modifier, error) {
 		return modifier{}, fmt.Errorf("empty modifier in %s", placeholder)
 	}
 	mod, arg, hasArg := strings.Cut(f, ":")
+	if slices.Contains(lookupNames, mod) {
+		if hasArg {
+			return modifier{}, fmt.Errorf("%s takes no argument, in %s", mod, placeholder)
+		}
+		return modifier{name: mod, lookup: true}, nil
+	}
 	switch mod {
 	case "upper", "lower", "title":
 		if hasArg {
@@ -67,7 +78,7 @@ func parseModifier(f, placeholder string) (modifier, error) {
 			return modifier{}, fmt.Errorf("replace needs FROM=TO with a FROM, in %s", placeholder)
 		}
 	default:
-		return modifier{}, fmt.Errorf("unknown modifier %q in %s: use one of %s", mod, placeholder, strings.Join(modifierNames, ", "))
+		return modifier{}, fmt.Errorf("unknown modifier %q in %s: use one of %s", mod, placeholder, strings.Join(slices.Concat(modifierNames, lookupNames), ", "))
 	}
 	return modifier{name: mod, arg: arg}, nil
 }
@@ -140,22 +151,49 @@ func (s syntax) Placeholders(text string) ([]string, error) {
 // Validate returns an error for a malformed text or a placeholder that is not in
 // allowed.
 func (s syntax) Validate(text string, allowed []string) error {
-	names, err := s.Placeholders(text)
+	return s.validateWith(text, allowed, nil)
+}
+
+// validateWith is Validate for a place that may also use the lookups allowed.
+func (s syntax) validateWith(text string, allowed, lookups []string) error {
+	parts, err := s.parse(text)
 	if err != nil {
 		return err
 	}
-	for _, n := range names {
-		if !slices.Contains(allowed, n) {
-			return fmt.Errorf("unknown placeholder %s: use one of %s", s.show(n), strings.Join(allowed, ", "))
+	for _, p := range parts {
+		if !p.isPlaceholder {
+			continue
+		}
+		if !slices.Contains(allowed, p.text) {
+			return fmt.Errorf("unknown placeholder %s: use one of %s", s.show(p.text), strings.Join(allowed, ", "))
+		}
+		for _, m := range p.mods {
+			if m.lookup && !slices.Contains(lookups, m.name) {
+				return fmt.Errorf("lookup %s of %s cannot be used here%s", m.name, s.show(p.text), oneOf(lookups))
+			}
 		}
 	}
 	return nil
+}
+
+// oneOf ends a message with the lookups a place allows, or says it allows none.
+func oneOf(lookups []string) string {
+	if len(lookups) == 0 {
+		return ": this text has no lookups"
+	}
+	return ": use one of " + strings.Join(lookups, ", ")
 }
 
 // Render fills the placeholders of text from vars. It returns an error for a
 // malformed text or a placeholder that vars does not have; a variable whose
 // value is empty is filled with nothing.
 func (s syntax) Render(text string, vars map[string]string) (string, error) {
+	return s.renderWith(context.Background(), text, vars, nil)
+}
+
+// renderWith is Render for a text that may use lookups, each resolved by its
+// function in lookups, in order with the other modifiers.
+func (s syntax) renderWith(ctx context.Context, text string, vars map[string]string, lookups Lookups) (string, error) {
 	parts, err := s.parse(text)
 	if err != nil {
 		return "", err
@@ -171,7 +209,17 @@ func (s syntax) Render(text string, vars map[string]string) (string, error) {
 			return "", fmt.Errorf("unknown placeholder %s", s.show(p.text))
 		}
 		for _, m := range p.mods {
-			v = m.apply(v)
+			if !m.lookup {
+				v = m.apply(v)
+				continue
+			}
+			resolve, ok := lookups[m.name]
+			if !ok {
+				return "", fmt.Errorf("lookup %s of %s cannot be used in this text", m.name, s.show(p.text))
+			}
+			if v, err = resolve(ctx, v); err != nil {
+				return "", fmt.Errorf("lookup %s of %s: %w", m.name, s.show(p.text), err)
+			}
 		}
 		out.WriteString(v)
 	}

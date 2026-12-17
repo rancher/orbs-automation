@@ -14,6 +14,9 @@ const (
 	LookupK3s = "k3s"
 )
 
+// lookupNames are the lookups there are.
+var lookupNames = []string{LookupK3s}
+
 // Lookup resolves the value before it in a placeholder.
 type Lookup func(ctx context.Context, value string) (string, error)
 
@@ -21,12 +24,12 @@ type Lookup func(ctx context.Context, value string) (string, error)
 type Lookups map[string]Lookup
 
 // ValidateWith is Validate for a place that may also use the lookups allowed.
-func ValidateWith(text string, allowed, _ []string) error {
-	return Validate(text, allowed)
+func ValidateWith(text string, allowed, lookups []string) error {
+	return tags.validateWith(text, allowed, lookups)
 }
 
 // RenderWith is Render for a text that may use lookups: each is resolved by its
 // function in lookups, and one with no function there is an error.
-func RenderWith(_ context.Context, text string, vars map[string]string, _ Lookups) (string, error) {
-	return Render(text, vars)
+func RenderWith(ctx context.Context, text string, vars map[string]string, lookups Lookups) (string, error) {
+	return tags.renderWith(ctx, text, vars, lookups)
 }
