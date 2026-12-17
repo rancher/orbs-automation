@@ -62,7 +62,14 @@ spec:
 
 ## Template syntax
 
-A template is the workflow file as written, with placeholders in `<% %>`. A placeholder is the same as in every text `gero` fills: a name, then modifiers after a pipe, applied left to right, from a closed set ([`internal/platform/templates`](../../internal/platform/templates/templates.go)).
+A template is the workflow file as written, with placeholders in `<% %>`. A placeholder is the same as in every text `gero` fills: a head, then modifiers after a pipe, applied left to right, from a closed set ([`internal/platform/templates`](../../internal/platform/templates/templates.go)). The head is a name, or in a workflow template a resolver and its input:
+
+```
+<% head [| modifier[:arg]]... %>
+head = name              a value of the target: line, branch, goMinor, automationCore, …
+     | resolver:input    a value asked of the host: action:, k3s:
+input = literal | $name
+```
 
 ```yaml
 jobs:
@@ -71,21 +78,26 @@ jobs:
     container:
       image: ghcr.io/rancher/ci-image/go<% goMinor %>
     steps:
-      - uses: actions/checkout@v6
+      - uses: <% action:actions/checkout@v7 %>
       - uses: rancher/backup-restore-operator/actions/sync-bin-deps@<% automationCore %>
   test:
     strategy:
       matrix:
         k3s:
-          - '<% k8sMin|k3s|replaceall:+=- %>'
-          - '<% k8sMax|k3s|replaceall:+=- %>'
+          - '<% k3s:$k8sMin|replaceall:+=- %>'
+          - '<% k3s:$k8sMax|replaceall:+=- %>'
 ```
 
 * **`<% %>` collides with nothing a workflow holds:** not GitHub's `${{ }}`, not a YAML flow map, not bash's `[[ ]]`, `${x%y}` or heredocs. A value that starts with a placeholder is still valid YAML unquoted, so an editor can read a template. Spaces inside are optional: `<%line%>` is `<% line %>`. `<%%` is a literal `<%`.
 * **One syntax everywhere.** `<% %>` is the syntax of every text `gero` fills, in config and in templates. A user's own file may still hold a `branchPrefix` in the older `{name}` syntax: it is read as `<% name %>`, with a warning, since the file is not `gero`'s to rewrite ([CLI_CONFIG](../specs/CLI_CONFIG.md)).
 * **No conditions, loops or function calls.** A template differs between branches only through the names it reads. A text that needs logic belongs in a script or an action on `automation-core`.
-* **A lookup is a modifier that resolves.** `<% k8sMin|k3s %>` turns the line's lowest Kubernetes minor into the newest stable k3s release of it, such as `v1.35.12+k3s1`, when rendering. Lookups are a closed set, as the other modifiers are, and the modifiers after one respell what it resolves: k3s publishes that release as the image `v1.35.12-k3s1`, which `<% k8sMin|k3s|replaceall:+=- %>` writes, and `imagetag` writes the OCI convention, `v1.35.12_k3s1` ([CONFIG_SCHEMA](CONFIG_SCHEMA.md)).
-* **Every `uses:` line is pinned by `gero`.** A template writes an action with the version it accepts, `uses: actions/checkout@v6`, and `gero` writes the newest stable release of it, `uses: actions/checkout@<sha> # v6.0.2`. A local `./` action and the repo's own `<% automationCore %>` refs are left alone.
+* **`gero` transforms only placeholders.** Everything outside `<% %>` is written as it is, `uses:` lines included: `uses: actions/checkout@v7` stays `@v7`. `gero` may read the workflow to refuse one, as it does a default-branch workflow that would not reach the default branch, but it never rewrites what the template says in GitHub's own syntax.
+* **Modifiers are pure:** each respells the value before it from that value alone, with nothing asked of the host ([CONFIG_SCHEMA](CONFIG_SCHEMA.md)).
+* **A resolver asks the host,** written `resolver:input`, and the modifiers after it respell what it resolved. Resolvers are a closed set, and only workflow templates have them:
+  * `action:<owner>/<repo>[/path]@<accepts>` is the action pinned to the newest stable release `accepts` takes, with the release as a comment: `<% action:actions/checkout@v7 %>` writes `actions/checkout@<sha> # v7.0.1`, the form Renovate reads.
+  * `k3s:<minor>` is the newest stable k3s release of a Kubernetes minor, such as `v1.35.12+k3s1`. k3s publishes it as the image `v1.35.12-k3s1`, which `<% k3s:$k8sMin|replaceall:+=- %>` writes; `imagetag` writes the OCI convention, `v1.35.12_k3s1`.
+* **A resolver's input is a literal, unless it is a `$name`:** `k3s:1.34` asks for 1.34, and `k3s:$k8sMin` for the line's lowest minor. The input is a whole literal or one name, never a mix of the two. Each resolver checks the value it gets, wherever it came from, and an input that is a name without its `$` is an error that says to write it.
+* **The repo's own actions are written as the repo wants them:** `@<% automationCore %>` pins them to the commit the render is made from, and `@automation-core` rolls with the branch.
 * **A template is checked when the config is validated:** its placeholders parse, and it reads only the names below.
 * **The rendered file is parsed as YAML** before it is written.
 * **Every value is safe as a bare YAML value,** so a forgotten quote cannot turn the version `1.20` into the number `1.2`.
@@ -104,11 +116,12 @@ The names a template may read are a closed set, kept with the other places' name
 | `automationCore` | The commit of `automation-core` the render is made from | The branch that holds `gero.yaml` |
 | `geroVersion` | The newest stable release of `gero`, for a workflow that installs it | Resolved when rendering |
 
-| Lookup | Turns | Into |
+| Resolver | Input | Value |
 |---|---|---|
-| `k3s` | A Kubernetes minor, such as `<% k8sMin\|k3s %>` | The newest stable k3s release of that minor, from the k3s Streams |
+| `action` | An action and the version it accepts, such as `actions/checkout@v7` | The action at the commit of its newest stable release that the version takes, with the release as a comment |
+| `k3s` | A Kubernetes minor, such as `1.34` or `$k8sMin` | The newest stable k3s release of that minor, from the k3s Streams |
 
-* **A value that can fall behind is resolved when a pull request is built,** never stored: what is newest then is what is written. That is every lookup, every `uses:` pin, `automationCore` and `geroVersion`.
+* **A value that can fall behind is resolved when a pull request is built,** never stored: what is newest then is what is written. That is every resolver, `automationCore` and `geroVersion`.
 * **Stable releases only.**
 * **The repo's own actions are pinned to a commit,** not to the `automation-core` branch. A change made once on `automation-core` still reaches every branch, through the pull request of the next `sync`, and a bad push to `automation-core` reaches none until that is merged.
 
@@ -116,7 +129,7 @@ The names a template may read are a closed set, kept with the other places' name
 
 `gero` manages the values it resolves, and Renovate may change them too: it runs on the repos, and `gero` does not turn it off. `gero` adapts:
 
-* **A value newer than the one `gero` rendered is not drift.** `verify` accepts it in a place `gero` resolves (a `uses:` pin, a lookup, `automationCore`, `geroVersion`), and reports every other change.
+* **A value newer than the one `gero` rendered is not drift.** `verify` accepts it in a place `gero` resolves (a resolver, `automationCore`, `geroVersion`), and reports every other change.
 * **`sync` never moves a value back.** It writes the newer of what it resolves and what the branch holds.
 * **A change Renovate makes elsewhere in a rendered file is drift,** as any hand edit is.
 
@@ -145,7 +158,7 @@ The names a template may read are a closed set, kept with the other places' name
   * where `gero.yaml` and the templates came from: the branch and its commit, which is `automationCore`;
   * the central config: the bundle release, or the directory;
   * each file: its path, its template, the template's blob at that commit, and the SHA-256 of what was rendered;
-  * each value resolved: every name and lookup a template read, and every `uses:` pin, with the version a template accepts and the release and commit it was pinned to.
+  * each value resolved: every name a template read, and every resolver as written with its input's value, an action with the release and commit it was pinned to.
 * **It is rewritten as a lock file is:** only when what it describes changes, a rendered file, a file added or removed, a name's value or a value resolved. What rendered them, a newer `gero`, a new commit of `automation-core` or a new bundle, is no reason alone: a render that makes the same files leaves the branch's manifest as it is, so what it names is what last changed them.
 * **It lists every file `gero` owns on the branch,** with a header comment that it is generated and not edited by hand.
 
