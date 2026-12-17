@@ -46,24 +46,24 @@ var reversible = []string{"trimprefix", "trimsuffix", "replace"}
 // parseModifier reads one modifier such as trimprefix:v and checks its argument.
 func parseModifier(f, placeholder string) (modifier, error) {
 	if f == "" {
-		return modifier{}, fmt.Errorf("empty modifier in {%s}", placeholder)
+		return modifier{}, fmt.Errorf("empty modifier in %s", placeholder)
 	}
 	mod, arg, hasArg := strings.Cut(f, ":")
 	switch mod {
 	case "upper", "lower", "title":
 		if hasArg {
-			return modifier{}, fmt.Errorf("%s takes no argument, in {%s}", mod, placeholder)
+			return modifier{}, fmt.Errorf("%s takes no argument, in %s", mod, placeholder)
 		}
 	case "trimprefix", "trimsuffix":
 		if arg == "" {
-			return modifier{}, fmt.Errorf("%s needs an argument, in {%s}", mod, placeholder)
+			return modifier{}, fmt.Errorf("%s needs an argument, in %s", mod, placeholder)
 		}
 	case "replace":
 		if from, _, ok := strings.Cut(arg, "="); !ok || from == "" {
-			return modifier{}, fmt.Errorf("replace needs FROM=TO with a FROM, in {%s}", placeholder)
+			return modifier{}, fmt.Errorf("replace needs FROM=TO with a FROM, in %s", placeholder)
 		}
 	default:
-		return modifier{}, fmt.Errorf("unknown modifier %q in {%s}: use one of %s", mod, placeholder, strings.Join(modifierNames, ", "))
+		return modifier{}, fmt.Errorf("unknown modifier %q in %s: use one of %s", mod, placeholder, strings.Join(modifierNames, ", "))
 	}
 	return modifier{name: mod, arg: arg}, nil
 }
@@ -94,59 +94,20 @@ func (m modifier) apply(value string) string {
 	return value
 }
 
-// parse splits text into literals and placeholders, turning {{ and }} into
-// literal braces.
-func parse(text string) ([]part, error) {
-	var parts []part
-	var lit strings.Builder
-	flush := func() {
-		if lit.Len() > 0 {
-			parts = append(parts, part{text: lit.String()})
-			lit.Reset()
-		}
-	}
-	for i := 0; i < len(text); {
-		switch c := text[i]; {
-		case c == '{' && i+1 < len(text) && text[i+1] == '{':
-			lit.WriteByte('{')
-			i += 2
-		case c == '}' && i+1 < len(text) && text[i+1] == '}':
-			lit.WriteByte('}')
-			i += 2
-		case c == '{':
-			end := strings.IndexByte(text[i+1:], '}')
-			if end < 0 {
-				return nil, fmt.Errorf("unclosed { at position %d", i)
-			}
-			n := text[i+1 : i+1+end]
-			if n == "" {
-				return nil, fmt.Errorf("empty placeholder {} at position %d", i)
-			}
-			fields := strings.Split(n, "|")
-			if !name.MatchString(fields[0]) {
-				return nil, fmt.Errorf("{%s} is not a placeholder name: use letters and digits", n)
-			}
-			var mods []modifier
-			for _, f := range fields[1:] {
-				m, err := parseModifier(f, n)
-				if err != nil {
-					return nil, err
-				}
-				mods = append(mods, m)
-			}
-			flush()
-			parts = append(parts, part{text: fields[0], isPlaceholder: true, mods: mods})
-			i += end + 2
-		case c == '}':
-			return nil, fmt.Errorf("unmatched } at position %d: write }} for a literal brace", i)
-		default:
-			lit.WriteByte(c)
-			i++
-		}
-	}
-	flush()
-	return parts, nil
-}
+// Placeholders is Placeholders of the default syntax.
+func Placeholders(text string) ([]string, error) { return Default.Placeholders(text) }
+
+// Validate is Validate of the default syntax.
+func Validate(text string, allowed []string) error { return Default.Validate(text, allowed) }
+
+// Render is Render of the default syntax.
+func Render(text string, vars map[string]string) (string, error) { return Default.Render(text, vars) }
+
+// CheckReversible is CheckReversible of the default syntax.
+func CheckReversible(text string) error { return Default.CheckReversible(text) }
+
+// PrefixRepeats is PrefixRepeats of the default syntax.
+func PrefixRepeats(text string) []string { return Default.PrefixRepeats(text) }
 
 // StrategyVars are the extra variables a strategy supplies to the texts of a PR
 // of a project that uses it, by the strategy's name. They are listed here, and
@@ -156,10 +117,10 @@ func parse(text string) ([]part, error) {
 var StrategyVars = map[string][]string{}
 
 // Placeholders returns the names used by the text, in order of first use and
-// without repeats. It returns an error for a brace that is not part of a
-// {name} or an escaped {{ or }}.
-func Placeholders(text string) ([]string, error) {
-	parts, err := parse(text)
+// without repeats. It returns an error for a delimiter that is not part of a
+// placeholder or an escape.
+func (s Syntax) Placeholders(text string) ([]string, error) {
+	parts, err := s.parse(text)
 	if err != nil {
 		return nil, err
 	}
@@ -174,14 +135,14 @@ func Placeholders(text string) ([]string, error) {
 
 // Validate returns an error for a malformed text or a placeholder that is not in
 // allowed.
-func Validate(text string, allowed []string) error {
-	names, err := Placeholders(text)
+func (s Syntax) Validate(text string, allowed []string) error {
+	names, err := s.Placeholders(text)
 	if err != nil {
 		return err
 	}
 	for _, n := range names {
 		if !slices.Contains(allowed, n) {
-			return fmt.Errorf("unknown placeholder {%s}: use one of %s", n, strings.Join(allowed, ", "))
+			return fmt.Errorf("unknown placeholder %s: use one of %s", s.show(n), strings.Join(allowed, ", "))
 		}
 	}
 	return nil
@@ -190,8 +151,8 @@ func Validate(text string, allowed []string) error {
 // Render fills the placeholders of text from vars. It returns an error for a
 // malformed text or a placeholder that vars does not have; a variable whose
 // value is empty is filled with nothing.
-func Render(text string, vars map[string]string) (string, error) {
-	parts, err := parse(text)
+func (s Syntax) Render(text string, vars map[string]string) (string, error) {
+	parts, err := s.parse(text)
 	if err != nil {
 		return "", err
 	}
@@ -203,7 +164,7 @@ func Render(text string, vars map[string]string) (string, error) {
 		}
 		v, ok := vars[p.text]
 		if !ok {
-			return "", fmt.Errorf("unknown placeholder {%s}", p.text)
+			return "", fmt.Errorf("unknown placeholder %s", s.show(p.text))
 		}
 		for _, m := range p.mods {
 			v = m.apply(v)
@@ -216,16 +177,16 @@ func Render(text string, vars map[string]string) (string, error) {
 // CheckReversible returns an error when the text uses a modifier that loses
 // information. A text that is read as well as written, such as the form of a
 // holding, may use only modifiers that can be undone.
-func CheckReversible(text string) error {
-	parts, err := parse(text)
+func (s Syntax) CheckReversible(text string) error {
+	parts, err := s.parse(text)
 	if err != nil {
 		return err
 	}
 	for _, p := range parts {
 		for _, m := range p.mods {
 			if !slices.Contains(reversible, m.name) {
-				return fmt.Errorf("modifier %s of {%s} loses information, so it cannot be used where the text is also read: use %s",
-					m.name, p.text, strings.Join(reversible, ", "))
+				return fmt.Errorf("modifier %s of %s loses information, so it cannot be used where the text is also read: use %s",
+					m.name, s.show(p.text), strings.Join(reversible, ", "))
 			}
 		}
 	}
@@ -235,8 +196,8 @@ func CheckReversible(text string) error {
 // PrefixRepeats returns the variables of a branchPrefix that say what the key
 // gero appends to every branch name already says: the producer, the tag and the
 // target. They still render. A malformed text has none, for Validate to report.
-func PrefixRepeats(text string) []string {
-	names, err := Placeholders(text)
+func (s Syntax) PrefixRepeats(text string) []string {
+	names, err := s.Placeholders(text)
 	if err != nil {
 		return nil
 	}
