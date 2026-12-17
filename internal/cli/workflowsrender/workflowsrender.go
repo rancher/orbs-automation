@@ -62,8 +62,11 @@ type Result struct {
 	Line         string   `json:"line"`
 	Branch       string   `json:"branch"`
 	ConfigBranch string   `json:"configBranch"`        // the branch gero.yaml and the templates were read from
-	ConfigCommit string   `json:"configCommit"`        // its commit, which is automationCore
+	ConfigCommit string   `json:"configCommit"`        // its commit
 	ConfigRef    string   `json:"configRef,omitempty"` // the revision of the clone it was read from instead, which the host may not have
+	// AutomationCore is what the files call the repo's own actions at:
+	// ConfigCommit, or the upstream branch's name when the upstream lacks it.
+	AutomationCore string `json:"automationCore"`
 	Out          string   `json:"out"`
 	Files        []string `json:"files"` // the paths written, under Out
 }

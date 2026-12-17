@@ -83,8 +83,12 @@ type Input struct {
 	Line      func(id string) (lines.Line, bool) // a Rancher line's facts, its Kubernetes range above all
 	Workflows chain.Workflows
 	// ConfigRev is the revision that holds gero.yaml and the templates, and
-	// ConfigCommit its commit, which is automationCore.
+	// ConfigCommit its commit.
 	ConfigRev, ConfigCommit string
+	// AutomationCore is the ref the files call the repo's own actions and
+	// shared workflows at: ConfigCommit when the upstream holds it, else the
+	// upstream branch's name, so it resolves on the host.
+	AutomationCore string
 	// BranchRev is the revision a target branch's files are read at.
 	BranchRev func(branch string) string
 	// ConfigSource is where gero.yaml and the templates came from, as the

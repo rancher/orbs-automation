@@ -181,7 +181,7 @@ func TestRenderWritesTheLineBranchFilesFromAutomationCore(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, Result{
 		Project: "bro", Line: "v2.13", Branch: "release/v9.x",
-		ConfigBranch: ConfigBranch, ConfigCommit: core, Out: out,
+		ConfigBranch: ConfigBranch, ConfigCommit: core, AutomationCore: core, Out: out,
 		Files: []string{".github/workflows/ci.yaml", ".github/workflows/GERO.md"},
 	}, res)
 	manifest, err := os.ReadFile(filepath.Join(out, ".github/workflows/GERO.md"))
@@ -237,11 +237,31 @@ func TestRenderFromAConfigRefReadsThatCommitOfTheClone(t *testing.T) {
 	got, err := os.ReadFile(filepath.Join(out, ".github/workflows/ci.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(got), "name: CI from wip")
-	assert.Contains(t, string(got), "ci.yaml@"+wip)
+	assert.Equal(t, ConfigBranch, res.AutomationCore, "the upstream lacks wip")
+	assert.Contains(t, string(got), "ci.yaml@automation-core\n")
+	assert.NotContains(t, string(got), wip)
 	assert.Contains(t, string(got), "go: 'go1.25'", "the target branch is still the upstream's")
 	manifest, err := os.ReadFile(filepath.Join(out, ".github/workflows/GERO.md"))
 	require.NoError(t, err)
 	assert.Contains(t, string(manifest), "| Templates | gero.yaml of wip at `"+wip+"` |")
+}
+
+func TestRenderFromAConfigRefTheUpstreamHoldsPinsItsCommit(t *testing.T) {
+	up, older, _ := upstream(t, true)
+	gitIn(t, up, "checkout", "--quiet", "automation-core")
+	commitFiles(t, up, map[string]string{"README.md": "newer\n"})
+	gitIn(t, up, "checkout", "--quiet", "main")
+	dir := cloneOf(t, up)
+	out := t.TempDir()
+
+	res, err := render(ctx, newWorkspace(t, true), dir, nil, Options{Target: "2.13", ConfigRef: older, Out: out})
+
+	require.NoError(t, err)
+	assert.Equal(t, older, res.ConfigCommit)
+	assert.Equal(t, older, res.AutomationCore)
+	got, err := os.ReadFile(filepath.Join(out, ".github/workflows/ci.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(got), "ci.yaml@"+older+"\n")
 }
 
 func TestTheManifestNamesTheCentralConfigWithNoLocalPath(t *testing.T) {
@@ -272,9 +292,11 @@ func TestRenderFromAConfigRefNeedsNoConfigBranchUpstream(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, gitIn(t, dir, "rev-parse", "HEAD"), res.ConfigCommit)
 	assert.NotEqual(t, mainCommit, res.ConfigCommit)
+	assert.Equal(t, "main", res.AutomationCore, "the default branch, as the upstream has no automation-core")
 	got, err := os.ReadFile(filepath.Join(out, ".github/workflows/ci.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(got), "name: CI from head")
+	assert.Contains(t, string(got), "ci.yaml@main\n")
 }
 
 func TestRenderFromAConfigRefTheCloneLacksIsAnError(t *testing.T) {
@@ -288,13 +310,22 @@ func TestRenderFromAConfigRefTheCloneLacksIsAnError(t *testing.T) {
 }
 
 func TestReportOfAConfigRefWarnsTheFilesAreForComparing(t *testing.T) {
-	res := Result{Project: "bro", Line: "v2.13", Branch: "release/v9.x", ConfigBranch: "wip", ConfigRef: "wip", ConfigCommit: "c0ffee0123456789", Out: "/tmp/out", Files: []string{".github/workflows/ci.yaml"}}
+	res := Result{Project: "bro", Line: "v2.13", Branch: "release/v9.x", ConfigBranch: "wip", ConfigRef: "wip", ConfigCommit: "c0ffee0123456789", AutomationCore: ConfigBranch, Out: "/tmp/out", Files: []string{".github/workflows/ci.yaml"}}
 
 	var text bytes.Buffer
 	require.NoError(t, report(&text, clicfg.OutputText, res))
 
 	assert.Contains(t, text.String(), "from wip at c0ffee0")
-	assert.Contains(t, text.String(), "warning: the config was read from wip, not the upstream: the files pin c0ffee0, which the host may not have, so they are for comparing, not for committing")
+	assert.Contains(t, text.String(), "warning: the config was read from wip, which the upstream's automation-core does not hold: the files call the repo's own actions at automation-core, the branch, so they are for comparing, not for committing")
+}
+
+func TestReportOfAConfigRefTheUpstreamHoldsHasNoWarning(t *testing.T) {
+	res := Result{Project: "bro", Line: "v2.13", Branch: "release/v9.x", ConfigBranch: "c0ffee0", ConfigRef: "c0ffee0", ConfigCommit: "c0ffee0123456789", AutomationCore: "c0ffee0123456789", Out: "/tmp/out", Files: []string{".github/workflows/ci.yaml"}}
+
+	var text bytes.Buffer
+	require.NoError(t, report(&text, clicfg.OutputText, res))
+
+	assert.NotContains(t, text.String(), "warning")
 }
 
 func TestRenderOfARepoWithNoAutomationCoreReadsItsDefaultBranch(t *testing.T) {
@@ -339,7 +370,7 @@ func TestRenderNeedsOneTargetItKnows(t *testing.T) {
 }
 
 func TestReportSaysWhatWasWritten(t *testing.T) {
-	res := Result{Project: "bro", Line: "v2.13", Branch: "release/v9.x", ConfigBranch: ConfigBranch, ConfigCommit: "c0ffee0123456789", Out: "/tmp/out", Files: []string{".github/workflows/ci.yaml", ".github/workflows/release.yaml"}}
+	res := Result{Project: "bro", Line: "v2.13", Branch: "release/v9.x", ConfigBranch: ConfigBranch, ConfigCommit: "c0ffee0123456789", AutomationCore: "c0ffee0123456789", Out: "/tmp/out", Files: []string{".github/workflows/ci.yaml", ".github/workflows/release.yaml"}}
 
 	var text bytes.Buffer
 	require.NoError(t, report(&text, clicfg.OutputText, res))

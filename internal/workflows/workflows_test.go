@@ -137,7 +137,7 @@ func input(t *testing.T, entries ...chain.Workflow) Input {
 		Line:         g.Line,
 		Workflows:    chain.Workflows{Name: "bro", Entries: entries},
 		ConfigRev:    "upstream/automation-core",
-		ConfigCommit: coreCommit,
+		ConfigCommit: coreCommit, AutomationCore: coreCommit,
 		BranchRev:    func(branch string) string { return "upstream/" + branch },
 	}
 }
@@ -370,6 +370,17 @@ core: `+coreCommit+`
 gero: v0.4.1
 k3s: '["v1.31.14+k3s1", "v1.33.9+k3s2"]'
 `, body(t, files[0]))
+}
+
+func TestAutomationCoreIsTheInputsNotTheConfigCommit(t *testing.T) {
+	c := clone(map[string]string{"templates/core.yaml.tmpl": "core: <% automationCore %>\n"}, nil)
+	in := input(t, chain.Workflow{Template: "templates/core.yaml.tmpl", Path: ".github/workflows/core.yaml"})
+	in.AutomationCore = "automation-core"
+
+	files, err := Render(ctx, c, newResolver(), in, v9)
+
+	require.NoError(t, err)
+	assert.Equal(t, "core: automation-core\n", body(t, files[0]))
 }
 
 func TestGoComesFromTheTargetBranchGoMod(t *testing.T) {
