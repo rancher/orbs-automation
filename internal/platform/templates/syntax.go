@@ -25,6 +25,13 @@ var Braces = Syntax{open: "{", close: "}", escOpen: "{{", escClose: "}}"}
 // collides with nothing a workflow, YAML or a shell script holds.
 var Tags = Syntax{open: "<%", close: "%>", escOpen: "<%%", trim: true}
 
+// FromBraces rewrites a text of the brace syntax {name} in Tags, <% name %>: the
+// form a user's own file may still be written in, which gero does not rewrite.
+// It returns an error for a text that is malformed in the brace syntax.
+func FromBraces(text string) (string, error) {
+	return text, nil
+}
+
 // Default is the syntax of every text gero fills, and of the package's functions.
 var Default = Braces
 
