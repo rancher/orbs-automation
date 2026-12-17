@@ -9,7 +9,6 @@ package workflowsrender
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -46,7 +45,7 @@ type Workspace interface {
 type Options struct {
 	Project string // by config name or slug; "" for the repository of the working directory
 	Target  string // the target: a line, written with or without its v, or one of its branches
-	Out     string // the directory the files are written under, each at its path
+	Out     string // the directory the files are written under, each at its path; "" for the clone
 }
 
 // Result is what was rendered.
@@ -117,10 +116,10 @@ func short(commit string) string {
 }
 
 // render renders the target's workflows from the clone in dir and writes them
-// under opts.Out.
+// under opts.Out, else into the clone.
 func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.GoReleases, opts Options) (Result, error) {
 	if opts.Out == "" {
-		return Result{}, errors.New("name the directory to write the files under with --out")
+		opts.Out = dir
 	}
 	g, err := ws.Chain()
 	if err != nil {

@@ -30,9 +30,10 @@ releases, the newest stable gero, and the pin of every uses: line.
 The target is one of the Project's release lines (v2.15, or 2.15), or a branch
 of it (release/v2.15, main). With two arguments the first is the Project;
 otherwise it is the repository of the working directory. Each file is written
-under --out at its path, such as <out>/.github/workflows/ci.yaml.`,
-		Example: `  # The main branch of the repository in the working directory
-  gero workflows render main --out /tmp/render
+at its path in the clone of the Project, whichever branch it has checked out, or
+under --out, such as <out>/.github/workflows/ci.yaml.`,
+		Example: `  # The main branch, written into the clone in the working directory
+  gero workflows render main
 
   # A line of a named project, by its line
   gero workflows render backup-restore-operator v2.15 --out /tmp/render`,
@@ -53,8 +54,7 @@ under --out at its path, such as <out>/.github/workflows/ci.yaml.`,
 			return workflowsrender.Run(ctx, cmd.OutOrStdout(), settingsFrom(cmd), cwd, opts)
 		},
 	}
-	renderCmd.Flags().StringVar(&opts.Out, "out", "", "the directory to write the files under (required)")
-	_ = renderCmd.MarkFlagRequired("out")
+	renderCmd.Flags().StringVar(&opts.Out, "out", "", "the directory to write the files under, instead of the clone")
 	workflowsCmd.AddCommand(
 		renderCmd,
 		&cobra.Command{

@@ -124,7 +124,7 @@ The names a template may read are a closed set, kept with the other places' name
 
 | Command | Does |
 |---|---|
-| `gero workflows render [project] <line>` | Renders the templates for one line or branch into a directory, with no pull request. For working on templates |
+| `gero workflows render [project] <line>` | Renders the templates for one line or branch into the clone, or a directory with `--out`, with no pull request. For working on templates |
 | `gero workflows verify` | Renders each target branch again with the values its files hold, and exits 3 when a file differs in anything but a newer resolved value ([CLI_FRAMEWORK](../specs/CLI_FRAMEWORK.md)) |
 | `gero workflows sync` | Resolves, renders and opens one pull request for each target branch whose files would change |
 
