@@ -56,6 +56,9 @@ func Run(_ context.Context, _ io.Writer, _ clicfg.Settings, _ string, _ Options)
 	return nil
 }
 
+// report writes what was rendered, as text or as one document in json.
+func report(_ io.Writer, _ string, _ Result) error { return nil }
+
 // render renders the target's workflows from the clone in dir and writes them
 // under opts.Out.
 func render(_ context.Context, _ Workspace, _ string, _ workflows.GoReleases, _ Options) (Result, error) {
