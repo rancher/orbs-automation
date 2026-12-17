@@ -83,7 +83,17 @@ func HasCommit(ctx context.Context, dir, commit string) (bool, error) {
 // RevCommit returns the commit a revision of the clone in dir names, such as
 // HEAD, a branch or a remote branch, and false when it names none.
 func RevCommit(ctx context.Context, dir, rev string) (string, bool, error) {
-	return "", false, nil
+	if rev == "" || strings.HasPrefix(rev, "-") {
+		return "", false, nil // an option, not a revision
+	}
+	out, err := inDir(ctx, dir, "rev-parse", "--verify", "--quiet", "--end-of-options", rev+"^{commit}")
+	if exitCode(err) == 1 {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return strings.TrimSpace(out), true, nil
 }
 
 // BranchCommit returns the commit a local branch is at, and false when there is

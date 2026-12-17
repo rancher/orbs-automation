@@ -108,6 +108,10 @@ func report(w io.Writer, format string, res Result) error {
 	for _, f := range res.Files {
 		fmt.Fprintf(&b, "  %s\n", f)
 	}
+	if res.ConfigRef != "" {
+		fmt.Fprintf(&b, "warning: the config was read from %s, not the upstream: the files pin %s, which the host may not have, so they are for comparing, not for committing\n",
+			res.ConfigRef, short(res.ConfigCommit))
+	}
 	_, err := io.WriteString(w, b.String())
 	return err
 }
@@ -142,18 +146,10 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 		return Result{}, err
 	}
 
-	refs, err := ws.UpstreamRefs(ctx, p.Slug())
-	if err != nil {
-		return Result{}, fmt.Errorf("read the branches of %s: %w", p.Slug(), err)
-	}
-	configBranch := p.DefaultBranch()
-	if _, ok := refs.Branch(ConfigBranch); ok {
-		configBranch = ConfigBranch
-	}
 	remote := ws.UpstreamFor(p.Slug())
-	configCommit, err := gitcli.Fetch(ctx, dir, remote, configBranch)
+	configBranch, configCommit, err := configSource(ctx, ws, dir, remote, p, opts.ConfigRef)
 	if err != nil {
-		return Result{}, fmt.Errorf("fetch %s of %s: %w", configBranch, remote, err)
+		return Result{}, err
 	}
 	branchCommit, err := gitcli.Fetch(ctx, dir, remote, t.Branch)
 	if err != nil {
@@ -173,7 +169,7 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 	if err != nil {
 		return Result{}, err
 	}
-	res := Result{Project: p.Name(), Line: t.Line, Branch: t.Branch, ConfigBranch: configBranch, ConfigCommit: configCommit, Out: opts.Out}
+	res := Result{Project: p.Name(), Line: t.Line, Branch: t.Branch, ConfigBranch: configBranch, ConfigCommit: configCommit, ConfigRef: opts.ConfigRef, Out: opts.Out}
 	for _, f := range files {
 		path := filepath.Join(opts.Out, filepath.FromSlash(f.Path))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -185,6 +181,35 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 		res.Files = append(res.Files, f.Path)
 	}
 	return res, nil
+}
+
+// configSource is where gero.yaml and the templates are read from, and its
+// commit: the revision of the clone ref names, or else the upstream's
+// automation-core branch, or its default branch, fetched.
+func configSource(ctx context.Context, ws Workspace, dir, remote string, p *chain.Project, ref string) (branch, commit string, err error) {
+	if ref != "" {
+		commit, ok, err := gitcli.RevCommit(ctx, dir, ref)
+		if err != nil {
+			return "", "", err
+		}
+		if !ok {
+			return "", "", fmt.Errorf("--config-ref %q is not a commit of the clone in %s", ref, dir)
+		}
+		return ref, commit, nil
+	}
+	refs, err := ws.UpstreamRefs(ctx, p.Slug())
+	if err != nil {
+		return "", "", fmt.Errorf("read the branches of %s: %w", p.Slug(), err)
+	}
+	branch = p.DefaultBranch()
+	if _, ok := refs.Branch(ConfigBranch); ok {
+		branch = ConfigBranch
+	}
+	commit, err = gitcli.Fetch(ctx, dir, remote, branch)
+	if err != nil {
+		return "", "", fmt.Errorf("fetch %s of %s: %w", branch, remote, err)
+	}
+	return branch, commit, nil
 }
 
 // pick is the one target the options name.

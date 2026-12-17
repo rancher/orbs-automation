@@ -31,9 +31,17 @@ The target is one of the Project's release lines (v2.15, or 2.15), or a branch
 of it (release/v2.15, main). With two arguments the first is the Project;
 otherwise it is the repository of the working directory. Each file is written
 at its path in the clone of the Project, whichever branch it has checked out, or
-under --out, such as <out>/.github/workflows/ci.yaml.`,
+under --out, such as <out>/.github/workflows/ci.yaml.
+
+--config-ref reads gero.yaml and the templates from a revision of the clone
+instead, such as a local branch with a template change, without fetching it. The
+files then pin that commit, which the host may not have: they are for comparing
+with the branch, not for committing, and the report says so.`,
 		Example: `  # The main branch, written into the clone in the working directory
   gero workflows render main
+
+  # A template change on a local branch, not pushed yet
+  gero workflows render main --config-ref my-change --out /tmp/render
 
   # A line of a named project, by its line
   gero workflows render backup-restore-operator v2.15 --out /tmp/render`,
@@ -54,6 +62,7 @@ under --out, such as <out>/.github/workflows/ci.yaml.`,
 			return workflowsrender.Run(ctx, cmd.OutOrStdout(), settingsFrom(cmd), cwd, opts)
 		},
 	}
+	renderCmd.Flags().StringVar(&opts.ConfigRef, "config-ref", "", "read gero.yaml and the templates from this revision of the clone, such as HEAD or a branch, instead of the upstream's")
 	renderCmd.Flags().StringVar(&opts.Out, "out", "", "the directory to write the files under, instead of the clone")
 	workflowsCmd.AddCommand(
 		renderCmd,
