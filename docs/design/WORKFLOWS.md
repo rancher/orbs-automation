@@ -1,6 +1,6 @@
 # Workflows
 
-**Status:** draft, partly built: `WorkflowsConfig`, `gero workflows render`, the header and the manifest. How `gero` renders a repo's GitHub Actions workflows onto its branches, keeps them current, and finds a copy that has drifted: `WorkflowsConfig`, `gero workflows render`, `verify` and `sync`.
+**Status:** draft, partly built: `WorkflowsConfig`, `gero workflows render`, resolvers, the header and the manifest. How `gero` renders a repo's GitHub Actions workflows onto its branches, keeps them current, and finds a copy that has drifted: `WorkflowsConfig`, `gero workflows render`, `verify` and `sync`.
 
 It is modelled on the `automation-core` branches of [backup-restore-operator](../projects/backup-restore-operator.md) and [rancher-shell](../projects/rancher-shell.md), and keeps what works there. A value kept by hand for each branch (Go, the k3s versions, the action pins, the ref of `automation-core`) falls behind the branch as Renovate and people edit it, and the next deploy moves the branch back. Here every such value comes from the graph or is resolved when rendering, so `WorkflowsConfig` holds none.
 
@@ -194,9 +194,9 @@ The names a template may read are a closed set, kept with the other places' name
 
 | What | Resolved to |
 |---|---|
-| The newest k3s release of Kubernetes 1.34 | `v1.34.13+k3s1` |
+| `action:actions/checkout@v7` | v7.0.1 at `3d3c42e…` |
+| `k3s:$k8sMin` (1.34) | `v1.34.13+k3s1` |
 | The Go toolchain of the branch's go.mod | `go1.27.5` |
-| `actions/checkout@v7` | v7.0.1 at `3d3c42e…` |
 ```
 
 * **The central config is named, never its path:** a bundle release, the bundle built into `gero`, a bundle file, or a local directory. A path differs from machine to machine, and is no one else's business.
