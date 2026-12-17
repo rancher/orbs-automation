@@ -65,10 +65,10 @@ func seriesDocs(edit bool, followed ...string) []string {
 		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "prod", "{project: prod}", "  lines:\n    - {line: v2.16, series: \"9.x\"}\n    - {line: v2.15, series: \"8.x\"}\n"),
 		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16}, {line: v2.15, branch: release/v7.x}]\n"),
-		chaintest.Doc("Holding", "cons-holds-prod", "{project: cons, stream: prod}", "  at: {file: build.yaml, key: prodVersion}\n  holds: {kind: series, form: \"v{major}\"}\n"),
+		chaintest.Doc("Holding", "cons-holds-prod", "{project: cons, stream: prod}", "  at: {file: build.yaml, key: prodVersion}\n  holds: {kind: series, form: \"v<% major %>\"}\n"),
 		chaintest.Doc("Project", "side", "", "  repo: {name: acme/side, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "side", "{project: side}", "  lines:\n    - {line: v2.16, series: \"4.x\"}\n    - {line: v2.15, series: \"3.x\"}\n"),
-		chaintest.Doc("Holding", "cons-holds-side", "{project: cons, stream: side}", "  at: {file: build.yaml, key: otherVersion}\n  holds: {kind: series, form: \"r{major}\"}\n"),
+		chaintest.Doc("Holding", "cons-holds-side", "{project: cons, stream: side}", "  at: {file: build.yaml, key: otherVersion}\n  holds: {kind: series, form: \"r<% major %>\"}\n"),
 	}
 	if edit {
 		if len(followed) == 0 {

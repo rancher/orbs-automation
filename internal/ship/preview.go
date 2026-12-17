@@ -32,7 +32,7 @@ type previewInput struct {
 
 // renderPreview fills the texts. The branch name is a prefix, then the key
 // (BranchKey): the prefix is the user's setting if set, else the project's
-// pullRequests.branchPrefix, else the default, and may not use {key}, since the
+// pullRequests.branchPrefix, else the default, and may not use <% key %>, since the
 // key is what follows it. The title is
 // the project's pullRequests.title, else the default. An unknown placeholder in
 // either is an error, though config validation rejects it sooner.

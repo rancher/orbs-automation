@@ -38,4 +38,4 @@ spec: {kind: image, name: rancher/system-upgrade-controller}
 #refs: {project: system-upgrade-controller, artifact: kuberlr-kubectl-image}
 #spec:
 #  at: {file: charts/system-upgrade-controller/values.yaml, key: kubectl.image.tag, format: yaml}
-#  holds: {kind: release, form: "{tag}", lines: {since: v2.16, until: v2.16}}
+#  holds: {kind: release, form: "<% tag %>", lines: {since: v2.16, until: v2.16}}

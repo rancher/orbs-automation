@@ -35,7 +35,7 @@ func removeValues(base, upstream string) map[string][]string {
 
 func removeRC(t *testing.T) Applier {
 	t.Helper()
-	a, err := chartsRemovePreviousRC{}.Configure(removeValues("{oldBase}", "{oldUp}"))
+	a, err := chartsRemovePreviousRC{}.Configure(removeValues("<% oldBase %>", "<% oldUp %>"))
 	require.NoError(t, err)
 	return a
 }
@@ -116,7 +116,7 @@ func TestNothingIsRemovedWhenTheHeldUpstreamIsNoRCOfTheRelease(t *testing.T) {
 
 func releaseEntryWith(t *testing.T) Applier {
 	t.Helper()
-	a, err := chartsReleaseEntry{}.Configure(map[string][]string{"charts": {"rancher-backup", "rancher-backup-crd"}, "chartBase": {"{chartBase}"}})
+	a, err := chartsReleaseEntry{}.Configure(map[string][]string{"charts": {"rancher-backup", "rancher-backup-crd"}, "chartBase": {"<% chartBase %>"}})
 	require.NoError(t, err)
 	return a
 }
@@ -157,10 +157,10 @@ func TestChartsReleaseEntryTakesItsValues(t *testing.T) {
 		with map[string][]string
 		want string
 	}{
-		{"no charts", map[string][]string{"chartBase": {"{c}"}}, "charts"},
+		{"no charts", map[string][]string{"chartBase": {"<% c %>"}}, "charts"},
 		{"no chartBase", map[string][]string{"charts": {"a"}}, "chartBase"},
-		{"a chartBase that is a list", map[string][]string{"charts": {"a"}, "chartBase": {"{c}", "{d}"}}, "chartBase"},
-		{"the package it took before", map[string][]string{"package": {"a"}, "charts": {"a"}, "chartBase": {"{c}"}}, "package"},
+		{"a chartBase that is a list", map[string][]string{"charts": {"a"}, "chartBase": {"<% c %>", "<% d %>"}}, "chartBase"},
+		{"the package it took before", map[string][]string{"package": {"a"}, "charts": {"a"}, "chartBase": {"<% c %>"}}, "package"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -178,12 +178,12 @@ func TestChartsRemovePreviousRCTakesItsValues(t *testing.T) {
 		with map[string][]string
 		want string
 	}{
-		{"no charts", map[string][]string{"base": {"{b}"}, "upstream": {"{u}"}}, "charts"},
-		{"no base", map[string][]string{"charts": {"a"}, "upstream": {"{u}"}}, "base"},
-		{"no upstream", map[string][]string{"charts": {"a"}, "base": {"{b}"}}, "upstream"},
-		{"a value it does not take", map[string][]string{"charts": {"a"}, "base": {"{b}"}, "upstream": {"{u}"}, "colour": {"red"}}, "colour"},
-		{"an empty chart in the list", map[string][]string{"charts": {"a", "", "b"}, "base": {"{b}"}, "upstream": {"{u}"}}, "charts"},
-		{"a base that is a list", map[string][]string{"charts": {"a"}, "base": {"{b}", "{c}"}, "upstream": {"{u}"}}, "base"},
+		{"no charts", map[string][]string{"base": {"<% b %>"}, "upstream": {"<% u %>"}}, "charts"},
+		{"no base", map[string][]string{"charts": {"a"}, "upstream": {"<% u %>"}}, "base"},
+		{"no upstream", map[string][]string{"charts": {"a"}, "base": {"<% b %>"}}, "upstream"},
+		{"a value it does not take", map[string][]string{"charts": {"a"}, "base": {"<% b %>"}, "upstream": {"<% u %>"}, "colour": {"red"}}, "colour"},
+		{"an empty chart in the list", map[string][]string{"charts": {"a", "", "b"}, "base": {"<% b %>"}, "upstream": {"<% u %>"}}, "charts"},
+		{"a base that is a list", map[string][]string{"charts": {"a"}, "base": {"<% b %>", "<% c %>"}, "upstream": {"<% u %>"}}, "base"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

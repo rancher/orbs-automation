@@ -56,11 +56,11 @@ func landingRoute(t *testing.T, pattern string, files ReleaseFiles) (Route, Targ
 		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "prod", "{project: prod}", "  lines: [{line: v2.15, series: \"1.x\"}]\n"),
 		chaintest.Doc("Artifact", "charts", "{stream: prod}", "  kind: helmChart\n  parts: [{name: prod}, {name: prod-crd}]\n"),
-		chaintest.Doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    stages: [dev]\n    lines: [{line: v2.15, branch: {dev: dev-v2.15}}]\n    intake: {helmChart: {version: {file: \"packages/{chart}/package.yaml\", key: version}}}\n"),
+		chaintest.Doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    stages: [dev]\n    lines: [{line: v2.15, branch: {dev: dev-v2.15}}]\n    intake: {helmChart: {version: {file: \"packages/<% chart %>/package.yaml\", key: version}}}\n"),
 		chaintest.Doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.15, floor: 110}]\n"),
 		chaintest.Doc("Holding", "charts-holds-prod", "{project: charts, artifact: charts}",
 			"  at:\n    - {file: packages/prod/package.yaml, key: url, part: prod}\n    - {file: packages/prod/package.yaml, key: crd, part: prod-crd}\n"+
-				"  holds: {kind: release, form: \"{url}\", stage: dev, accept: all}\n  landing: {pattern: "+pattern+"}\n"),
+				"  holds: {kind: release, form: \"<% url %>\", stage: dev, accept: all}\n  landing: {pattern: "+pattern+"}\n"),
 	)
 	e, err := NewEngine(Builtin(), g)
 	require.NoError(t, err)

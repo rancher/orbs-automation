@@ -487,7 +487,7 @@ func (p *Project) ReleaseTargetsOf(line string) []ReleaseTarget {
 }
 
 // HelmChartIntake is where the project keeps the base version of a helmChart that
-// lands on its branch of a line: a file and a key, templates over {chart}, and the
+// lands on its branch of a line: a file and a key, templates over <% chart %>, and the
 // format. ok is false when the line's block gives no intake of one.
 func (p *Project) HelmChartIntake(line string) (file, key, format string, ok bool) {
 	b := p.Doc.Spec.Branches.BlockOf(line)

@@ -25,7 +25,7 @@ const (
 	AcceptStable = "stable"
 	AcceptAll    = "all"
 
-	DefaultForm = "{tag}"
+	DefaultForm = "<% tag %>"
 )
 
 // SetDefaults fills the format, the accept and, for a release, the form.
@@ -112,7 +112,7 @@ func (h *Holding) validateLocation(r *config.Report, base string, at At) {
 			continue
 		}
 		if uses, _ := templates.Placeholders(text); slices.Contains(uses, "stage") && holds.Stage == "" && len(holds.Stages) == 0 {
-			r.Errorf(path, "reads {stage}, so holds.stage or holds.stages must say which stage")
+			r.Errorf(path, "reads <%% stage %%>, so holds.stage or holds.stages must say which stage")
 		}
 	}
 	oneOf(r, base+".format", at.Format, FormatYAML, FormatDockerfile, FormatGoMod, FormatRegex)

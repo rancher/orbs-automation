@@ -15,7 +15,7 @@ func ring() []string {
 	return pinWorld(
 		stream("bro", "bro", "  universal: true\n"),
 		chaintest.Doc("Artifact", "bro-mod", "{stream: bro}", "  kind: gomod\n  name: github.com/acme/bro\n"),
-		holding("wr-holds-bro", "{project: wr, artifact: bro-mod}", "  at: {file: go.mod, key: github.com/acme/bro, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: stable}\n"),
+		holding("wr-holds-bro", "{project: wr, artifact: bro-mod}", "  at: {file: go.mod, key: github.com/acme/bro, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: stable}\n"),
 	)
 }
 

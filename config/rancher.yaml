@@ -7,7 +7,7 @@ name: rancher
 spec:
   repo: {name: rancher/rancher, managedBy: shared}
   finalDestination: true
-  pullRequests: {title: "[{branch|trimprefix:release/}] Update {source} to {version}", labels: [status/auto-created, team/orbs]}
+  pullRequests: {title: "[<% branch|trimprefix:release/ %>] Update <% source %> to <% version %>", labels: [status/auto-created, team/orbs]}
   branches:
     layout: perLine
     lines:
@@ -56,7 +56,7 @@ name: rancher-holds-shell
 refs: {project: rancher, artifact: shell-image}
 spec:
   at: {file: build.yaml, key: defaultShellVersion, format: yaml}
-  holds: {kind: release, form: "{image}:{tag}", accept: all}
+  holds: {kind: release, form: "<% image %>:<% tag %>", accept: all}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -64,7 +64,7 @@ name: rancher-holds-scc-operator
 refs: {project: rancher, artifact: scc-operator-image}
 spec:
   at: {file: build.yaml, key: defaultSccOperatorImage, format: yaml}
-  holds: {kind: release, form: "{image}:{tag}", accept: all}
+  holds: {kind: release, form: "<% image %>:<% tag %>", accept: all}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -72,7 +72,7 @@ name: rancher-holds-assets
 refs: {project: rancher, artifact: assets-image}
 spec:
   at: {file: build.yaml, key: defaultAssetsImage, format: yaml}
-  holds: {kind: release, form: "{image}:{tag}", accept: all, lines: {since: v2.16}}
+  holds: {kind: release, form: "<% image %>:<% tag %>", accept: all, lines: {since: v2.16}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -100,7 +100,7 @@ spec:
     - {file: pkg/apis/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: pkg/client/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: pkg/plan/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.15}}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.16}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.16}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -112,7 +112,7 @@ spec:
     - {file: pkg/apis/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: pkg/client/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: pkg/plan/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.15}}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.15, until: v2.15}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.15, until: v2.15}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -123,7 +123,7 @@ spec:
     - {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: pkg/apis/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: pkg/client/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.14, until: v2.14}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.14, until: v2.14}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -134,7 +134,7 @@ spec:
     - {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: pkg/apis/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: pkg/client/go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.12, until: v2.13}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.12, until: v2.13}}
 ---
 # lasso has no Holding here: every wrangler Artifact pins it, so each Holding above makes a virtual Holding of lasso in
 # the same files for the same lines (the root and pkg/apis, where it is indirect, and pkg/plan from v2.15; pkg/client
@@ -148,6 +148,6 @@ refs: {holding: [rancher-holds-shell, rancher-holds-scc-operator, rancher-holds-
 # to the downstream's pinned toolchain so generated files do not drift between lines.
 spec:
   env:
-    GOTOOLCHAIN: "{goToolchain}"
+    GOTOOLCHAIN: "<% goToolchain %>"
   postEdit:
     - {run: scripts/generate-buildconfig}

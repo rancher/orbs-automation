@@ -35,7 +35,7 @@ func DefaultTitle() string { return text("title.txt") }
 
 // DefaultTitleWith is the PR title when the bump also takes releases that go with
 // the one asked for, such as the lasso a wrangler release requires, and
-// pullRequests.title is not set. It may use {companions}, as "lasso to v0.2.10".
+// pullRequests.title is not set. It may use <% companions %>, as "lasso to v0.2.10".
 func DefaultTitleWith() string { return text("title_with.txt") }
 
 // DefaultBranchPrefix is the start of the branch name when neither the user nor

@@ -54,7 +54,7 @@ name: bro-holds-kuberlr
 refs: {project: backup-restore-operator, artifact: kuberlr-kubectl-image}
 spec:
   at: {file: charts/rancher-backup/values.yaml, key: global.kubectl.tag, format: yaml}
-  holds: {kind: release, form: "{tag}"}
+  holds: {kind: release, form: "<% tag %>"}
 ---
 # What BRO holds of wrangler, in go.mod. The module is the same for every minor; each line stays on one minor,
 # so a Holding for each minor and the lines that hold it. Shipping a wrangler or lasso release into BRO writes the require line and then tidies, which is the Edit below.
@@ -70,7 +70,7 @@ spec:
   at:
     - {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: cmd/tool/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.14}}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.16}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.16}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -80,7 +80,7 @@ spec:
   at:
     - {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: cmd/tool/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.14}}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.15, until: v2.15}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.15, until: v2.15}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -90,7 +90,7 @@ spec:
   at:
     - {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
     - {file: cmd/tool/go.mod, key: github.com/rancher/wrangler/v3, format: gomod, lines: {since: v2.14}}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.14, until: v2.14}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.14, until: v2.14}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -98,7 +98,7 @@ name: bro-holds-wrangler-3-3
 refs: {project: backup-restore-operator, artifact: wrangler-v3-3-module}
 spec:
   at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.13, until: v2.13}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.13, until: v2.13}}
 ---
 # go.mod is not the whole change: go mod tidy follows in each module the require line was written in, as a commit of
 # its own. The Edit follows every Go module BRO holds of another team's library.
@@ -110,7 +110,7 @@ refs: {holding: [bro-holds-wrangler-3-8, bro-holds-wrangler-3-7, bro-holds-wrang
 # generated files made by a newer Go can come out incomplete on an older line (wrangler's code does not run on a newer one).
 spec:
   env:
-    GOTOOLCHAIN: "{goToolchain}"
+    GOTOOLCHAIN: "<% goToolchain %>"
   action: {name: goBump}
   postEdit:
     - {run: [go, generate]}

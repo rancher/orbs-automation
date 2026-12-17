@@ -276,13 +276,13 @@ func TestTheBranchesOfAStage(t *testing.T) {
 
 func TestAProjectKnowsItsPullRequestConventions(t *testing.T) {
 	g := chaintest.Load(t,
-		project("a", "  repo: {name: acme/a}\n  pullRequests: {title: \"[{branch}] Update\", labels: [x], botLabels: [bot], pushTo: upstream}\n"),
+		project("a", "  repo: {name: acme/a}\n  pullRequests: {title: \"[<% branch %>] Update\", labels: [x], botLabels: [bot], pushTo: upstream}\n"),
 		project("b", "  repo: {name: acme/b}\n"),
 	)
 
 	pr := g.Project("a").PullRequests()
 
-	assert.Equal(t, "[{branch}] Update", pr.Title)
+	assert.Equal(t, "[<% branch %>] Update", pr.Title)
 	assert.Equal(t, []string{"x"}, pr.Labels)
 	assert.Equal(t, []string{"bot"}, pr.BotLabels)
 	assert.Equal(t, "upstream", pr.PushTo)

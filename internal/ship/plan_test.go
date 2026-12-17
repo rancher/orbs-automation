@@ -181,7 +181,7 @@ func TestCheckProducerErrors(t *testing.T) {
 func TestCheckValueVariables(t *testing.T) {
 	ws := fixture(t)
 	c := riLink()
-	c.Form = "{sourceRepo}@{version}"
+	c.Form = "<% sourceRepo %>@<% version %>"
 	ws.links = []link{c}
 	got, err := Check(ctx, ws, &fakeProber{}, Input{Team: testTeam, Project: "scc-operator", Lines: []string{"v2.15"}})
 	require.NoError(t, err)

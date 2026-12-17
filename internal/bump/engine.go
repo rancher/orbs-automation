@@ -340,7 +340,7 @@ type Route struct {
 	// team of its own owns. They are reported by SkippedSteps.
 	SkipProducerSteps bool
 	// GoReleases names the newest patch of a Go minor, for a go.mod that pins no
-	// more than go 1.26 (the Edit's {goToolchain}). The caller gives it, as it gives the
+	// more than go 1.26 (the Edit's <% goToolchain %>). The caller gives it, as it gives the
 	// runner, so the engine reads no host. Nil means no list: such a go.mod is an error.
 	GoReleases GoReleases
 	engine     *Engine

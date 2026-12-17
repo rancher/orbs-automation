@@ -1,1 +1,1 @@
-[{branch|trimprefix:release/}] Sync {holdings} on {line}
+[<% branch|trimprefix:release/ %>] Sync <% holdings %> on <% line %>

@@ -432,7 +432,7 @@ func (s *set) seriesHolding(r *config.Report, h *Holding) {
 			continue // the holding is not for this line
 		}
 		if parsed, ok := semver.ParseSeries(l.Series); !ok || !hasMinor(parsed) {
-			r.Errorf("spec.holds.form", "uses {minor}, and the series %q of Stream %q for %s has none", l.Series, st.Name, l.Line)
+			r.Errorf("spec.holds.form", "uses <%% minor %%>, and the series %q of Stream %q for %s has none", l.Series, st.Name, l.Line)
 		}
 	}
 }
@@ -537,7 +537,7 @@ func (s *set) branchPrefixes() {
 		}
 		r := s.at(o)
 		for _, v := range templates.PrefixRepeats(p.Spec.PullRequests.BranchPrefix) {
-			r.Warnf(RuleBranchPrefixRedundantVar, "spec.pullRequests.branchPrefix", "uses {%s}, which the key gero appends to the prefix says already: remove it", v)
+			r.Warnf(RuleBranchPrefixRedundantVar, "spec.pullRequests.branchPrefix", "uses <%% %s %%>, which the key gero appends to the prefix says already: remove it", v)
 		}
 		s.add(r)
 	}

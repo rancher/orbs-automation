@@ -29,7 +29,7 @@ func TestAValidEditHasNoFindings(t *testing.T) {
 		"a step for some lines":   "  postEdit:\n    - {run: scripts/regen, since: v2.14, until: v2.16}\n",
 		"a strategy with values":  "  action: {name: chartsReleaseEntry, with: {package: rancher-backup}}\n",
 		"a strategy alone":        "  action: {name: chartsReleaseEntry}\n",
-		"the write's title alone": "  action: {commitTitle: \"Update {subject} package.yaml for {tag}\"}\n",
+		"the write's title alone": "  action: {commitTitle: \"Update <% subject %> package.yaml for <% tag %>\"}\n",
 		"a strategy step before":  "  preEdit:\n    - {strategy: {name: chartsRemovePreviousRC, with: {charts: a}}}\n    - {run: [make, prepare]}\n",
 		"a strategy step after":   "  postEdit:\n    - {strategy: {name: setValue, with: {file: f.yaml}}}\n    - {run: [make, charts]}\n",
 	} {
@@ -55,10 +55,10 @@ func TestEditRules(t *testing.T) {
 		{"a strategy step from a repo", "  preEdit:\n    - {strategy: {name: s}, from: producer}\n", "spec.preEdit[0].from", "program"},
 		{"a step that is a strategy and a program", "  preEdit:\n    - {run: x, strategy: {name: s}}\n  postEdit:\n    - {run: y}\n", "spec.preEdit[0]", "one or the other"},
 		{"a step that runs an empty program", "  preEdit:\n    - {run: [\"\"]}\n", "spec.preEdit[0].run", "empty"},
-		{"an argument with a malformed template", "  postEdit:\n    - {run: [make, \"PACKAGE={x\"]}\n", "spec.postEdit[0].run[1]", "unclosed"},
-		{"a step's commit title with a malformed template", "  postEdit:\n    - {run: x, commitTitle: \"Refresh {x\"}\n", "spec.postEdit[0].commitTitle", "unclosed"},
-		{"a strategy's commit title with a malformed template", "  action: {name: s, commitTitle: \"{x\"}\n", "spec.action.commitTitle", "unclosed"},
-		{"the write's commit title with a malformed template", "  action: {commitTitle: \"Update {x\"}\n", "spec.action.commitTitle", "unclosed"},
+		{"an argument with a malformed template", "  postEdit:\n    - {run: [make, \"PACKAGE=<% x\"]}\n", "spec.postEdit[0].run[1]", "unclosed"},
+		{"a step's commit title with a malformed template", "  postEdit:\n    - {run: x, commitTitle: \"Refresh <% x\"}\n", "spec.postEdit[0].commitTitle", "unclosed"},
+		{"a strategy's commit title with a malformed template", "  action: {name: s, commitTitle: \"<% x\"}\n", "spec.action.commitTitle", "unclosed"},
+		{"the write's commit title with a malformed template", "  action: {commitTitle: \"Update <% x\"}\n", "spec.action.commitTitle", "unclosed"},
 		{"an action that gives nothing", "  action: {}\n", "spec.action", "nothing"},
 		{"the last postEdit step joining the next", "  postEdit:\n    - {run: x}\n    - {run: y, joinNext: true}\n", "spec.postEdit[1].joinNext", "next"},
 		{"a step that joins and gives a title", "  postEdit:\n    - {run: x, joinNext: true, commitTitle: t}\n    - {run: y}\n", "spec.postEdit[0].commitTitle", "joins"},
@@ -95,11 +95,11 @@ func TestAStepSaysWhereItsProgramComesFrom(t *testing.T) {
 }
 
 func TestAnEditMayWriteItsEnvAsTemplates(t *testing.T) {
-	e, rep := loadEdit(t, "  env:\n    GOTOOLCHAIN: \"{goToolchain}\"\n    GOFLAGS: -mod=mod\n    BRANCH_NOTE: \"{line} on {branch}\"\n  postEdit:\n    - {run: [go, generate]}\n")
+	e, rep := loadEdit(t, "  env:\n    GOTOOLCHAIN: \"<% goToolchain %>\"\n    GOFLAGS: -mod=mod\n    BRANCH_NOTE: \"<% line %> on <% branch %>\"\n  postEdit:\n    - {run: [go, generate]}\n")
 
 	assert.Empty(t, rep.Findings)
 	require.NotNil(t, e)
-	assert.Equal(t, map[string]string{"GOTOOLCHAIN": "{goToolchain}", "GOFLAGS": "-mod=mod", "BRANCH_NOTE": "{line} on {branch}"}, e.Spec.Env)
+	assert.Equal(t, map[string]string{"GOTOOLCHAIN": "<% goToolchain %>", "GOFLAGS": "-mod=mod", "BRANCH_NOTE": "<% line %> on <% branch %>"}, e.Spec.Env)
 }
 
 func TestEditEnvRules(t *testing.T) {
@@ -110,8 +110,8 @@ func TestEditEnvRules(t *testing.T) {
 		{"a name that is not an environment variable", "  env:\n    go-toolchain: x\n" + steps, "spec.env.go-toolchain", "environment variable"},
 		{"a lowercase name", "  env:\n    gotoolchain: x\n" + steps, "spec.env.gotoolchain", "environment variable"},
 		{"a name of the engine's", "  env:\n    GERO_TAG: x\n" + steps, "spec.env.GERO_TAG", "GERO_"},
-		{"a template that names a variable it has not", "  env:\n    GOTOOLCHAIN: \"{nope}\"\n" + steps, "spec.env.GOTOOLCHAIN", "unknown placeholder {nope}"},
-		{"a template that is malformed", "  env:\n    GOTOOLCHAIN: \"{goToolchain\"\n" + steps, "spec.env.GOTOOLCHAIN", "unclosed"},
+		{"a template that names a variable it has not", "  env:\n    GOTOOLCHAIN: \"<% nope %>\"\n" + steps, "spec.env.GOTOOLCHAIN", "unknown placeholder <% nope %>"},
+		{"a template that is malformed", "  env:\n    GOTOOLCHAIN: \"<% goToolchain\"\n" + steps, "spec.env.GOTOOLCHAIN", "unclosed"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

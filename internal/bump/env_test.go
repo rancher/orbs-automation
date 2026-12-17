@@ -64,7 +64,7 @@ func goEdit(name, env string) string {
 	return chaintest.Doc("Edit", name, "{holding: bro-holds-wr}", "  env:\n"+env+"  postEdit:\n    - {run: [go, generate]}\n")
 }
 
-const toolchainEnv = "    GOTOOLCHAIN: \"{goToolchain}\"\n"
+const toolchainEnv = "    GOTOOLCHAIN: \"<% goToolchain %>\"\n"
 
 func TestEnvOfTheToolchainLineOfGoMod(t *testing.T) {
 	route, target := envRoute(t, goEdit("regen", toolchainEnv))
@@ -138,7 +138,7 @@ func TestEnvOfAGoModThatCannotBeReadOrParsedIsAnError(t *testing.T) {
 }
 
 func TestEnvOfReadsGoModOnlyWhenAValueUsesIt(t *testing.T) {
-	route, target := envRoute(t, goEdit("regen", "    GOFLAGS: -mod=mod\n    NOTE: \"{line} on {branch}\"\n"))
+	route, target := envRoute(t, goEdit("regen", "    GOFLAGS: -mod=mod\n    NOTE: \"<% line %> on <% branch %>\"\n"))
 	tree := &goTree{files: map[string]string{"go.mod": "module m\n\ngo 1.26.3\n"}}
 
 	got, err := route.EnvOf(bg, tree, target, "v1.2.0")
@@ -149,7 +149,7 @@ func TestEnvOfReadsGoModOnlyWhenAValueUsesIt(t *testing.T) {
 }
 
 func TestEnvOfReadsGoModOnceForAllTheValuesThatUseIt(t *testing.T) {
-	route, target := envRoute(t, goEdit("regen", toolchainEnv+"    ALSO: \"{goToolchain}\"\n"))
+	route, target := envRoute(t, goEdit("regen", toolchainEnv+"    ALSO: \"<% goToolchain %>\"\n"))
 	tree := &goTree{files: map[string]string{"go.mod": "module m\n\ngo 1.26.3\n"}}
 
 	got, err := route.EnvOf(bg, tree, target, "v1.2.0")

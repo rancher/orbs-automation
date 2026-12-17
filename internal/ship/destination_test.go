@@ -19,8 +19,8 @@ func withDestination(t *testing.T) *fakeWorkspace {
 		Lines: []lineSpec{{"v2.16", ""}, {"v2.15", "release/v2.15"}, {"v2.14", "release/v2.14"}},
 	}
 	ws.links = append(ws.links,
-		link{Consumer: dest, Artifact: "lib-one-image", Key: "one", HoldsLines: "{since: v2.15}", Form: "{tag}"},
-		link{Consumer: dest, Artifact: "lib-two-image", Key: "two", HoldsLines: "{until: v2.14}", Form: "{tag}"},
+		link{Consumer: dest, Artifact: "lib-one-image", Key: "one", HoldsLines: "{since: v2.15}", Form: "<% tag %>"},
+		link{Consumer: dest, Artifact: "lib-two-image", Key: "two", HoldsLines: "{until: v2.14}", Form: "<% tag %>"},
 	)
 	ws.refs["acme/dest"] = git.Refs{Branches: []git.Branch{{Name: "main", Commit: "sha-dmain"}, {Name: "release/v2.15", Commit: "sha-d215"}, {Name: "release/v2.14", Commit: "sha-d214"}}}
 	ws.files["acme/dest@sha-dmain:build.yaml"] = "one: v1.1.0\ntwo: v2.0.0\n"

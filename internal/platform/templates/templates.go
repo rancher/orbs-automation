@@ -1,17 +1,21 @@
-// Package templates fills the {name} placeholders of the texts gero ship writes:
-// the commit message, the PR title, the branch name and the value a strategy
-// sets. The syntax is deliberately small, as the placeholders already written
-// in config are: a name in braces, with {{ and }} for a literal brace. There
-// are no conditions, loops or functions, so a text cannot grow into a program
-// that differs per project. The variables a text may use are a closed set that
-// the caller supplies, and an unknown one is an error, both when the config is
-// validated and when the text is filled.
+// Package templates fills the <% name %> placeholders of the texts gero writes:
+// the commit message, the PR title, the branch name, the value a strategy sets
+// and the workflows it renders. The syntax is deliberately small: a name between
+// <% and %>, spaces inside optional, with <%% for a literal <%. It collides with
+// nothing a workflow, YAML or a shell script holds. There are no conditions,
+// loops or functions, so a text cannot grow into a program that differs per
+// project. The variables a text may use are a closed set that the caller
+// supplies, and an unknown one is an error, both when the config is validated
+// and when the text is filled.
 //
 // A placeholder may carry modifiers after a pipe, applied left to right, to spell
-// a value the way a file does: {line|trimprefix:v} turns v2.16 into 2.16 and
-// {stage|replace:stable=prod} turns stable into prod. The set is closed (upper,
+// a value the way a file does: <% line|trimprefix:v %> turns v2.16 into 2.16 and
+// <% stage|replace:stable=prod %> turns stable into prod. The set is closed (upper,
 // lower, title, trimprefix, trimsuffix and replace of a whole value), and an
-// argument cannot contain } or |.
+// argument cannot contain %> or |.
+//
+// The brace syntax {name} is read only in a user's own file, which gero does not
+// rewrite: FromBraces turns such a text into this syntax.
 package templates
 
 import (

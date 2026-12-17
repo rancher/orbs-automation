@@ -350,7 +350,7 @@ func TestEntriesShowTheReplPromptAndWhereItCameFrom(t *testing.T) {
 		want Entry
 	}{
 		{"default", "", nil, Entry{"repl.prompt", "gero{project: (%s)}> ", "default"}},
-		{"file", "repl:\n  prompt: \"{dir}$ \"\n", nil, Entry{"repl.prompt", "{dir}$ ", "file"}},
+		{"file", "repl:\n  prompt: \"<% dir %>$ \"\n", nil, Entry{"repl.prompt", "<% dir %>$ ", "file"}},
 		{"env", "", map[string]string{"GERO_REPL_PROMPT": "> "}, Entry{"repl.prompt", "> ", "env"}},
 	}
 	for _, tt := range tests {
@@ -363,9 +363,9 @@ func TestEntriesShowTheReplPromptAndWhereItCameFrom(t *testing.T) {
 }
 
 func TestRenderEnvHasTheReplPrompt(t *testing.T) {
-	out := renderEnv(Entries(load(t, "repl:\n  prompt: \"{dir}$ \"\n", nil, nil), workspace.CentralConfigDir{}))
+	out := renderEnv(Entries(load(t, "repl:\n  prompt: \"<% dir %>$ \"\n", nil, nil), workspace.CentralConfigDir{}))
 
-	assert.Contains(t, out, "GERO_REPL_PROMPT={dir}$ \n")
+	assert.Contains(t, out, "GERO_REPL_PROMPT=<% dir %>$ \n")
 }
 
 func TestEntriesShowTheConfigSourceAndWhereItCameFrom(t *testing.T) {

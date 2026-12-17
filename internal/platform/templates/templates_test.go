@@ -13,15 +13,17 @@ func TestRender(t *testing.T) {
 		name, text, want string
 	}{
 		{"no placeholder", "plain text", "plain text"},
-		{"one placeholder", "Update {source}", "Update SCC Operator"},
-		{"the title of the real config", "[{branch}] Update {source} to {version}", "[v2.15] Update SCC Operator to v0.5.3"},
-		{"a repeated placeholder", "{version} {version}", "v0.5.3 v0.5.3"},
-		{"an empty value", "a{empty}b", "ab"},
-		{"adjacent placeholders", "{source}{version}", "SCC Operatorv0.5.3"},
-		{"escaped braces around a name", "{{source}}", "{source}"},
-		{"escaped braces next to a placeholder", "{{ {source} }}", "{ SCC Operator }"},
-		{"multi-line text", "## Summary\n{source} {version}\n", "## Summary\nSCC Operator v0.5.3\n"},
-		{"markdown and backticks are not special", "`{version}` **{source}**", "`v0.5.3` **SCC Operator**"},
+		{"one placeholder", "Update <% source %>", "Update SCC Operator"},
+		{"the title of the real config", "[<% branch %>] Update <% source %> to <% version %>", "[v2.15] Update SCC Operator to v0.5.3"},
+		{"a repeated placeholder", "<% version %> <% version %>", "v0.5.3 v0.5.3"},
+		{"an empty value", "a<% empty %>b", "ab"},
+		{"adjacent placeholders", "<% source %><% version %>", "SCC Operatorv0.5.3"},
+		{"an escaped open delimiter before a name", "<%% source %>", "<% source %>"},
+		{"an escaped open delimiter next to a placeholder", "<%% <% source %> %>", "<% SCC Operator %>"},
+		{"braces are plain text", "{source} {{ x }}", "{source} {{ x }}"},
+		{"<%%> is the escape and a >", "<%%>", "<%>"},
+		{"multi-line text", "## Summary\n<% source %> <% version %>\n", "## Summary\nSCC Operator v0.5.3\n"},
+		{"markdown and backticks are not special", "`<% version %>` **<% source %>**", "`v0.5.3` **SCC Operator**"},
 		{"an empty text", "", ""},
 	}
 	for _, tt := range tests {
@@ -38,12 +40,11 @@ func TestRenderErrors(t *testing.T) {
 	tests := []struct {
 		name, text, want string
 	}{
-		{"an unknown placeholder", "{nope}", "nope"},
-		{"an unclosed brace", "{a", "unclosed"},
-		{"a lone close brace", "a}", "}"},
-		{"an empty placeholder", "{}", "empty"},
-		{"a placeholder that is not a name", "{a b}", "a b"},
-		{"a placeholder with a dot", "{a.b}", "a.b"},
+		{"an unknown placeholder", "<% nope %>", "nope"},
+		{"an unclosed placeholder", "<% a", "unclosed"},
+		{"an empty placeholder", "<% %>", "empty"},
+		{"a placeholder that is not a name", "<% a b %>", "a b"},
+		{"a placeholder with a dot", "<% a.b %>", "a.b"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -55,30 +56,30 @@ func TestRenderErrors(t *testing.T) {
 }
 
 func TestPlaceholders(t *testing.T) {
-	got, err := Placeholders("[{branch}] {source} to {version} for {source}, {{literal}}")
+	got, err := Placeholders("[<% branch %>] <% source %> to <% version %> for <% source %>, <%% literal %>")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"branch", "source", "version"}, got, "in order of first use, without repeats")
 
-	none, err := Placeholders("nothing {{here}}")
+	none, err := Placeholders("nothing <%% here %> {or} {{here}}")
 	require.NoError(t, err)
 	assert.Empty(t, none)
 }
 
 func TestPlaceholdersMalformed(t *testing.T) {
-	_, err := Placeholders("{oops")
+	_, err := Placeholders("<% oops")
 	assert.Error(t, err)
 }
 
 func TestValidate(t *testing.T) {
 	allowed := []string{"source", "version", "branch"}
-	assert.NoError(t, Validate("[{branch}] Update {source} to {version}", allowed))
+	assert.NoError(t, Validate("[<% branch %>] Update <% source %> to <% version %>", allowed))
 	assert.NoError(t, Validate("no placeholders", allowed))
 
-	err := Validate("Update {sourc} to {version}", allowed)
+	err := Validate("Update <% sourc %> to <% version %>", allowed)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "sourc")
 
-	assert.Error(t, Validate("{unclosed", allowed))
+	assert.Error(t, Validate("<% unclosed", allowed))
 }
 
 func TestRenderModifiers(t *testing.T) {
@@ -86,20 +87,20 @@ func TestRenderModifiers(t *testing.T) {
 	tests := []struct {
 		name, text, want string
 	}{
-		{"upper", "{name|upper}", "RANCHER SHELL"},
-		{"lower", "{line|upper|lower}", "v2.16"},
-		{"title capitalizes the first letter", "{name|title}", "Rancher shell"},
-		{"trimprefix", "{line|trimprefix:v}", "2.16"},
-		{"trimprefix of a prefix that is not there", "{line|trimprefix:x}", "v2.16"},
-		{"trimsuffix", "{tag|trimsuffix:-rc.2}", "v0.9.1"},
-		{"replace of a whole value", "{stage|replace:stable=prod}", "prod"},
-		{"replace of a value that is another", "{stage|replace:dev=dev}", "stable"},
-		{"replace is not a substring replace", "{name|replace:rancher=x}", "rancher shell"},
-		{"modifiers apply left to right", "{tag|trimprefix:v|upper}", "0.9.1-RC.2"},
-		{"a chain of two replaces", "{stage|replace:dev=d|replace:stable=p}", "p"},
-		{"a modifier on an empty value", "a{empty|upper}b", "ab"},
-		{"a modifier next to an escaped brace", "{{ {line|trimprefix:v} }}", "{ 2.16 }"},
-		{"the key of an assets lock file", `.chart-versions."{line|trimprefix:v}".upstream-refs.{stage|replace:stable=prod}.charts.commit`,
+		{"upper", "<% name|upper %>", "RANCHER SHELL"},
+		{"lower", "<% line|upper|lower %>", "v2.16"},
+		{"title capitalizes the first letter", "<% name|title %>", "Rancher shell"},
+		{"trimprefix", "<% line|trimprefix:v %>", "2.16"},
+		{"trimprefix of a prefix that is not there", "<% line|trimprefix:x %>", "v2.16"},
+		{"trimsuffix", "<% tag|trimsuffix:-rc.2 %>", "v0.9.1"},
+		{"replace of a whole value", "<% stage|replace:stable=prod %>", "prod"},
+		{"replace of a value that is another", "<% stage|replace:dev=dev %>", "stable"},
+		{"replace is not a substring replace", "<% name|replace:rancher=x %>", "rancher shell"},
+		{"modifiers apply left to right", "<% tag|trimprefix:v|upper %>", "0.9.1-RC.2"},
+		{"a chain of two replaces", "<% stage|replace:dev=d|replace:stable=p %>", "p"},
+		{"a modifier on an empty value", "a<% empty|upper %>b", "ab"},
+		{"a modifier inside braces, which are text", "{ <% line|trimprefix:v %> }", "{ 2.16 }"},
+		{"the key of an assets lock file", `.chart-versions."<% line|trimprefix:v %>".upstream-refs.<% stage|replace:stable=prod %>.charts.commit`,
 			`.chart-versions."2.16".upstream-refs.prod.charts.commit`},
 	}
 	for _, tt := range tests {
@@ -116,15 +117,15 @@ func TestModifierErrors(t *testing.T) {
 	tests := []struct {
 		name, text, want string
 	}{
-		{"an unknown modifier", "{a|reverse}", `unknown modifier "reverse"`},
-		{"an empty modifier", "{a|}", "empty modifier"},
-		{"trimprefix without an argument", "{a|trimprefix}", "trimprefix needs an argument"},
-		{"trimsuffix without an argument", "{a|trimsuffix:}", "trimsuffix needs an argument"},
-		{"replace without FROM=TO", "{a|replace:abc}", "replace needs FROM=TO"},
-		{"replace with an empty FROM", "{a|replace:=x}", "replace needs FROM=TO"},
-		{"upper with an argument", "{a|upper:x}", "upper takes no argument"},
-		{"a modifier on a name that is not a name", "{a b|upper}", "is not a placeholder name"},
-		{"a modifier on an unknown placeholder", "{nope|upper}", "unknown placeholder {nope}"},
+		{"an unknown modifier", "<% a|reverse %>", `unknown modifier "reverse"`},
+		{"an empty modifier", "<% a| %>", "empty modifier"},
+		{"trimprefix without an argument", "<% a|trimprefix %>", "trimprefix needs an argument"},
+		{"trimsuffix without an argument", "<% a|trimsuffix: %>", "trimsuffix needs an argument"},
+		{"replace without FROM=TO", "<% a|replace:abc %>", "replace needs FROM=TO"},
+		{"replace with an empty FROM", "<% a|replace:=x %>", "replace needs FROM=TO"},
+		{"upper with an argument", "<% a|upper:x %>", "upper takes no argument"},
+		{"a modifier on a name that is not a name", "<% a b|upper %>", "is not a placeholder name"},
+		{"a modifier on an unknown placeholder", "<% nope|upper %>", "unknown placeholder <% nope %>"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -136,16 +137,16 @@ func TestModifierErrors(t *testing.T) {
 }
 
 func TestPlaceholdersLeaveOutTheModifiers(t *testing.T) {
-	got, err := Placeholders("{line|trimprefix:v} {stage|replace:stable=prod} {line}")
+	got, err := Placeholders("<% line|trimprefix:v %> <% stage|replace:stable=prod %> <% line %>")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"line", "stage"}, got)
 }
 
 func TestValidateChecksTheModifiersToo(t *testing.T) {
-	assert.NoError(t, Validate("{line|trimprefix:v}", []string{"line"}))
-	assert.Error(t, Validate("{line|nope}", []string{"line"}))
-	assert.Error(t, Validate("{other|upper}", []string{"line"}))
+	assert.NoError(t, Validate("<% line|trimprefix:v %>", []string{"line"}))
+	assert.Error(t, Validate("<% line|nope %>", []string{"line"}))
+	assert.Error(t, Validate("<% other|upper %>", []string{"line"}))
 }
 
 func TestCheckReversible(t *testing.T) {
@@ -153,16 +154,16 @@ func TestCheckReversible(t *testing.T) {
 		name, text string
 		reversible bool
 	}{
-		{"no modifier", "{image}:{tag}", true},
-		{"trimprefix", "{tag|trimprefix:v}", true},
-		{"trimsuffix", "{tag|trimsuffix:-rc.1}", true},
-		{"replace", "{stage|replace:stable=prod}", true},
-		{"a chain of reversible modifiers", "{tag|trimprefix:v|trimsuffix:x}", true},
-		{"upper loses the case", "{tag|upper}", false},
-		{"lower loses the case", "{tag|lower}", false},
-		{"title loses the case", "{tag|title}", false},
-		{"a lossy one among reversible ones", "{tag|trimprefix:v|upper}", false},
-		{"a lossy one in the second placeholder", "{image}:{tag|lower}", false},
+		{"no modifier", "<% image %>:<% tag %>", true},
+		{"trimprefix", "<% tag|trimprefix:v %>", true},
+		{"trimsuffix", "<% tag|trimsuffix:-rc.1 %>", true},
+		{"replace", "<% stage|replace:stable=prod %>", true},
+		{"a chain of reversible modifiers", "<% tag|trimprefix:v|trimsuffix:x %>", true},
+		{"upper loses the case", "<% tag|upper %>", false},
+		{"lower loses the case", "<% tag|lower %>", false},
+		{"title loses the case", "<% tag|title %>", false},
+		{"a lossy one among reversible ones", "<% tag|trimprefix:v|upper %>", false},
+		{"a lossy one in the second placeholder", "<% image %>:<% tag|lower %>", false},
 	}
 	require.NotEmpty(t, tests)
 	for _, tt := range tests {
@@ -179,7 +180,7 @@ func TestCheckReversible(t *testing.T) {
 }
 
 func TestCheckReversibleNamesTheModifier(t *testing.T) {
-	err := CheckReversible("{tag|upper}")
+	err := CheckReversible("<% tag|upper %>")
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "upper")
@@ -191,11 +192,11 @@ func TestPrefixRepeats(t *testing.T) {
 		want       []string
 	}{
 		{"the default prefix says nothing twice", "bot/", nil},
-		{"the producer", "bot/{source}-", []string{"source"}},
-		{"in the order of first use, once", "{source}/{tag}/{source}", []string{"source", "tag"}},
-		{"every spelling of the tag and the target", "{version}{branch|trimprefix:release/}", []string{"version", "branch"}},
-		{"what the key does not say is the user's", "{consumer}-{sourceRepo}", nil},
-		{"a modifier does not hide it", "{tag|trimprefix:v}", []string{"tag"}},
+		{"the producer", "bot/<% source %>-", []string{"source"}},
+		{"in the order of first use, once", "<% source %>/<% tag %>/<% source %>", []string{"source", "tag"}},
+		{"every spelling of the tag and the target", "<% version %><% branch|trimprefix:release/ %>", []string{"version", "branch"}},
+		{"what the key does not say is the user's", "<% consumer %>-<% sourceRepo %>", nil},
+		{"a modifier does not hide it", "<% tag|trimprefix:v %>", []string{"tag"}},
 		{"a malformed text has none", "bot/{source", nil},
 	}
 	for _, tt := range tests {

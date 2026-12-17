@@ -1,5 +1,5 @@
-Sync {holdings} on {line}
+Sync <% holdings %> on <% line %>
 
-{changes}
+<% changes %>
 
 Automation: gero ship

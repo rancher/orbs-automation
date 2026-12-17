@@ -272,7 +272,7 @@ func TestAHoldingRefsWhatItsKindHolds(t *testing.T) {
 	a := doc("Artifact", "a", "{stream: s}", artifactSpec)
 	commit := "  at: {file: f.yaml, key: .a}\n  holds: {kind: commit}\n"
 	branch := "  at: {file: f.yaml, key: .a}\n  holds: {kind: branch}\n"
-	series := "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"v{major}\"}\n"
+	series := "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"v<% major %>\"}\n"
 	tests := []struct {
 		name, holding, path, want string
 	}{
@@ -303,7 +303,7 @@ func TestASeriesHoldingNeedsAStreamWithASeries(t *testing.T) {
 	q := doc("Project", "q", "", "  repo: {name: acme/b}\n")
 	perLine := doc("Stream", "s", "{project: q}", "  lines: [{line: v2.16, series: 9.x}, {line: v2.15, series: 8.x}]\n")
 	universal := doc("Stream", "s", "{project: q}", streamSpec)
-	series := "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"v{major}\"}\n"
+	series := "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"v<% major %>\"}\n"
 	h := doc("Holding", "h", "{project: p, stream: s}", series)
 
 	rep := validateSet(t, lines, p, q, perLine, h)
@@ -315,11 +315,11 @@ func TestASeriesHoldingNeedsAStreamWithASeries(t *testing.T) {
 	rep = validateSet(t, lines, p, doc("Stream", "s", "{project: p}", "  lines: [{line: v2.16, series: 9.x}]\n"), h)
 	assert.True(t, hasSetError(rep, `Holding "h"`, "refs.stream", "own project"), "a project holds nothing of itself, got %v", rep.Findings)
 
-	rep = validateSet(t, lines, p, q, perLine, doc("Holding", "h", "{project: p, stream: s}", "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"{minor}\"}\n"))
-	assert.True(t, hasSetError(rep, `Holding "h"`, "spec.holds.form", "minor"), "{minor} of a series with no minor, got %v", rep.Findings)
+	rep = validateSet(t, lines, p, q, perLine, doc("Holding", "h", "{project: p, stream: s}", "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"<% minor %>\"}\n"))
+	assert.True(t, hasSetError(rep, `Holding "h"`, "spec.holds.form", "minor"), "<%% minor %%> of a series with no minor, got %v", rep.Findings)
 
 	minorOfV214 := doc("Stream", "s", "{project: q}", "  lines: [{line: v2.16, series: 9.x}, {line: v2.15, series: 7.1.x}]\n")
-	rep = validateSet(t, lines, p, q, minorOfV214, doc("Holding", "h", "{project: p, stream: s}", "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"{minor}\", lines: {until: v2.15}}\n"))
+	rep = validateSet(t, lines, p, q, minorOfV214, doc("Holding", "h", "{project: p, stream: s}", "  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"<% minor %>\", lines: {until: v2.15}}\n"))
 	assert.Empty(t, rep.Findings, "a series with no minor is for a line the holding is not for")
 }
 
@@ -630,7 +630,7 @@ func TestALandingIsOfAHelmChartOnBranchesWithAnIntake(t *testing.T) {
 	charts := func(intake string) string {
 		return doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches: {layout: perLine, lines: [{line: v2.16, branch: dev-v2.16}]"+intake+"}\n")
 	}
-	const intake = ", intake: {helmChart: {version: {file: \"packages/{chart}/package.yaml\", key: version}}}"
+	const intake = ", intake: {helmChart: {version: {file: \"packages/<% chart %>/package.yaml\", key: version}}}"
 	base := []string{
 		doc("RancherLines", "rancher", "", "  lines:\n    - id: v2.16\n"),
 		doc("Project", "p", "", projectSpec),
@@ -664,11 +664,11 @@ func TestALandingsNamesAreForItsEditsAndItsHoldersTitle(t *testing.T) {
 		doc("Stream", "s", "{project: p}", streamSpec),
 		doc("Artifact", "chart", "{stream: s}", "  kind: helmChart\n  name: c\n"),
 		doc("Artifact", "img", "{stream: s}", artifactSpec),
-		doc("Project", "charts", "", "  repo: {name: acme/charts}\n  pullRequests: {title: \"[{branch}] {chart} {chartVersion}\"}\n  branches: {layout: perLine, lines: [{line: v2.16, branch: dev-v2.16}], intake: {helmChart: {version: {file: \"packages/{chart}/package.yaml\", key: version}}}}\n"),
+		doc("Project", "charts", "", "  repo: {name: acme/charts}\n  pullRequests: {title: \"[<% branch %>] <% chart %> <% chartVersion %>\"}\n  branches: {layout: perLine, lines: [{line: v2.16, branch: dev-v2.16}], intake: {helmChart: {version: {file: \"packages/<% chart %>/package.yaml\", key: version}}}}\n"),
 		doc("Holding", "lands", "{project: charts, artifact: chart}", "  at: {file: f.yaml, key: .a}\n  holds: {kind: release}\n  landing: {pattern: upstreamPatch}\n"),
 		doc("Holding", "plain", "{project: charts, artifact: img}", "  at: {file: g.yaml, key: .a}\n  holds: {kind: release}\n"),
 	}
-	uses := "  postEdit:\n    - {strategy: {name: x, with: {v: \"{chartBase}\", c: \"{chart}\", h: \"{heldChartBase}\", u: \"{heldUpstream}\"}}}\n"
+	uses := "  postEdit:\n    - {strategy: {name: x, with: {v: \"<% chartBase %>\", c: \"<% chart %>\", h: \"<% heldChartBase %>\", u: \"<% heldUpstream %>\"}}}\n"
 
 	t.Run("an Edit of the landing and its holder's title", func(t *testing.T) {
 		rep := validateSet(t, append(base, doc("Edit", "e", "{holding: lands}", uses))...)
@@ -720,11 +720,11 @@ func TestTheStagesAHoldingNamesAreStagesOfTheProjectsInvolved(t *testing.T) {
 	assets := doc("Project", "assets", "", "  repo: {name: acme/assets}\n")
 	assetsStream := doc("Stream", "assets", "{project: assets}", "  scheme: calverLineStage\n  lines: [{line: v2.16}]\n")
 	chartStream := doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.16, floor: 111}]\n")
-	chartArtifact := doc("Artifact", "chart-file", "{stream: chart}", "  kind: file\n  name: chart-{version}.tgz\n")
+	chartArtifact := doc("Artifact", "chart-file", "{stream: chart}", "  kind: file\n  name: chart-<% version %>.tgz\n")
 	holder := doc("Project", "holder", "", "  repo: {name: acme/holder}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines: [{line: v2.16, branch: {dev: d, stable: s}}]\n")
 	plain := doc("Project", "plain", "", "  repo: {name: acme/plain}\n")
 	lines := doc("RancherLines", "rancher", "", "  lines:\n    - id: v2.16\n")
-	at := "  at: {file: f.yaml, key: '.a.{stage}'}\n"
+	at := "  at: {file: f.yaml, key: '.a.<% stage %>'}\n"
 
 	t.Run("a stage of the holder", func(t *testing.T) {
 		h := doc("Holding", "h", "{project: holder, artifact: chart-file}", at+"  holds: {kind: release, stage: dev}\n")
@@ -801,8 +801,8 @@ func TestAGoBumpEditNeedsAHoldingInTheGoModFormat(t *testing.T) {
 		doc("Artifact", "a", "{stream: s}", "  kind: gomod\n  name: github.com/acme/a\n"),
 	}
 	yamlHolding := doc("Holding", "yaml-holds", "{project: q, artifact: a}", holdingSpec)
-	goHolding := doc("Holding", "go-holds", "{project: q, artifact: a}", "  at: {file: go.mod, key: github.com/acme/a, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n")
-	mixedHolding := doc("Holding", "mixed-holds", "{project: q, artifact: a}", "  at:\n    - {file: other.yaml, key: .a}\n    - {file: go.mod, key: github.com/acme/a, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n")
+	goHolding := doc("Holding", "go-holds", "{project: q, artifact: a}", "  at: {file: go.mod, key: github.com/acme/a, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n")
+	mixedHolding := doc("Holding", "mixed-holds", "{project: q, artifact: a}", "  at:\n    - {file: other.yaml, key: .a}\n    - {file: go.mod, key: github.com/acme/a, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n")
 	edit := func(holdings, strategy string) string {
 		return doc("Edit", "e", "{holding: "+holdings+"}", "  action: {name: "+strategy+"}\n")
 	}
@@ -883,7 +883,7 @@ func TestAnArtifactCannotPinItselfOrCircle(t *testing.T) {
 // pinned is a consumer that holds a Go module that pins another: bro holds
 // wr-mod for v2.15 and newer, and the pin makes a virtual Holding of la-mod there.
 func pinned(extra ...string) []string {
-	const gomodAt = "  at: {file: go.mod, key: github.com/acme/%s, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all, lines: %s}\n"
+	const gomodAt = "  at: {file: go.mod, key: github.com/acme/%s, format: gomod}\n  holds: {kind: release, form: \"<%% bareTag %%>\", accept: all, lines: %s}\n"
 	docs := []string{
 		doc("RancherLines", "rancher", "", "  lines:\n    - id: v2.16\n    - id: v2.15\n    - id: v2.14\n"),
 		doc("Project", "wr", "", "  repo: {name: acme/wr}\n"),
@@ -900,7 +900,7 @@ func pinned(extra ...string) []string {
 
 func explicitLasso(name, file, lines string) string {
 	return doc("Holding", name, "{project: bro, artifact: la-mod}",
-		"  at: {file: "+file+", key: github.com/acme/la, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all, lines: "+lines+"}\n")
+		"  at: {file: "+file+", key: github.com/acme/la, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all, lines: "+lines+"}\n")
 }
 
 func TestAPinWithNoExplicitHoldingOfThePinnedModuleIsValid(t *testing.T) {
@@ -933,7 +933,7 @@ func TestTwoPinsOfOneModuleInOnePlaceOverlap(t *testing.T) {
 	rep := validateSet(t, pinned(
 		doc("Stream", "wr2", "{project: wr}", streamSpec+"  tagPattern: \"w*\"\n"),
 		doc("Artifact", "wr2-mod", "{stream: wr2, pins: la-mod}", "  kind: gomod\n  name: github.com/acme/wr2\n"),
-		doc("Holding", "bro-holds-wr2", "{project: bro, artifact: wr2-mod}", "  at: {file: go.mod, key: github.com/acme/wr2, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all, lines: {until: v2.15}}\n"),
+		doc("Holding", "bro-holds-wr2", "{project: bro, artifact: wr2-mod}", "  at: {file: go.mod, key: github.com/acme/wr2, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all, lines: {until: v2.15}}\n"),
 	)...)
 
 	require.Error(t, rep.Err())
@@ -944,7 +944,7 @@ func TestTwoPinsOfOneModuleForDifferentLinesDoNotOverlap(t *testing.T) {
 	rep := validateSet(t, pinned(
 		doc("Stream", "wr2", "{project: wr}", streamSpec+"  tagPattern: \"w*\"\n"),
 		doc("Artifact", "wr2-mod", "{stream: wr2, pins: la-mod}", "  kind: gomod\n  name: github.com/acme/wr2\n"),
-		doc("Holding", "bro-holds-wr2", "{project: bro, artifact: wr2-mod}", "  at: {file: go.mod, key: github.com/acme/wr2, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all, lines: {until: v2.14}}\n"),
+		doc("Holding", "bro-holds-wr2", "{project: bro, artifact: wr2-mod}", "  at: {file: go.mod, key: github.com/acme/wr2, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all, lines: {until: v2.14}}\n"),
 	)...)
 
 	assert.Empty(t, rep.Findings)

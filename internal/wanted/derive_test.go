@@ -26,7 +26,7 @@ func pinGraph(t *testing.T, laStream string) (*chain.Graph, *chain.Holding) {
 		chaintest.Doc("Stream", "la", "{project: la}", laStream),
 		chaintest.Doc("Artifact", "la-mod", "{stream: la}", "  kind: gomod\n  name: github.com/acme/la\n"),
 		chaintest.Doc("Artifact", "wr-mod", "{stream: wr, pins: la-mod}", "  kind: gomod\n  name: github.com/acme/wr\n"),
-		chaintest.Doc("Holding", "bro-holds-wr", "{project: bro, artifact: wr-mod}", "  at: {file: go.mod, key: github.com/acme/wr, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all, lines: {since: v2.15}}\n"),
+		chaintest.Doc("Holding", "bro-holds-wr", "{project: bro, artifact: wr-mod}", "  at: {file: go.mod, key: github.com/acme/wr, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all, lines: {since: v2.15}}\n"),
 	}...)
 	require.NotEmpty(t, g.Virtual())
 	return g, g.Virtual()[0]

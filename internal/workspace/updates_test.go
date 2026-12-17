@@ -13,7 +13,7 @@ const (
 		"apiVersion: graph.gero/v1alpha3\nkind: Stream\nname: scc-operator\nrefs: {project: scc-operator}\nspec: {universal: true}\n---\n" +
 		"apiVersion: graph.gero/v1alpha3\nkind: Artifact\nname: scc-image\nrefs: {stream: scc-operator}\nspec: {kind: image, name: rancher/scc-operator}\n"
 	rancherHolding = "apiVersion: graph.gero/v1alpha3\nkind: Holding\nname: rancher-holds-scc\nrefs: {project: rancher, artifact: scc-image}\n" +
-		"spec:\n  at: {file: build.yaml, key: sccImage}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n"
+		"spec:\n  at: {file: build.yaml, key: sccImage}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n"
 )
 
 func bumpWorkspace(t *testing.T, extra map[string]string) *Workspace {

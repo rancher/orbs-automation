@@ -121,7 +121,7 @@
         },
         "file": {
           "type": "string",
-          "description": "File is the file of the release that is a helmChart's packaged chart, a name\ntemplate; {name}-{version}.tgz when it is not written."
+          "description": "File is the file of the release that is a helmChart's packaged chart, a name\ntemplate; \u003c% name %\u003e-\u003c% version %\u003e.tgz when it is not written."
         },
         "lines": {
           "$ref": "#/$defs/Range"

@@ -71,7 +71,7 @@ func TestAValidProjectHasNoFindings(t *testing.T) {
 	_, rep := loadProject(t, `  repo: {name: rancher/shell, managedBy: shared}
   finalDestination: true
   pullRequests:
-    title: "[{branch}] Update {source} to {version}"
+    title: "[<% branch %>] Update <% source %> to <% version %>"
     branchPrefix: "bot/"
     labels: [status/auto-created]
     pushTo: fork
@@ -95,7 +95,7 @@ func TestProjectRules(t *testing.T) {
 		{"no repo name", "  repo: {defaultBranch: main}\n", "spec.repo.name", "required"},
 		{"an intake with no file", "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {key: version}}}}\n", "spec.branches.intake.helmChart.version.file", "required"},
 		{"an intake with no key", "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: f.yaml}}}}\n", "spec.branches.intake.helmChart.version.key", "required"},
-		{"an intake file with an unknown variable", "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: \"{nope}.yaml\", key: version}}}}\n", "spec.branches.intake.helmChart.version.file", "unknown placeholder {nope}"},
+		{"an intake file with an unknown variable", "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: \"<% nope %>.yaml\", key: version}}}}\n", "spec.branches.intake.helmChart.version.file", "unknown placeholder <% nope %>"},
 		{"an intake in a format that is not one", "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: f, key: k, format: toml}}}}\n", "spec.branches.intake.helmChart.version.format", "yaml"},
 		{"a repo name that is not owner and name", "  repo: {name: shell}\n", "spec.repo.name", "owner/name"},
 		{"a repo name with three parts", "  repo: {name: a/b/c}\n", "spec.repo.name", "owner/name"},
@@ -105,9 +105,9 @@ func TestProjectRules(t *testing.T) {
 		{"a team listed twice", "  repo: {name: a/b, managedBy: [orbs, orbs]}\n", "spec.repo.managedBy[1]", "twice"},
 		{"external and managed", "  repo: {name: a/b, external: true, managedBy: orbs}\n", "spec.repo.external", "no managing team"},
 		{"pushTo that is neither", "  repo: {name: a/b}\n  pullRequests: {pushTo: origin}\n", "spec.pullRequests.pushTo", "fork or upstream"},
-		{"a title with a malformed placeholder", "  repo: {name: a/b}\n  pullRequests: {title: \"{nope\"}\n", "spec.pullRequests.title", "unclosed"},
-		{"a branch prefix that uses the key, which is appended to it", "  repo: {name: a/b}\n  pullRequests: {branchPrefix: \"{key}\"}\n", "spec.pullRequests.branchPrefix", "unknown placeholder {key}"},
-		{"a branch prefix with a malformed placeholder", "  repo: {name: a/b}\n  pullRequests: {branchPrefix: \"{a\"}\n", "spec.pullRequests.branchPrefix", "unclosed"},
+		{"a title with a malformed placeholder", "  repo: {name: a/b}\n  pullRequests: {title: \"<% nope\"}\n", "spec.pullRequests.title", "unclosed"},
+		{"a branch prefix that uses the key, which is appended to it", "  repo: {name: a/b}\n  pullRequests: {branchPrefix: \"<% key %>\"}\n", "spec.pullRequests.branchPrefix", "unknown placeholder <% key %>"},
+		{"a branch prefix with a malformed placeholder", "  repo: {name: a/b}\n  pullRequests: {branchPrefix: \"<% a\"}\n", "spec.pullRequests.branchPrefix", "unclosed"},
 		{"a layout that is neither", "  repo: {name: a/b}\n  branches: {layout: weekly}\n", "spec.branches.layout", "single, perLine or stageBranches"},
 		{"lines with the single layout", "  repo: {name: a/b}\n  branches:\n    layout: single\n    lines: [{line: v2.16}]\n", "spec.branches.lines", "single"},
 		{"a stage that is empty", "  repo: {name: a/b}\n  branches: {layout: perLine, stages: [dev, \"\"]}\n", "spec.branches.stages[1]", "empty"},
@@ -198,13 +198,13 @@ func TestARepoNameHasNoSpaces(t *testing.T) {
 }
 
 func TestAPrefixThatRepeatsTheKeyIsAWarningAndStillValid(t *testing.T) {
-	rep := validateSet(t, doc("Project", "p", "", projectSpec+"  pullRequests: {branchPrefix: \"bot/{branch}-\"}\n"))
+	rep := validateSet(t, doc("Project", "p", "", projectSpec+"  pullRequests: {branchPrefix: \"bot/<% branch %>-\"}\n"))
 
 	require.NoError(t, rep.Err())
 	got := warningsOf(rep, RuleBranchPrefixRedundantVar)
 	require.Len(t, got, 1, "the branch is the one name a prefix reads that the key says")
 	assert.Equal(t, "spec.pullRequests.branchPrefix", got[0].Path)
-	assert.Contains(t, got[0].Msg, "{branch}")
+	assert.Contains(t, got[0].Msg, "<% branch %>")
 }
 
 func TestAPrefixThatSaysNothingTwiceHasNoWarning(t *testing.T) {
@@ -214,7 +214,7 @@ func TestAPrefixThatSaysNothingTwiceHasNoWarning(t *testing.T) {
 }
 
 func TestAnAcknowledgementSilencesTheRedundantPrefixWarning(t *testing.T) {
-	spec := projectSpec + "  pullRequests: {branchPrefix: \"bot/{branch}-\"}\n"
+	spec := projectSpec + "  pullRequests: {branchPrefix: \"bot/<% branch %>-\"}\n"
 	rep := validateSet(t, docAck("Project", "p", "", "  - {rule: branch-prefix-redundant-var, reason: the old names stay until the PRs of them are gone}\n", spec))
 
 	assert.NoError(t, rep.Err())
@@ -223,7 +223,7 @@ func TestAnAcknowledgementSilencesTheRedundantPrefixWarning(t *testing.T) {
 }
 
 func TestAnIntakesFormatIsYAMLUnlessWritten(t *testing.T) {
-	p, rep := loadProject(t, "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: \"packages/{chart}/package.yaml\", key: version}}}}\n")
+	p, rep := loadProject(t, "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: \"packages/<% chart %>/package.yaml\", key: version}}}}\n")
 
 	require.Empty(t, rep.Findings)
 	assert.Equal(t, "yaml", p.Spec.Branches[0].Intake.HelmChart.Version.Format)

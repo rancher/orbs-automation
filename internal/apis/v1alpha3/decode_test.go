@@ -119,8 +119,8 @@ spec:
   repo: {name: rancher/charts, managedBy: release-team, defaultBranch: dev-v2.16}
   finalDestination: true
   pullRequests:
-    title: "[{branch}] {package} {chartVersion} {action}"
-    branchPrefix: "bot/{consumer}-"
+    title: "[<% branch %>] <% package %> <% chartVersion %> <% action %>"
+    branchPrefix: "bot/<% consumer %>-"
     labels: [status/auto-created]
     botLabels: [origin/bot]
     pushTo: fork
@@ -137,7 +137,7 @@ spec:
 	assert.Equal(t, Repo{Name: "rancher/charts", ManagedBy: ManagedBy{"release-team"}, DefaultBranch: "dev-v2.16"}, p.Spec.Repo)
 	assert.True(t, p.Spec.FinalDestination)
 	assert.Equal(t, PullRequests{
-		Title: "[{branch}] {package} {chartVersion} {action}", BranchPrefix: "bot/{consumer}-",
+		Title: "[<% branch %>] <% package %> <% chartVersion %> <% action %>", BranchPrefix: "bot/<% consumer %>-",
 		Labels: []string{"status/auto-created"}, BotLabels: []string{"origin/bot"}, PushTo: "fork",
 	}, p.Spec.PullRequests)
 	require.Len(t, p.Spec.Branches, 1, "a mapping is one block")
@@ -236,14 +236,14 @@ spec:
   at:
     file: lock.yaml
     format: yaml
-    key: '.chart-versions."{line|trimprefix:v}".upstream-refs.{stage|replace:stable=prod}.charts.commit'
+    key: '.chart-versions."<% line|trimprefix:v %>".upstream-refs.<% stage|replace:stable=prod %>.charts.commit'
   holds: {kind: commit, stages: [dev, stable], lines: {until: v2.15}, accept: all}
 `)
 
 	assert.Equal(t, Refs{"project": {"rancher-assets"}, "from": {"rancher-charts"}}, h.GetRefs())
 	assert.Equal(t, Locations{{
 		File: "lock.yaml", Format: "yaml",
-		Key: `.chart-versions."{line|trimprefix:v}".upstream-refs.{stage|replace:stable=prod}.charts.commit`,
+		Key: `.chart-versions."<% line|trimprefix:v %>".upstream-refs.<% stage|replace:stable=prod %>.charts.commit`,
 	}}, h.Spec.At)
 	assert.Equal(t, Holds{
 		Kind: "commit", Stages: []string{"dev", "stable"}, Lines: lines.Range{Until: "v2.15"}, Accept: "all",
@@ -260,7 +260,7 @@ spec:
   at:
     - {file: go.mod, key: github.com/rancher/lasso, format: gomod}
     - {file: pkg/plan/go.mod, key: github.com/rancher/lasso, format: gomod, lines: {since: v2.15}}
-  holds: {kind: release, form: "{bareTag}", accept: all}
+  holds: {kind: release, form: "<% bareTag %>", accept: all}
 `)
 
 	assert.Equal(t, Locations{

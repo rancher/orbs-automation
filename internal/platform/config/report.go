@@ -10,9 +10,14 @@ import (
 const RuleUnknownKey = "unknown-key"
 
 // RuleBranchPrefixRedundantVar is the rule of the warning for a branchPrefix that
-// says what the key gero appends to it says already, such as {tag}. A project and
+// says what the key gero appends to it says already, such as <% tag %>. A project and
 // the user file both raise it, so the id is here and not with either.
 const RuleBranchPrefixRedundantVar = "branch-prefix-redundant-var"
+
+// RuleBranchPrefixBraces is the rule of the warning for a user file's branchPrefix
+// written in the brace syntax {name}, which gero still reads there and rewrites as
+// <% name %>.
+const RuleBranchPrefixBraces = "branch-prefix-braces"
 
 // Severity says whether a finding makes the object invalid.
 type Severity int

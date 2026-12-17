@@ -39,20 +39,21 @@ func FromBraces(text string) (string, error) {
 			out.WriteString(strings.ReplaceAll(p.text, Tags.open, Tags.escOpen))
 			continue
 		}
-		inside := p.text
+		var inside strings.Builder
+		inside.WriteString(p.text)
 		for _, m := range p.mods {
-			inside += "|" + m.name
+			inside.WriteString("|" + m.name)
 			if m.arg != "" {
-				inside += ":" + m.arg
+				inside.WriteString(":" + m.arg)
 			}
 		}
-		out.WriteString(Tags.show(inside))
+		out.WriteString(Tags.show(inside.String()))
 	}
 	return out.String(), nil
 }
 
 // Default is the syntax of every text gero fills, and of the package's functions.
-var Default = Braces
+var Default = Tags
 
 // show writes the inside of a placeholder back in the syntax, for a message.
 func (s Syntax) show(inside string) string {

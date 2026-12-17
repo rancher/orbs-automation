@@ -28,7 +28,7 @@ func newSeriesWorld(t *testing.T, extra ...string) *seriesWorld {
 		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "prod", "{project: prod}", "  lines:\n    - {line: v2.16, series: \"9.x\"}\n    - {line: v2.15, series: \"8.x\"}\n"),
 		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons, managedBy: orbs}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16}, {line: v2.15, branch: rel-v2.15}, {line: v2.14, branch: rel-v2.14}]\n"),
-		chaintest.Doc("Holding", "cons-holds-prod", "{project: cons, stream: prod}", "  at: {file: build.yaml, key: prodVersion}\n  holds: {kind: series, form: \"v{major}\"}\n"),
+		chaintest.Doc("Holding", "cons-holds-prod", "{project: cons, stream: prod}", "  at: {file: build.yaml, key: prodVersion}\n  holds: {kind: series, form: \"v<% major %>\"}\n"),
 	}, extra...)
 	return &seriesWorld{
 		graph: chaintest.Load(t, docs...),
@@ -97,7 +97,7 @@ func TestSeriesHoldingsADifferenceTheDocumentAcknowledgesSaysWhy(t *testing.T) {
 		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "prod", "{project: prod}", "  lines:\n    - {line: v2.16, series: \"9.x\"}\n    - {line: v2.15, series: \"8.x\"}\n"),
 		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons, managedBy: orbs}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16}, {line: v2.15, branch: rel-v2.15}]\n"),
-		"apiVersion: graph.gero/v1alpha3\nkind: Holding\nname: cons-holds-prod\nrefs: {project: cons, stream: prod}\nacknowledge:\n  - {rule: series-differs, lines: {since: v2.15, until: v2.15}, reason: held back on purpose}\nspec:\n  at: {file: build.yaml, key: prodVersion}\n  holds: {kind: series, form: \"v{major}\"}\n",
+		"apiVersion: graph.gero/v1alpha3\nkind: Holding\nname: cons-holds-prod\nrefs: {project: cons, stream: prod}\nacknowledge:\n  - {rule: series-differs, lines: {since: v2.15, until: v2.15}, reason: held back on purpose}\nspec:\n  at: {file: build.yaml, key: prodVersion}\n  holds: {kind: series, form: \"v<% major %>\"}\n",
 	)
 
 	got, err := SeriesHoldings(bg, w, w.graph.Project("cons"))

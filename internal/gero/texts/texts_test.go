@@ -20,25 +20,25 @@ func TestDefaultsOnlyUseTheClosedVariables(t *testing.T) {
 }
 
 func TestDefaultTitleAndPrefix(t *testing.T) {
-	assert.Equal(t, "[{branch|trimprefix:release/}] Update {source} to {tag}", DefaultTitle())
+	assert.Equal(t, "[<% branch|trimprefix:release/ %>] Update <% source %> to <% tag %>", DefaultTitle())
 	assert.Equal(t, "bot/", DefaultBranchPrefix(), "the key that gero appends has the source in it")
 	assert.NotContains(t, DefaultTitle(), "\n", "a title is one line")
 }
 
 func TestCommitMessageHasASubjectAndTrailers(t *testing.T) {
 	lines := strings.Split(strings.TrimRight(CommitMessage(), "\n"), "\n")
-	assert.Equal(t, "Update {source} to {tag}", lines[0])
+	assert.Equal(t, "Update <% source %> to <% tag %>", lines[0])
 	assert.Empty(t, lines[1], "a blank line after the subject")
-	assert.Contains(t, CommitMessage(), "Automated update from {sourceRepo} release {tag}")
+	assert.Contains(t, CommitMessage(), "Automated update from <% sourceRepo %> release <% tag %>")
 	last := lines[len(lines)-1]
 	assert.Equal(t, authorship.Trailer, last, "the trailer block is last, so git reads it as trailers")
 }
 
 func TestBodyHasTheSectionsAndTheMarker(t *testing.T) {
 	assert.Contains(t, Body(), "## Summary")
-	assert.Contains(t, Body(), "[`{tag}`]({sourceReleaseURL})")
-	assert.Contains(t, Body(), "## Changes\n{changes}")
-	assert.Contains(t, Body(), "{marker}")
+	assert.Contains(t, Body(), "[`<% tag %>`](<% sourceReleaseURL %>)")
+	assert.Contains(t, Body(), "## Changes\n<% changes %>")
+	assert.Contains(t, Body(), "<% marker %>")
 }
 
 func TestDefaultsAreTrimmedOfTheFileEnding(t *testing.T) {
@@ -55,10 +55,10 @@ func TestStrategyCommitMessageNamesTheStrategyWhatItChangedAndKeepsTheTrailers(t
 	msg := StrategyCommitMessage()
 	lines := strings.Split(strings.TrimRight(msg, "\n"), "\n")
 
-	assert.Equal(t, "Run {strategy}", lines[0], "the subject says which strategy ran")
-	assert.Contains(t, msg, "{changes}")
-	assert.Contains(t, msg, "{source} to {tag}")
-	assert.Contains(t, msg, "{edit}")
+	assert.Equal(t, "Run <% strategy %>", lines[0], "the subject says which strategy ran")
+	assert.Contains(t, msg, "<% changes %>")
+	assert.Contains(t, msg, "<% source %> to <% tag %>")
+	assert.Contains(t, msg, "<% edit %>")
 	assert.Equal(t, authorship.Trailer, lines[len(lines)-1])
 	assert.True(t, strings.HasSuffix(msg, "\n"))
 }
@@ -71,17 +71,17 @@ func TestStepCommitMessageOnlyUsesItsVariables(t *testing.T) {
 func TestStepCommitMessageNamesTheCommandAndKeepsTheTrailers(t *testing.T) {
 	lines := strings.Split(strings.TrimRight(StepCommitMessage(), "\n"), "\n")
 	require.GreaterOrEqual(t, len(lines), 3)
-	assert.Equal(t, "Run `{command}`", lines[0])
+	assert.Equal(t, "Run `<% command %>`", lines[0])
 	assert.Empty(t, lines[1], "a blank line after the subject")
-	assert.Contains(t, StepCommitMessage(), "{phase}")
-	assert.Contains(t, StepCommitMessage(), "{source} to {tag}")
+	assert.Contains(t, StepCommitMessage(), "<% phase %>")
+	assert.Contains(t, StepCommitMessage(), "<% source %> to <% tag %>")
 	assert.Equal(t, authorship.Trailer, lines[len(lines)-1], "the same trailers as the edit's commit")
 }
 
 func TestTheTextsForABumpWithCompanionsUseOnlyTheVariablesOfTheTexts(t *testing.T) {
-	assert.Equal(t, "[{branch|trimprefix:release/}] Update {source} to {tag} and {companions}", DefaultTitleWith())
+	assert.Equal(t, "[<% branch|trimprefix:release/ %>] Update <% source %> to <% tag %> and <% companions %>", DefaultTitleWith())
 	assert.NotContains(t, DefaultTitleWith(), "\n", "a title is one line")
-	assert.True(t, strings.HasPrefix(CommitMessageWith(), "Update {source} to {tag} and {companions}\n"))
+	assert.True(t, strings.HasPrefix(CommitMessageWith(), "Update <% source %> to <% tag %> and <% companions %>\n"))
 	assert.Contains(t, CommitMessageWith(), authorship.Trailer)
 	for name, text := range map[string]string{"title": DefaultTitleWith(), "commit message": CommitMessageWith()} {
 		assert.NoError(t, templates.Validate(text, templates.TextVars), name)
@@ -116,7 +116,7 @@ func TestSyncTextsOnlyUseTheirVariablesAndKeepTheTrailers(t *testing.T) {
 		lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
 		assert.Equal(t, authorship.Trailer, lines[len(lines)-1], "%s: the trailer block is last, so a later run knows the branch is its own", name)
 	}
-	assert.Contains(t, SyncBody(), "{marker}")
+	assert.Contains(t, SyncBody(), "<% marker %>")
 }
 
 func TestTagMessageOnlyUsesItsVariables(t *testing.T) {
@@ -128,8 +128,8 @@ func TestTagMessageNamesTheTagAndWhereItWasMadeFromAndEndsInATrailer(t *testing.
 	msg := TagMessage()
 	lines := strings.Split(strings.TrimRight(msg, "\n"), "\n")
 
-	assert.Equal(t, "{source} {tag}", lines[0], "the subject says what was tagged")
-	assert.Contains(t, msg, "{branch} of {sourceRepo}")
+	assert.Equal(t, "<% source %> <% tag %>", lines[0], "the subject says what was tagged")
+	assert.Contains(t, msg, "<% branch %> of <% sourceRepo %>")
 	assert.Equal(t, "Automation: gero repo tag", lines[len(lines)-1])
 	assert.True(t, strings.HasSuffix(msg, "\n"))
 }
@@ -141,10 +141,10 @@ func TestBackportTextsOnlyUseTheirVariables(t *testing.T) {
 	}
 	assert.NotContains(t, BackportTitle(), "\n", "a title is one line")
 	assert.Equal(t, "[Backport v2.15] Fix the thing", mustRender(t, BackportTitle(), map[string]string{"line": "v2.15", "title": "Fix the thing"}))
-	assert.Contains(t, BackportBody(), "{marker}")
-	assert.Contains(t, BackportBody(), "{url}", "the body links the PR it carries")
-	assert.Contains(t, BackportBody(), "{commits}")
-	assert.Contains(t, BackportBody(), "{conflicts}")
+	assert.Contains(t, BackportBody(), "<% marker %>")
+	assert.Contains(t, BackportBody(), "<% url %>", "the body links the PR it carries")
+	assert.Contains(t, BackportBody(), "<% commits %>")
+	assert.Contains(t, BackportBody(), "<% conflicts %>")
 	assert.NotContains(t, BackportBody(), "@", "no mention: it would notify someone")
 }
 
@@ -162,14 +162,14 @@ func TestBackportBundleTextsOnlyUseTheirVariables(t *testing.T) {
 	}
 	assert.NotContains(t, BackportBundleTitle(), "\n", "a title is one line")
 	assert.Equal(t, "[Backport v2.15] Backport of: #12, #15", mustRender(t, BackportBundleTitle(), map[string]string{"line": "v2.15", "numbers": "#12, #15"}))
-	for _, want := range []string{"{prs}", "{commits}", "{skipped}", "{conflicts}", "{marker}", "{branch}"} {
+	for _, want := range []string{"<% prs %>", "<% commits %>", "<% skipped %>", "<% conflicts %>", "<% marker %>", "<% branch %>"} {
 		assert.Contains(t, BackportBundleBody(), want)
 	}
 	assert.NotContains(t, BackportBundleBody(), "@", "no mention: it would notify someone")
 }
 
 func TestBackportBodyOfASinglePRHasAPlaceForWhatWasAlreadyThere(t *testing.T) {
-	assert.Contains(t, BackportBody(), "{skipped}", "a bundle that fell back to one PR says which were left out")
+	assert.Contains(t, BackportBody(), "<% skipped %>", "a bundle that fell back to one PR says which were left out")
 }
 
 func TestTheTextsReadTheNamesTheAccountGivesTheirCommand(t *testing.T) {

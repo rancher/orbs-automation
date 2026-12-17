@@ -120,7 +120,7 @@
         },
         "file": {
           "type": "string",
-          "description": "File is the file of the release that is a helmChart's packaged chart, a name\ntemplate; {name}-{version}.tgz when it is not written."
+          "description": "File is the file of the release that is a helmChart's packaged chart, a name\ntemplate; \u003c% name %\u003e-\u003c% version %\u003e.tgz when it is not written."
         },
         "lines": {
           "$ref": "#/$defs/Range"
@@ -593,7 +593,7 @@
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "IntakePlace is a place in the receiving repo: a file and a key, templates over {chart}, and the format."
+      "description": "IntakePlace is a place in the receiving repo: a file and a key, templates over \u003c% chart %\u003e, and the format."
     },
     "KubernetesRange": {
       "properties": {

@@ -249,12 +249,19 @@ func Load(in Inputs) (Settings, error) {
 		return Settings{}, err
 	}
 
-	s.Fork, s.GitHubUser, s.BranchPrefix, s.PushTo = fc.Fork, fc.GitHubUser, fc.BranchPrefix, fc.PushTo
-	if err := templates.Validate(fc.BranchPrefix, templates.PrefixVars); err != nil {
+	s.Fork, s.GitHubUser, s.PushTo = fc.Fork, fc.GitHubUser, fc.PushTo
+	if s.BranchPrefix, err = userBranchPrefix(fc.BranchPrefix); err != nil {
 		return Settings{}, fmt.Errorf("%s: branchPrefix: %w", label, err)
 	}
-	for _, v := range templates.PrefixRepeats(fc.BranchPrefix) {
-		s.Warnings = append(s.Warnings, fmt.Sprintf("%s: branchPrefix uses {%s}, which the key gero appends to the prefix says already: remove it [%s]",
+	if s.BranchPrefix != fc.BranchPrefix {
+		s.Warnings = append(s.Warnings, fmt.Sprintf("%s: branchPrefix is written in {name}, which gero still reads here: write %q [%s]",
+			userFileLabel(in.UserFileName), s.BranchPrefix, config.RuleBranchPrefixBraces))
+	}
+	if err := templates.Validate(s.BranchPrefix, templates.PrefixVars); err != nil {
+		return Settings{}, fmt.Errorf("%s: branchPrefix: %w", label, err)
+	}
+	for _, v := range templates.PrefixRepeats(s.BranchPrefix) {
+		s.Warnings = append(s.Warnings, fmt.Sprintf("%s: branchPrefix uses <%% %s %%>, which the key gero appends to the prefix says already: remove it [%s]",
 			userFileLabel(in.UserFileName), v, config.RuleBranchPrefixRedundantVar))
 	}
 	if err := checkRole("pushTo", fc.PushTo); err != nil {
@@ -463,4 +470,15 @@ func splitWords(key string, sep rune) string {
 		b.WriteRune(r)
 	}
 	return b.String()
+}
+
+// userBranchPrefix is the user file's branchPrefix in the syntax every text is
+// written in. The user file is the user's, not gero's, so a prefix still written in
+// the brace syntax {name} is read and rewritten as <% name %>; one that already has
+// a <% is taken as it is.
+func userBranchPrefix(prefix string) (string, error) {
+	if strings.Contains(prefix, "<%") {
+		return prefix, nil
+	}
+	return templates.FromBraces(prefix)
 }

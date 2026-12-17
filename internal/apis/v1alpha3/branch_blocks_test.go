@@ -105,7 +105,7 @@ func TestAHoldingsStageIsAStageOfTheBlocksItsLinesFallIn(t *testing.T) {
 	lines := doc("RancherLines", "rancher", "", "  lines:\n    - id: v2.16\n    - id: v2.15\n")
 	charts := doc("Project", "charts", "", "  repo: {name: acme/charts}\n")
 	chartStream := doc("Stream", "chart", "{project: charts}", "  scheme: semver\n  universal: true\n")
-	chartArtifact := doc("Artifact", "chart-file", "{stream: chart}", "  kind: file\n  name: chart-{version}.tgz\n")
+	chartArtifact := doc("Artifact", "chart-file", "{stream: chart}", "  kind: file\n  name: chart-<% version %>.tgz\n")
 	holder := doc("Project", "holder", "", `  repo: {name: acme/holder}
   branches:
     - {layout: perLine, stages: [dev, stable], lines: [{line: v2.16, branch: {dev: d, stable: s}}]}

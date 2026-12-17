@@ -24,7 +24,7 @@ func setValueWith(file, format, key, value string) map[string][]string {
 
 func applySetValue(t *testing.T, tree files, with map[string][]string) (Result, error) {
 	t.Helper()
-	a, err := setValue{}.Configure(setValueWith("{f}", "regex", "{k}", "{v}"))
+	a, err := setValue{}.Configure(setValueWith("<% f %>", "regex", "<% k %>", "<% v %>"))
 	require.NoError(t, err)
 	return a.Apply(bg, tree, StrategyInput{With: with})
 }

@@ -78,7 +78,7 @@ func (chartsReleaseEntry) Name() string { return "chartsReleaseEntry" }
 
 // Configure reads `with`: charts, a chart or a list of them, and chartBase, the
 // chart's base version for the release (the name of a compute step, such as
-// "{chartBase}"), and nothing else.
+// "<% chartBase %>"), and nothing else.
 func (s chartsReleaseEntry) Configure(with map[string][]string) (Applier, error) {
 	if err := takesOnly(s.Name(), with, "charts", "chartBase"); err != nil {
 		return nil, err

@@ -48,7 +48,7 @@ spec:
   at:
     - {file: chart/values.yaml, key: global.kubectl.tag, format: yaml}
     - {file: chart/Chart.yaml, key: 'image: rancher/kuberlr-kubectl:(\S+)$', format: regex}
-  holds: {kind: release, form: "{tag}", lines: {until: v2.15}}
+  holds: {kind: release, form: "<% tag %>", lines: {until: v2.15}}
 ---
 # From v2.16 the charts are in charts/: rancher-compliance, and rancher-compliance-crd, which holds no image. The tag is held in
 # one place, the values file of rancher-compliance; its Chart.yaml no longer lists images.
@@ -59,4 +59,4 @@ refs: {project: compliance-operator, artifact: kuberlr-kubectl-image}
 spec:
   at:
     - {file: charts/rancher-compliance/values.yaml, key: global.kubectl.tag, format: yaml}
-  holds: {kind: release, form: "{tag}", lines: {since: v2.16}}
+  holds: {kind: release, form: "<% tag %>", lines: {since: v2.16}}

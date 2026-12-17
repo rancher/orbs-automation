@@ -18,7 +18,7 @@ type ArtifactSpec struct {
 	Kind string `yaml:"kind"` // image, file, helmChart or gomod
 	Name string `yaml:"name"` // an image's repository path, a file name template, a chart's name or a Go module path
 	// File is the file of the release that is a helmChart's packaged chart, a name
-	// template; {name}-{version}.tgz when it is not written.
+	// template; <% name %>-<% version %>.tgz when it is not written.
 	File       string      `yaml:"file"`
 	Lines      lines.Range `yaml:"lines"`
 	Registries []string    `yaml:"registries"`

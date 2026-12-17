@@ -24,7 +24,7 @@ const (
 
 // helmChartFile is the file of a release that is a Helm chart's package, by Helm's
 // own naming, when the Artifact does not say another.
-const helmChartFile = "-{version}.tgz"
+const helmChartFile = "-<% version %>.tgz"
 
 // SetDefaults fills the file a pin reads, for an Artifact that pins, and the file
 // of a helmChart, Helm's package name for it. Its registries, when it names none,
@@ -94,11 +94,11 @@ func validateThing(r *config.Report, path, kind string, kindOK bool, t ArtifactP
 	switch {
 	case t.Name == "":
 		r.Errorf(path+".name", "is required")
-	case kindOK && kind == ArtifactImage && strings.ContainsAny(t.Name, "{}"):
+	case kindOK && kind == ArtifactImage && strings.Contains(t.Name, "<%"):
 		r.Errorf(path+".name", "%q is a repository path and has no variables", t.Name)
 	case kindOK && kind == ArtifactImage && strings.ContainsAny(t.Name, " \t"):
 		r.Errorf(path+".name", "%q is a repository path and has no space", t.Name)
-	case kindOK && kind == ArtifactGoMod && strings.ContainsAny(t.Name, "{} \t"):
+	case kindOK && kind == ArtifactGoMod && (strings.Contains(t.Name, "<%") || strings.ContainsAny(t.Name, " \t")):
 		r.Errorf(path+".name", "%q is a module path and has no variables or space", t.Name)
 	case kindOK && kind == ArtifactHelmChart && !slug.MatchString(t.Name):
 		r.Errorf(path+".name", "%q must be a chart's name: lowercase letters, digits and dashes", t.Name)
@@ -170,7 +170,7 @@ func (a *Artifact) validatePins(r *config.Report, kindOK bool) {
 		return
 	}
 	switch {
-	case strings.ContainsAny(file, "{}"):
+	case strings.Contains(file, "<%"):
 		r.Errorf("spec.pins.file", "%q is a path in the repo and has no variables", file)
 	case path.IsAbs(file):
 		r.Errorf("spec.pins.file", "%q must be relative to the repo", file)

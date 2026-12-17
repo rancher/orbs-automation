@@ -132,7 +132,7 @@ func (f *fakeWorkspace) docs() []string {
 			docs = append(docs, chaintest.Doc("Project", c.Name, "", projectBody(c)))
 		}
 		name := fmt.Sprintf("%s-h%d", c.Name, i)
-		file, key, form, accept := orDefault(l.File, "build.yaml"), orDefault(l.Key, "defaultSccOperatorImage"), orDefault(l.Form, "{image}:{tag}"), orDefault(l.Accept, "stable")
+		file, key, form, accept := orDefault(l.File, "build.yaml"), orDefault(l.Key, "defaultSccOperatorImage"), orDefault(l.Form, "<% image %>:<% tag %>"), orDefault(l.Accept, "stable")
 		holds := fmt.Sprintf("  holds: {kind: release, form: %q, accept: %s", form, accept)
 		if l.HoldsLines != "" {
 			holds += ", lines: " + l.HoldsLines
