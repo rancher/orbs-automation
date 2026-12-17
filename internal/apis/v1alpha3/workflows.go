@@ -19,6 +19,9 @@ type WorkflowsConfig struct {
 // WorkflowsConfigSpec is the fields of WorkflowsConfig.
 type WorkflowsConfigSpec struct {
 	Workflows []Workflow `yaml:"workflows"`
+	// Manifest is false to render no GERO.md beside the workflows; it is
+	// rendered when left out.
+	Manifest *bool `yaml:"manifest"`
 }
 
 // Workflow is one template and where it is rendered: the file it writes on each

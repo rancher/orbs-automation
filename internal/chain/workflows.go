@@ -10,6 +10,9 @@ import (
 type Workflows struct {
 	Name    string     // the name of the WorkflowsConfig
 	Entries []Workflow // in the order written
+	// Manifest says a GERO.md is rendered beside the workflows, as it is unless
+	// the config turns it off.
+	Manifest bool
 }
 
 // Workflow is one template, the file it writes on a branch, and the lines it

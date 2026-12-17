@@ -32,6 +32,16 @@ func TestWorkflowsOfIsTheConfigAsWritten(t *testing.T) {
 	}, w.Entries)
 }
 
+func TestWorkflowsOfRendersTheManifestUnlessTheConfigTurnsItOff(t *testing.T) {
+	assert.True(t, WorkflowsOf(workflowsDoc()).Manifest, "left out")
+
+	for _, on := range []bool{true, false} {
+		doc := workflowsDoc()
+		doc.Spec.Manifest = &on
+		assert.Equal(t, on, WorkflowsOf(doc).Manifest)
+	}
+}
+
 func TestWorkflowsForALineAreThoseWhoseLinesHoldIt(t *testing.T) {
 	w := WorkflowsOf(workflowsDoc())
 	templates := func(line string) []string {

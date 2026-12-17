@@ -48,6 +48,14 @@ func TestTheMockBROConfigLoads(t *testing.T) {
 	}, paths)
 }
 
+func TestARepoConfigMayTurnOffTheManifest(t *testing.T) {
+	w, rep := LoadRepo(repo(repoWorkflows+"  manifest: false\n"), ctx)
+
+	require.NoError(t, rep.Err())
+	require.NotNil(t, w.Spec.Manifest)
+	assert.False(t, *w.Spec.Manifest)
+}
+
 func TestAnotherKindInARepoConfigIsAnError(t *testing.T) {
 	w, rep := LoadRepo(repo(repoWorkflows+`---
 apiVersion: graph.gero/v1alpha3
