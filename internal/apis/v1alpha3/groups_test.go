@@ -11,6 +11,7 @@ import (
 func TestTheGroupsAreAtV1alpha3(t *testing.T) {
 	assert.Equal(t, "graph.gero/v1alpha3", GraphAPIVersion)
 	assert.Equal(t, "mechanics.gero/v1alpha3", MechanicsAPIVersion)
+	assert.Equal(t, "config.gero/v1alpha3", ConfigAPIVersion)
 }
 
 func TestEachKindIsInItsGroup(t *testing.T) {
@@ -18,6 +19,7 @@ func TestEachKindIsInItsGroup(t *testing.T) {
 		assert.Equal(t, "graph.gero/v1alpha3", APIVersionOf(kind), kind)
 	}
 	assert.Equal(t, "mechanics.gero/v1alpha3", APIVersionOf(KindEdit))
+	assert.Equal(t, "config.gero/v1alpha3", APIVersionOf(KindWorkflowsConfig))
 }
 
 func TestAFileMayHoldDocumentsOfEveryGroup(t *testing.T) {
