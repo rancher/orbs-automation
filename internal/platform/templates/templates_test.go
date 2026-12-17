@@ -83,7 +83,7 @@ func TestValidate(t *testing.T) {
 }
 
 func TestRenderModifiers(t *testing.T) {
-	vars := map[string]string{"line": "v2.16", "stage": "stable", "name": "rancher shell", "tag": "v0.9.1-rc.2", "empty": ""}
+	vars := map[string]string{"line": "v2.16", "stage": "stable", "name": "rancher shell", "tag": "v0.9.1-rc.2", "empty": "", "k3s": "v1.35.12+k3s1", "meta": "1.2.3+a+b"}
 	tests := []struct {
 		name, text, want string
 	}{
@@ -96,6 +96,13 @@ func TestRenderModifiers(t *testing.T) {
 		{"replace of a whole value", "<% stage|replace:stable=prod %>", "prod"},
 		{"replace of a value that is another", "<% stage|replace:dev=dev %>", "stable"},
 		{"replace is not a substring replace", "<% name|replace:rancher=x %>", "rancher shell"},
+		{"replaceall replaces every occurrence", "<% meta|replaceall:+=. %>", "1.2.3.a.b"},
+		{"replaceall of a k3s release for its image", "<% k3s|replaceall:+=- %>", "v1.35.12-k3s1"},
+		{"replaceall of what is not there", "<% line|replaceall:+=- %>", "v2.16"},
+		{"replaceall to nothing", "<% name|replaceall: = %>", "ranchershell"},
+		{"imagetag writes build metadata with an underscore", "<% k3s|imagetag %>", "v1.35.12_k3s1"},
+		{"imagetag of every plus", "<% meta|imagetag %>", "1.2.3_a_b"},
+		{"imagetag of a version with none", "<% tag|imagetag %>", "v0.9.1-rc.2"},
 		{"modifiers apply left to right", "<% tag|trimprefix:v|upper %>", "0.9.1-RC.2"},
 		{"a chain of two replaces", "<% stage|replace:dev=d|replace:stable=p %>", "p"},
 		{"a modifier on an empty value", "a<% empty|upper %>b", "ab"},
@@ -124,6 +131,9 @@ func TestModifierErrors(t *testing.T) {
 		{"replace without FROM=TO", "<% a|replace:abc %>", "replace needs FROM=TO"},
 		{"replace with an empty FROM", "<% a|replace:=x %>", "replace needs FROM=TO"},
 		{"upper with an argument", "<% a|upper:x %>", "upper takes no argument"},
+		{"imagetag with an argument", "<% a|imagetag:- %>", "imagetag takes no argument"},
+		{"replaceall without FROM=TO", "<% a|replaceall:+ %>", "replaceall needs FROM=TO"},
+		{"replaceall with an empty FROM", "<% a|replaceall:=x %>", "replaceall needs FROM=TO"},
 		{"a modifier on a name that is not a name", "<% a b|upper %>", "is not a placeholder name"},
 		{"a modifier on an unknown placeholder", "<% nope|upper %>", "unknown placeholder <% nope %>"},
 	}
@@ -162,6 +172,8 @@ func TestCheckReversible(t *testing.T) {
 		{"upper loses the case", "<% tag|upper %>", false},
 		{"lower loses the case", "<% tag|lower %>", false},
 		{"title loses the case", "<% tag|title %>", false},
+		{"imagetag loses which were pluses", "<% tag|imagetag %>", false},
+		{"replaceall loses which were replaced", "<% tag|replaceall:+=- %>", false},
 		{"a lossy one among reversible ones", "<% tag|trimprefix:v|upper %>", false},
 		{"a lossy one in the second placeholder", "<% image %>:<% tag|lower %>", false},
 	}
