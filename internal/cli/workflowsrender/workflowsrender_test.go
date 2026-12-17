@@ -171,7 +171,7 @@ func TestRenderWritesTheLineBranchFilesFromAutomationCore(t *testing.T) {
 	dir := cloneOf(t, up)
 	out := t.TempDir()
 
-	res, err := render(ctx, newWorkspace(t, true), dir, nil, Options{Line: "2.13", Out: out})
+	res, err := render(ctx, newWorkspace(t, true), dir, nil, Options{Target: "2.13", Out: out})
 
 	require.NoError(t, err)
 	assert.Equal(t, Result{
@@ -199,7 +199,7 @@ func TestRenderOfARepoWithNoAutomationCoreReadsItsDefaultBranch(t *testing.T) {
 	up, _, mainCommit := upstream(t, false)
 	out := t.TempDir()
 
-	res, err := render(ctx, newWorkspace(t, false), cloneOf(t, up), nil, Options{Branch: "main", Out: out})
+	res, err := render(ctx, newWorkspace(t, false), cloneOf(t, up), nil, Options{Target: "main", Out: out})
 
 	require.NoError(t, err)
 	assert.Equal(t, "main", res.ConfigBranch)
@@ -219,11 +219,11 @@ func TestRenderNeedsOneTargetItKnows(t *testing.T) {
 		opts Options
 		want []string
 	}{
-		"no target":          {Options{Out: t.TempDir()}, []string{"--branch", "--line", "main", "release/v9.x"}},
-		"a branch it lacks":  {Options{Branch: "release/v1.x", Out: t.TempDir()}, []string{"release/v1.x", "main", "release/v9.x"}},
-		"a line it lacks":    {Options{Line: "v2.9", Out: t.TempDir()}, []string{"v2.9", "v2.13"}},
-		"an unknown project": {Options{Project: "nope", Line: "v2.13", Out: t.TempDir()}, []string{"nope"}},
-		"no directory":       {Options{Line: "v2.13"}, []string{"--out"}},
+		"no target":          {Options{Out: t.TempDir()}, []string{"<line>", "main", "release/v9.x"}},
+		"a branch it lacks":  {Options{Target: "release/v1.x", Out: t.TempDir()}, []string{"release/v1.x is not a target line or branch", "main", "release/v9.x"}},
+		"a line it lacks":    {Options{Target: "v2.9", Out: t.TempDir()}, []string{"v2.9 is not a target line or branch", "v2.13"}},
+		"an unknown project": {Options{Project: "nope", Target: "v2.13", Out: t.TempDir()}, []string{"nope"}},
+		"no directory":       {Options{Target: "v2.13"}, []string{"--out"}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

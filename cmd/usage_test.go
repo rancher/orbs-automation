@@ -232,10 +232,9 @@ func TestUsageErrorOfTheFlagsACommandRequires(t *testing.T) {
 		args []string
 		want string
 	}{
-		"a required flag left out":                       {[]string{"workflows", "render", "--branch", "main"}, `required flag(s) "out" not set`},
-		"flags that exclude each other":                  {[]string{"workflows", "render", "--branch", "main", "--line", "v2.13", "--out", "x"}, "[branch line] were all set"},
-		"flags of another command":                       {[]string{"repo", "tag", "v2.15", "--minor", "--major"}, "[major minor] were all set"},
-		"neither of two flags, one of which is required": {[]string{"workflows", "render", "--out", "x"}, "at least one of the flags in the group [branch line] is required"},
+		"a required flag left out":      {[]string{"workflows", "render", "main"}, `required flag(s) "out" not set`},
+		"flags that exclude each other": {[]string{"repo", "tag", "v2.15", "--minor", "--major"}, "[major minor] were all set"},
+		"no line, with the flag given":  {[]string{"workflows", "render", "--out", "x"}, "missing <line> (got 0 arguments, needs 1 or 2)"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

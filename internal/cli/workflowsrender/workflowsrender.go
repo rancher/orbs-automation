@@ -47,6 +47,7 @@ type Options struct {
 	Project string // by config name or slug; "" for the repository of the working directory
 	Branch  string // the target branch, or
 	Line    string // the line whose branch is the target
+	Target  string // the target: a line, or one of its branches
 	Out     string // the directory the files are written under, each at its path
 }
 
