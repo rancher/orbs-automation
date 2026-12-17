@@ -221,9 +221,11 @@ func TestTheManifestRecordsWhatMadeEachFile(t *testing.T) {
 	release := `jobs:
   build:
     steps:
-      - uses: actions/checkout@v6
-      - uses: rancher/ecm-distro-tools/actions/publish-image@v0.77
-      - uses: actions/checkout@v6
+      - uses: <% action:actions/checkout@v6 %>
+      - uses: <% action:rancher/ecm-distro-tools/actions/publish-image@v0.77 %>
+      - uses: <% action:actions/checkout@v6 %>
+      - uses: actions/setup-go@v6
+      - k3s: '<% k3s:1.31 %>'
 `
 	c := clone(map[string]string{"templates/ci.yaml.tmpl": ci, "templates/release.yaml.tmpl": release}, map[string]string{"release/v9.x": "module x\n\ngo 1.25.3\n"})
 	in := manifestInput(t,
@@ -269,11 +271,12 @@ func TestTheManifestRecordsWhatMadeEachFile(t *testing.T) {
 
 | What | Resolved to |
 |---|---|
-| The newest k3s release of Kubernetes 1.31 | `+"`v1.31.14+k3s1` |\n"+
-		"| The newest k3s release of Kubernetes 1.33 | `v1.33.9+k3s2` |\n"+
-		"| The Go toolchain of the branch's go.mod | `go1.25.3` |\n"+
-		"| `actions/checkout@v6` | v6.0.2 at `"+checkout+"` |\n"+
-		"| `rancher/ecm-distro-tools@v0.77` | v0.77.1 at `"+publish+"` |\n", string(files[2].Content))
+| `+"`action:actions/checkout@v6` | v6.0.2 at `"+checkout+"` |\n"+
+		"| `action:rancher/ecm-distro-tools/actions/publish-image@v0.77` | v0.77.1 at `"+publish+"` |\n"+
+		"| `k3s:$k8sMax` (1.33) | `v1.33.9+k3s2` |\n"+
+		"| `k3s:$k8sMin` (1.31) | `v1.31.14+k3s1` |\n"+
+		"| `k3s:1.31` | `v1.31.14+k3s1` |\n"+
+		"| The Go toolchain of the branch's go.mod | `go1.25.3` |\n", string(files[2].Content))
 }
 
 func TestTheManifestIsKeptWhenOnlyWhatRenderedTheFilesChanged(t *testing.T) {
@@ -401,16 +404,19 @@ func TestAValueIsResolvedOnlyWhenATemplateReadsIt(t *testing.T) {
 	assert.Empty(t, res.asked)
 }
 
-func TestEveryUsesLineIsPinnedButTheRepoOwnAndLocalOnes(t *testing.T) {
+func TestOnlyTheActionResolverPinsAUsesLine(t *testing.T) {
 	tmpl := `jobs:
   ci:
     uses: rancher/backup-restore-operator/.github/workflows/ci.yaml@<% automationCore %>
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: <% action:actions/checkout@v6 %>
       - name: publish
-        uses: "rancher/ecm-distro-tools/actions/publish-image@v0.77" # was v0.77.0
+        uses: <% action:rancher/ecm-distro-tools/actions/publish-image@v0.77 %>
+      - uses: actions/checkout@v6
+      - uses : actions/setup-go@v6
+      - uses: rancher/backup-restore-operator/actions/test-deps@automation-core
       - uses: ./actions/local
       - uses: docker://alpine:3
 `
@@ -430,10 +436,23 @@ func TestEveryUsesLineIsPinnedButTheRepoOwnAndLocalOnes(t *testing.T) {
       - uses: actions/checkout@`+checkout+` # v6.0.2
       - name: publish
         uses: rancher/ecm-distro-tools/actions/publish-image@`+publish+` # v0.77.1
+      - uses: actions/checkout@v6
+      - uses : actions/setup-go@v6
+      - uses: rancher/backup-restore-operator/actions/test-deps@automation-core
       - uses: ./actions/local
       - uses: docker://alpine:3
-`, body(t, files[0]))
+`, body(t, files[0]), "only placeholders are transformed")
 	assert.Equal(t, map[string]int{"action actions/checkout@v6": 1, "action rancher/ecm-distro-tools@v0.77": 1}, res.asked)
+}
+
+func TestAnActionWithNoReleaseIsAnError(t *testing.T) {
+	c := clone(map[string]string{"t.tmpl": "- uses: <% action:actions/nope@v1 %>\n"}, nil)
+
+	_, err := Render(ctx, c, newResolver(), input(t, chain.Workflow{Template: "t.tmpl", Path: "w.yaml"}), v9)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "t.tmpl")
+	assert.Contains(t, err.Error(), "no release of actions/nope for v1")
 }
 
 func TestALineGetsOnlyTheWorkflowsWhoseLinesHoldIt(t *testing.T) {
