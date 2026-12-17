@@ -59,8 +59,8 @@ var (
 	PrefixVars = Join(TargetNames)
 	// WorkflowVars: a workflow template, for one target branch.
 	WorkflowVars = Join([]string{"line", "branch"}, SeriesNames, []string{ToolchainName}, WorkflowNames)
-	// WorkflowLookups: the lookups a workflow template may use.
-	WorkflowLookups = []string{LookupK3s}
+	// WorkflowResolvers: the resolvers a workflow template may use.
+	WorkflowResolvers = []string{ResolverAction, ResolverK3s}
 )
 
 // Join is the names of several groups, in order, each once.

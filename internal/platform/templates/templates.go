@@ -45,6 +45,13 @@ type modifier struct {
 	lookup    bool
 }
 
+// lookupNames, Lookup and Lookups are left for the stub of resolvers.
+var lookupNames = []string{}
+
+type Lookup func(ctx context.Context, value string) (string, error)
+
+type Lookups map[string]Lookup
+
 // modifierNames are the modifiers there are.
 var modifierNames = []string{"upper", "lower", "title", "trimprefix", "trimsuffix", "replace", "replaceall", "imagetag"}
 

@@ -178,7 +178,7 @@ func (v *values) render(ctx context.Context, template string) (data, out []byte,
 		return nil, nil, err
 	}
 	text := string(data)
-	if err := templates.ValidateWith(text, templates.WorkflowVars, templates.WorkflowLookups); err != nil {
+	if err := templates.ValidateWith(text, templates.WorkflowVars, templates.WorkflowResolvers); err != nil {
 		return nil, nil, err
 	}
 	uses, err := templates.Placeholders(text)
@@ -192,14 +192,14 @@ func (v *values) render(ctx context.Context, template string) (data, out []byte,
 		}
 		v.names[name] = vars[name]
 	}
-	k3s := func(ctx context.Context, minor string) (string, error) {
-		release, err := v.res.K3s(ctx, minor)
+	k3s := func(ctx context.Context, c templates.Call) (string, error) {
+		release, err := v.res.K3s(ctx, c.Value)
 		if err == nil {
-			v.k3s[minor] = release
+			v.k3s[c.Value] = release
 		}
 		return release, err
 	}
-	rendered, err := templates.RenderWith(ctx, text, vars, templates.Lookups{templates.LookupK3s: k3s})
+	rendered, err := templates.RenderWith(ctx, text, vars, templates.Resolvers{templates.ResolverK3s: k3s})
 	if err != nil {
 		return nil, nil, err
 	}
