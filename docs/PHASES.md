@@ -92,7 +92,7 @@ Themes in rough dependency order, not promises. Only stable tags are released.
 * **Tracking issues:** a versioned state block, a read-only rendered view and labels including stale, with fixture-driven tests ([METADATA](specs/METADATA.md)).
 * **The reconciler:** `gero ci:reconcile` on a cron and on `repository_dispatch`, per-operation locks and backoff, observing human-pushed tags first.
 * **The chain in CI**, tracked end to end, beside and then replacing today's scripts.
-* **Shared workflows and rendered ones:** reusable workflows pinned by `gero` tag or SHA, and rendered workflows from `WorkflowsConfig`, the release workflow last because signing makes it the most sensitive.
+* **Rendered workflows:** every workflow of a branch rendered in full from `WorkflowsConfig`, calling the repo's composite actions pinned to a commit, the release workflow among them, as signing needs it on the tagged branch.
 * **`VERSION.md`** generated from `branches.lines` and `RancherLines`, and `gero lines sync` for the lifecycle dates.
 * **Release trains beyond tracking:** tag creation from the tracker, `repository_dispatch` where cron latency hurts, a stream's `requiresPrerelease` enforced for tags made outside `gero repo tag`.
 * **"Branch for X"** automation, and hardening ahead of v2.

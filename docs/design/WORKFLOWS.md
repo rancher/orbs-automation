@@ -6,16 +6,17 @@ It is modelled on the `automation-core` branches of [backup-restore-operator](..
 
 ## What `gero` manages
 
-A workflow's logic lives in one of three places:
+A workflow and its logic live in one of three places:
 
 | Where | For | How a branch gets it |
 |---|---|---|
-| **Inline on the branch** | Workflows that sign, attest or read Vault: the release workflow above all | Rendered from a template, onto each branch |
-| **The repo's `automation-core` branch**, as a reusable workflow or a composite action | Logic shared by every branch: tests, head builds, scans | A rendered stub on each branch calls it, pinned to a commit |
+| **The workflow, on the branch** | Every workflow a branch runs: CI, head builds, the release, scans | Rendered in full from a template, onto each branch |
+| **The repo's `automation-core` branch**, as composite actions | The steps shared by every branch | The rendered workflows call them, pinned to a commit |
 | **The default branch only** | Workflows that GitHub runs only from the default branch: those started by a schedule or a comment (Renovate, port PRs, stale issues) | Not managed |
 
 * **The release workflow is rendered onto the branch it releases.** Keyless signing and attestation take the workflow's source from the OIDC token, so the workflow that signs has to be on the tagged branch ([APP_CONFIG](../specs/APP_CONFIG.md#placement)).
-* **A stub is rendered too.** It is small, but it carries the pin of what it calls and the inputs that differ between branches.
+* **The rest are rendered in full too,** not kept as reusable workflows on `automation-core` called from a rendered stub. In a template `gero` pins every `uses:` line, the repo's own actions at the commit it renders from; a reusable workflow's own pins would be kept by hand, and the actions it calls would roll with `@automation-core`. Values a branch differs by are read directly, with no inputs to pass through, and the file on the branch is what runs.
+* **Jobs two workflows of a branch share** are written once, in the workflow rendered for them, which takes `workflow_call`; the other calls it as `./.github/workflows/<file>`, the copy on the same commit. BRO's release workflow runs its CI this way.
 * **Default-branch workflows are outside `gero`.** A copy of one on a release branch never runs.
 
 ## Where templates live
@@ -65,17 +66,19 @@ A template is the workflow file as written, with placeholders in `<% %>`. A plac
 
 ```yaml
 jobs:
-  ci:
-    uses: rancher/backup-restore-operator/.github/workflows/ci.yaml@<% automationCore %>
-    with:
-      k3s_versions: '["<% k8sMin|k3s|replaceall:+=- %>", "<% k8sMax|k3s|replaceall:+=- %>"]'
-      go_image: 'go<% goMinor %>'
-  scan:
+  lint:
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/rancher/ci-image/go<% goMinor %>
     steps:
       - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.ref_name }}
+      - uses: rancher/backup-restore-operator/actions/sync-bin-deps@<% automationCore %>
+  test:
+    strategy:
+      matrix:
+        k3s:
+          - '<% k8sMin|k3s|replaceall:+=- %>'
+          - '<% k8sMax|k3s|replaceall:+=- %>'
 ```
 
 * **`<% %>` collides with nothing a workflow holds:** not GitHub's `${{ }}`, not a YAML flow map, not bash's `[[ ]]`, `${x%y}` or heredocs. A value that starts with a placeholder is still valid YAML unquoted, so an editor can read a template. Spaces inside are optional: `<%line%>` is `<% line %>`. `<%%` is a literal `<%`.
@@ -107,7 +110,7 @@ The names a template may read are a closed set, kept with the other places' name
 
 * **A value that can fall behind is resolved when a pull request is built,** never stored: what is newest then is what is written. That is every lookup, every `uses:` pin, `automationCore` and `geroVersion`.
 * **Stable releases only.**
-* **The repo's own reusable workflows and actions are pinned to a commit,** not to the `automation-core` branch. A change made once on `automation-core` still reaches every branch, through the pull request of the next `sync`, and a bad push to `automation-core` reaches none until that is merged.
+* **The repo's own actions are pinned to a commit,** not to the `automation-core` branch. A change made once on `automation-core` still reaches every branch, through the pull request of the next `sync`, and a bad push to `automation-core` reaches none until that is merged.
 
 ## Renovate
 
