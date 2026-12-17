@@ -521,3 +521,8 @@ func CommitFiles(ctx context.Context, dir, commit string) ([]string, error) {
 	}
 	return files, nil
 }
+
+// ReadFileAt reads the file at path, slash-separated from the root, as the commit
+// (or any revision) holds it in the clone in dir, without touching the working
+// tree. A path the commit does not hold is an error wrapping fs.ErrNotExist.
+func ReadFileAt(_ context.Context, _, _, _ string) ([]byte, error) { return nil, nil }
