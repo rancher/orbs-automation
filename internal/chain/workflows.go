@@ -8,9 +8,8 @@ import (
 // Workflows is a repo's own config as the domain reads it: which of the repo's
 // workflow templates are rendered onto which of its lines (docs/design/WORKFLOWS.md).
 type Workflows struct {
-	Name        string     // the name of the WorkflowsConfig
-	GeroVersion string     // the gero it was written for; metadata, pinning nothing
-	Entries     []Workflow // in the order written
+	Name    string     // the name of the WorkflowsConfig
+	Entries []Workflow // in the order written
 }
 
 // Workflow is one template, the file it writes on a branch, and the lines it
@@ -23,7 +22,7 @@ type Workflow struct {
 
 // WorkflowsOf is the domain's view of a WorkflowsConfig, defaulted and valid.
 func WorkflowsOf(doc *v1alpha3.WorkflowsConfig) Workflows {
-	w := Workflows{Name: doc.Name, GeroVersion: doc.Spec.Gero.Version}
+	w := Workflows{Name: doc.Name}
 	for _, e := range doc.Spec.Workflows {
 		w.Entries = append(w.Entries, Workflow{Template: e.Template, Path: e.Path, Lines: e.Lines})
 	}

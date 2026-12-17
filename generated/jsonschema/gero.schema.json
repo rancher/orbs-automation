@@ -432,17 +432,6 @@
       "type": "object",
       "description": "EditSpec is the fields of an Edit."
     },
-    "GeroMeta": {
-      "properties": {
-        "version": {
-          "type": "string",
-          "description": "the gero release this config was written for"
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "description": "GeroMeta is metadata about the gero this config was written for."
-    },
     "HelmChartIntake": {
       "properties": {
         "version": {
@@ -1287,9 +1276,6 @@
     },
     "WorkflowsConfigSpec": {
       "properties": {
-        "gero": {
-          "$ref": "#/$defs/GeroMeta"
-        },
         "workflows": {
           "items": {
             "$ref": "#/$defs/Workflow"

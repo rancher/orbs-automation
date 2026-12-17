@@ -18,14 +18,7 @@ type WorkflowsConfig struct {
 
 // WorkflowsConfigSpec is the fields of WorkflowsConfig.
 type WorkflowsConfigSpec struct {
-	Gero      GeroMeta   `yaml:"gero"`
 	Workflows []Workflow `yaml:"workflows"`
-}
-
-// GeroMeta is metadata about the gero this config was written for. It pins
-// nothing: the newest stable gero is resolved when rendering.
-type GeroMeta struct {
-	Version string `yaml:"version"` // the gero release this config was written for
 }
 
 // Workflow is one template and where it is rendered: the file it writes on each

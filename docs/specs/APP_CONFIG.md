@@ -50,7 +50,7 @@ Repo shapes, branch policy, line mapping and the bump model these fields express
 
 * **Release workflows are rendered into the real branch.** Keyless signing and attestation depend on the OIDC token's workflow source, so the release workflow has to live on the tagged branch itself. (Confirmed by team experience from debugging.)
 * **Central repo:** the project list, topology, where things flow between repos, the Rancher line facts, and the configs of projects we do not own (`rancher/charts`, `rancher/rancher`).
-* **Target repo:** `gero.yaml` holds **only `WorkflowsConfig`** (the `gero` version, and which template goes to which lines). Any other kind in a repo's `gero.yaml` is an error.
+* **Target repo:** `gero.yaml` holds **only `WorkflowsConfig`** (which template goes to which lines). Any other kind in a repo's `gero.yaml` is an error.
 * **Per-repo lookup:** the repo's `automation-core` branch if it exists, otherwise the default branch.
 * **The reconciler reads central config**, and fetches a repo's `gero.yaml` only when it is about to act on that repo. Facts needed just to observe (tag patterns, whether stable requires an RC) stay central.
 * **Workflows are rendered from templates the repo owns**, beside its `gero.yaml`, with every value that differs between branches or falls behind taken from the graph or resolved when rendering ([WORKFLOWS](../design/WORKFLOWS.md)). How a repo's CI jobs run comes from the templates that repo provides.

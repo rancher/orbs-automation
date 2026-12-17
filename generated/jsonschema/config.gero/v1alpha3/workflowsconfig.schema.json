@@ -21,17 +21,6 @@
       "type": "object",
       "description": "Acknowledgement says a warning of a rule on this document is expected, so it is not shown as one."
     },
-    "GeroMeta": {
-      "properties": {
-        "version": {
-          "type": "string",
-          "description": "the gero release this config was written for"
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "description": "GeroMeta is metadata about the gero this config was written for."
-    },
     "Range": {
       "properties": {
         "since": {
@@ -124,9 +113,6 @@
     },
     "WorkflowsConfigSpec": {
       "properties": {
-        "gero": {
-          "$ref": "#/$defs/GeroMeta"
-        },
         "workflows": {
           "items": {
             "$ref": "#/$defs/Workflow"

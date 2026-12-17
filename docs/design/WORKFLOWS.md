@@ -22,11 +22,11 @@ A workflow's logic lives in one of three places:
 
 * **In the project's repo,** on the branch that holds its `gero.yaml`: `automation-core` if the repo has one, else the default branch ([APP_CONFIG](../specs/APP_CONFIG.md#placement)). The team owns its templates and changes them without a `gero` release.
 * **`gero` owns the mechanics:** the names a template may read and how each is resolved, the generated header, `verify`, and the pull requests that `sync` opens. That is the split of the graph: the repo owns how something lands in it, and `gero` owns the engine ([GRAPH_AND_MECHANICS](GRAPH_AND_MECHANICS.md)).
-* **A template moves into the central bundle only when two repos share it.** It is then named in a `WorkflowsConfig` the way a repo's own is. Nothing is made central before a second repo needs it.
+* **A template is shared only when two repos need it,** as a feature of its own, built then ([Open questions](#open-questions)). It is then named in a `WorkflowsConfig` the way a repo's own is. Nothing is made central before a second repo needs it.
 
 ## `WorkflowsConfig`
 
-The only kind a repo's `gero.yaml` may hold, in the group `config.gero/v1alpha3` ([APP_CONFIG](../specs/APP_CONFIG.md)). It says which `gero` renders the templates and which template goes to which lines, and nothing else.
+The only kind a repo's `gero.yaml` may hold, in the group `config.gero/v1alpha3` ([APP_CONFIG](../specs/APP_CONFIG.md)). It says which template goes to which lines, and nothing else.
 
 BRO's prototype keeps a config for each branch. As one document:
 
@@ -35,7 +35,6 @@ apiVersion: config.gero/v1alpha3
 kind: WorkflowsConfig
 name: backup-restore-operator
 spec:
-  gero: {version: v0.x.y}
   workflows:
     - {template: templates/ci.yaml.tmpl}
     - {template: templates/release.yaml.tmpl}
@@ -43,7 +42,7 @@ spec:
     - {template: templates/fossa.yml.tmpl}
 ```
 
-* **`gero.version`** is metadata: the release of `gero` the config was written for. Nothing is pinned by it. The `gero` that renders is whichever runs `sync`, and the `gero` a rendered workflow installs is resolved when rendering, as every other value is ([What a template reads](#what-a-template-reads)).
+* **It names no `gero` version.** The templates are the repo's, the `gero` that renders is whichever runs `sync`, and the `gero` a rendered workflow installs is resolved when rendering, as every other value is ([What a template reads](#what-a-template-reads)).
 * **`workflows`** is a list of entries, each with:
   * `template`: the path of the template on the branch that holds `gero.yaml`.
   * `path`: where the rendered file goes on the target branch. With none, `.github/workflows/` and the template's file name without `.tmpl`.
@@ -144,4 +143,5 @@ The names a template may read are a closed set, kept with the other places' name
 * **An escape hatch for one branch:** a value a branch needs that the graph does not give. None until a real case needs it.
 * **The images a project publishes as names:** a project may publish several, so a name for each, or none until a template needs one.
 * **What the header records,** so that `verify` can tell a newer resolved value from a hand edit: the values it resolved, or where each was written.
+* **Shared templates,** built as a feature of their own when two repos share one: whether they ship in a bundle of their own beside the config bundle, so each is picked by its own rule, and whether a repo asks for a minimum release of them, as the config bundle is picked, or an exact one. A `WorkflowsConfig` field that says which comes with that feature.
 * **How often the scheduled `sync` runs,** and whether it waits for a release to age before taking it, as Renovate's `minimumReleaseAge` does.

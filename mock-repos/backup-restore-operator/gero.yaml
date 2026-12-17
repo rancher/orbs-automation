@@ -15,8 +15,6 @@ apiVersion: config.gero/v1alpha3
 kind: WorkflowsConfig
 name: backup-restore-operator
 spec:
-  gero:
-    version: v0.3.0             # metadata: the gero release this config was written for; pins nothing
   workflows:
     - {template: templates/ci.yaml.tmpl}
     - {template: templates/release.yaml.tmpl}
