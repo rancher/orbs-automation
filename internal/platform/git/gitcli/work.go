@@ -535,7 +535,7 @@ func ReadFileAt(ctx context.Context, dir, rev, path string) ([]byte, error) {
 	if !found {
 		return nil, fmt.Errorf("%s at %s: %w", path, rev, fs.ErrNotExist)
 	}
-	fields := strings.Fields(meta) // mode, type, object
+	fields := strings.Fields(meta)                               // mode, type, object
 	if len(fields) != 3 || fields[1] != "blob" || name != path { // app/ lists what is in app
 		return nil, fmt.Errorf("%s at %s is not a file", path, rev)
 	}
