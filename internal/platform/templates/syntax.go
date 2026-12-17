@@ -5,10 +5,10 @@ import (
 	"strings"
 )
 
-// Syntax is how a text marks its placeholders: the delimiters around one, and how
+// syntax is how a text marks its placeholders: the delimiters around one, and how
 // a literal delimiter is written. The grammar inside is the same in every syntax:
 // a name, then modifiers after a pipe.
-type Syntax struct {
+type syntax struct {
 	open, close string
 	// escOpen and escClose are written for a literal open and close delimiter. An
 	// empty escClose means a close delimiter outside a placeholder is plain text.
@@ -17,26 +17,26 @@ type Syntax struct {
 	trim bool
 }
 
-// Braces is the syntax {name}, with {{ and }} for a literal brace.
-var Braces = Syntax{open: "{", close: "}", escOpen: "{{", escClose: "}}"}
+// braces is the syntax {name}, with {{ and }} for a literal brace.
+var braces = syntax{open: "{", close: "}", escOpen: "{{", escClose: "}}"}
 
-// Tags is the syntax <% name %>, with <%% for a literal <%. Spaces just inside the
+// tags is the syntax <% name %>, with <%% for a literal <%. Spaces just inside the
 // delimiters are optional, and a %> outside a placeholder is plain text. It
 // collides with nothing a workflow, YAML or a shell script holds.
-var Tags = Syntax{open: "<%", close: "%>", escOpen: "<%%", trim: true}
+var tags = syntax{open: "<%", close: "%>", escOpen: "<%%", trim: true}
 
-// FromBraces rewrites a text of the brace syntax {name} in Tags, <% name %>: the
+// FromBraces rewrites a text of the brace syntax {name} in tags, <% name %>: the
 // form a user's own file may still be written in, which gero does not rewrite.
 // It returns an error for a text that is malformed in the brace syntax.
 func FromBraces(text string) (string, error) {
-	parts, err := Braces.parse(text)
+	parts, err := braces.parse(text)
 	if err != nil {
 		return "", err
 	}
 	var out strings.Builder
 	for _, p := range parts {
 		if !p.isPlaceholder {
-			out.WriteString(strings.ReplaceAll(p.text, Tags.open, Tags.escOpen))
+			out.WriteString(strings.ReplaceAll(p.text, tags.open, tags.escOpen))
 			continue
 		}
 		var inside strings.Builder
@@ -47,16 +47,13 @@ func FromBraces(text string) (string, error) {
 				inside.WriteString(":" + m.arg)
 			}
 		}
-		out.WriteString(Tags.show(inside.String()))
+		out.WriteString(tags.show(inside.String()))
 	}
 	return out.String(), nil
 }
 
-// Default is the syntax of every text gero fills, and of the package's functions.
-var Default = Tags
-
 // show writes the inside of a placeholder back in the syntax, for a message.
-func (s Syntax) show(inside string) string {
+func (s syntax) show(inside string) string {
 	if s.trim {
 		return s.open + " " + inside + " " + s.close
 	}
@@ -65,7 +62,7 @@ func (s Syntax) show(inside string) string {
 
 // parse splits text into literals and placeholders, turning the escapes into
 // literal delimiters.
-func (s Syntax) parse(text string) ([]part, error) {
+func (s syntax) parse(text string) ([]part, error) {
 	var parts []part
 	var lit strings.Builder
 	flush := func() {

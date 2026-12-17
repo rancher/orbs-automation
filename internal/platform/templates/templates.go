@@ -98,20 +98,20 @@ func (m modifier) apply(value string) string {
 	return value
 }
 
-// Placeholders is Placeholders of the default syntax.
-func Placeholders(text string) ([]string, error) { return Default.Placeholders(text) }
+// Placeholders is Placeholders of the <% name %> syntax.
+func Placeholders(text string) ([]string, error) { return tags.Placeholders(text) }
 
-// Validate is Validate of the default syntax.
-func Validate(text string, allowed []string) error { return Default.Validate(text, allowed) }
+// Validate is Validate of the <% name %> syntax.
+func Validate(text string, allowed []string) error { return tags.Validate(text, allowed) }
 
-// Render is Render of the default syntax.
-func Render(text string, vars map[string]string) (string, error) { return Default.Render(text, vars) }
+// Render is Render of the <% name %> syntax.
+func Render(text string, vars map[string]string) (string, error) { return tags.Render(text, vars) }
 
-// CheckReversible is CheckReversible of the default syntax.
-func CheckReversible(text string) error { return Default.CheckReversible(text) }
+// CheckReversible is CheckReversible of the <% name %> syntax.
+func CheckReversible(text string) error { return tags.CheckReversible(text) }
 
-// PrefixRepeats is PrefixRepeats of the default syntax.
-func PrefixRepeats(text string) []string { return Default.PrefixRepeats(text) }
+// PrefixRepeats is PrefixRepeats of the <% name %> syntax.
+func PrefixRepeats(text string) []string { return tags.PrefixRepeats(text) }
 
 // StrategyVars are the extra variables a strategy supplies to the texts of a PR
 // of a project that uses it, by the strategy's name. They are listed here, and
@@ -123,7 +123,7 @@ var StrategyVars = map[string][]string{}
 // Placeholders returns the names used by the text, in order of first use and
 // without repeats. It returns an error for a delimiter that is not part of a
 // placeholder or an escape.
-func (s Syntax) Placeholders(text string) ([]string, error) {
+func (s syntax) Placeholders(text string) ([]string, error) {
 	parts, err := s.parse(text)
 	if err != nil {
 		return nil, err
@@ -139,7 +139,7 @@ func (s Syntax) Placeholders(text string) ([]string, error) {
 
 // Validate returns an error for a malformed text or a placeholder that is not in
 // allowed.
-func (s Syntax) Validate(text string, allowed []string) error {
+func (s syntax) Validate(text string, allowed []string) error {
 	names, err := s.Placeholders(text)
 	if err != nil {
 		return err
@@ -155,7 +155,7 @@ func (s Syntax) Validate(text string, allowed []string) error {
 // Render fills the placeholders of text from vars. It returns an error for a
 // malformed text or a placeholder that vars does not have; a variable whose
 // value is empty is filled with nothing.
-func (s Syntax) Render(text string, vars map[string]string) (string, error) {
+func (s syntax) Render(text string, vars map[string]string) (string, error) {
 	parts, err := s.parse(text)
 	if err != nil {
 		return "", err
@@ -181,7 +181,7 @@ func (s Syntax) Render(text string, vars map[string]string) (string, error) {
 // CheckReversible returns an error when the text uses a modifier that loses
 // information. A text that is read as well as written, such as the form of a
 // holding, may use only modifiers that can be undone.
-func (s Syntax) CheckReversible(text string) error {
+func (s syntax) CheckReversible(text string) error {
 	parts, err := s.parse(text)
 	if err != nil {
 		return err
@@ -200,7 +200,7 @@ func (s Syntax) CheckReversible(text string) error {
 // PrefixRepeats returns the variables of a branchPrefix that say what the key
 // gero appends to every branch name already says: the producer, the tag and the
 // target. They still render. A malformed text has none, for Validate to report.
-func (s Syntax) PrefixRepeats(text string) []string {
+func (s syntax) PrefixRepeats(text string) []string {
 	names, err := s.Placeholders(text)
 	if err != nil {
 		return nil

@@ -28,7 +28,7 @@ func TestTagsRender(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Tags.Render(tt.text, vars)
+			got, err := tags.Render(tt.text, vars)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
 		})
@@ -48,7 +48,7 @@ func TestTagsRenderErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := Tags.Render(tt.text, vars)
+			_, err := tags.Render(tt.text, vars)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tt.want)
 		})
@@ -56,12 +56,12 @@ func TestTagsRenderErrors(t *testing.T) {
 }
 
 func TestTagsPlaceholdersAndValidate(t *testing.T) {
-	got, err := Tags.Placeholders("[<% branch %>] <% source %> to <%version%> for <% source %>, <%% literal %>")
+	got, err := tags.Placeholders("[<% branch %>] <% source %> to <%version%> for <% source %>, <%% literal %>")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"branch", "source", "version"}, got)
 
-	require.NoError(t, Tags.Validate("<% line|trimprefix:v %>", []string{"line"}))
-	err = Tags.Validate("<% sourc %>", []string{"source"})
+	require.NoError(t, tags.Validate("<% line|trimprefix:v %>", []string{"line"}))
+	err = tags.Validate("<% sourc %>", []string{"source"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "<% sourc %>")
 }
@@ -83,7 +83,7 @@ func TestFromBraces(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
 
-			_, err = Tags.Placeholders(got)
+			_, err = tags.Placeholders(got)
 			assert.NoError(t, err, "the rewrite parses as Tags")
 		})
 	}
@@ -95,8 +95,8 @@ func TestFromBracesRefusesAMalformedText(t *testing.T) {
 }
 
 func TestTagsCheckReversible(t *testing.T) {
-	assert.NoError(t, Tags.CheckReversible("<% image %>:<% tag|trimprefix:v %>"))
-	err := Tags.CheckReversible("<% tag|upper %>")
+	assert.NoError(t, tags.CheckReversible("<% image %>:<% tag|trimprefix:v %>"))
+	err := tags.CheckReversible("<% tag|upper %>")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "<% tag %>")
 }
