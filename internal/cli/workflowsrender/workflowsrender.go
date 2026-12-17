@@ -58,17 +58,17 @@ type Options struct {
 
 // Result is what was rendered.
 type Result struct {
-	Project      string   `json:"project"`
-	Line         string   `json:"line"`
-	Branch       string   `json:"branch"`
-	ConfigBranch string   `json:"configBranch"`        // the branch gero.yaml and the templates were read from
-	ConfigCommit string   `json:"configCommit"`        // its commit
-	ConfigRef    string   `json:"configRef,omitempty"` // the revision of the clone it was read from instead, which the host may not have
+	Project      string `json:"project"`
+	Line         string `json:"line"`
+	Branch       string `json:"branch"`
+	ConfigBranch string `json:"configBranch"`        // the branch gero.yaml and the templates were read from
+	ConfigCommit string `json:"configCommit"`        // its commit
+	ConfigRef    string `json:"configRef,omitempty"` // the revision of the clone it was read from instead, which the host may not have
 	// AutomationCore is what the files call the repo's own actions at:
 	// ConfigCommit, or the upstream branch's name when the upstream lacks it.
-	AutomationCore string `json:"automationCore"`
-	Out          string   `json:"out"`
-	Files        []string `json:"files"` // the paths written, under Out
+	AutomationCore string   `json:"automationCore"`
+	Out            string   `json:"out"`
+	Files          []string `json:"files"` // the paths written, under Out
 }
 
 // Run renders and writes the files, and reports what it wrote to w, as text or
@@ -116,9 +116,9 @@ func report(w io.Writer, format string, res Result) error {
 	for _, f := range res.Files {
 		fmt.Fprintf(&b, "  %s\n", f)
 	}
-	if res.ConfigRef != "" {
-		fmt.Fprintf(&b, "warning: the config was read from %s, not the upstream: the files pin %s, which the host may not have, so they are for comparing, not for committing\n",
-			res.ConfigRef, short(res.ConfigCommit))
+	if res.ConfigRef != "" && res.AutomationCore != res.ConfigCommit {
+		fmt.Fprintf(&b, "warning: the config was read from %s, which the upstream's %s does not hold: the files call the repo's own actions at %s, the branch, so they are for comparing, not for committing\n",
+			res.ConfigRef, res.AutomationCore, res.AutomationCore)
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
@@ -155,7 +155,7 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 	}
 
 	remote := ws.UpstreamFor(p.Slug())
-	configBranch, configCommit, err := configSource(ctx, ws, dir, remote, p, opts.ConfigRef)
+	configBranch, configCommit, automationCore, err := configSource(ctx, ws, dir, remote, p, opts.ConfigRef)
 	if err != nil {
 		return Result{}, err
 	}
@@ -174,7 +174,7 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 	}
 	in := workflows.Input{
 		Project: p, Line: g.Line, Workflows: wf,
-		ConfigRev: configCommit, ConfigCommit: configCommit,
+		ConfigRev: configCommit, ConfigCommit: configCommit, AutomationCore: automationCore,
 		BranchRev:    func(string) string { return branchCommit },
 		ConfigSource: configBranch, Gero: releaseOf(opts.Gero), CentralConfig: centralConfig(src),
 	}
@@ -182,7 +182,7 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 	if err != nil {
 		return Result{}, err
 	}
-	res := Result{Project: p.Name(), Line: t.Line, Branch: t.Branch, ConfigBranch: configBranch, ConfigCommit: configCommit, ConfigRef: opts.ConfigRef, Out: opts.Out}
+	res := Result{Project: p.Name(), Line: t.Line, Branch: t.Branch, ConfigBranch: configBranch, ConfigCommit: configCommit, ConfigRef: opts.ConfigRef, AutomationCore: automationCore, Out: opts.Out}
 	for _, f := range files {
 		path := filepath.Join(opts.Out, filepath.FromSlash(f.Path))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -219,33 +219,42 @@ func centralConfig(src workspace.ConfigSource) string {
 	}
 }
 
-// configSource is where gero.yaml and the templates are read from, and its
-// commit: the revision of the clone ref names, or else the upstream's
-// automation-core branch, or its default branch, fetched.
-func configSource(ctx context.Context, ws Workspace, dir, remote string, p *chain.Project, ref string) (branch, commit string, err error) {
-	if ref != "" {
-		commit, ok, err := gitcli.RevCommit(ctx, dir, ref)
-		if err != nil {
-			return "", "", err
-		}
-		if !ok {
-			return "", "", fmt.Errorf("--config-ref %q is not a commit of the clone in %s", ref, dir)
-		}
-		return ref, commit, nil
-	}
+// configSource is where gero.yaml and the templates are read from, its
+// commit, and automationCore: the revision of the clone ref names, or else the
+// upstream's automation-core branch, or its default branch, fetched.
+// automationCore is the commit when that upstream branch holds it, and else the
+// branch's name, so the files never call a commit the host may not have.
+func configSource(ctx context.Context, ws Workspace, dir, remote string, p *chain.Project, ref string) (branch, commit, automationCore string, err error) {
 	refs, err := ws.UpstreamRefs(ctx, p.Slug())
 	if err != nil {
-		return "", "", fmt.Errorf("read the branches of %s: %w", p.Slug(), err)
+		return "", "", "", fmt.Errorf("read the branches of %s: %w", p.Slug(), err)
 	}
-	branch = p.DefaultBranch()
+	upstreamBranch := p.DefaultBranch()
 	if _, ok := refs.Branch(ConfigBranch); ok {
-		branch = ConfigBranch
+		upstreamBranch = ConfigBranch
 	}
-	commit, err = gitcli.Fetch(ctx, dir, remote, branch)
+	tip, err := gitcli.Fetch(ctx, dir, remote, upstreamBranch)
 	if err != nil {
-		return "", "", fmt.Errorf("fetch %s of %s: %w", branch, remote, err)
+		return "", "", "", fmt.Errorf("fetch %s of %s: %w", upstreamBranch, remote, err)
 	}
-	return branch, commit, nil
+	if ref == "" {
+		return upstreamBranch, tip, tip, nil
+	}
+	commit, ok, err := gitcli.RevCommit(ctx, dir, ref)
+	if err != nil {
+		return "", "", "", err
+	}
+	if !ok {
+		return "", "", "", fmt.Errorf("--config-ref %q is not a commit of the clone in %s", ref, dir)
+	}
+	held, err := gitcli.IsAncestor(ctx, dir, commit, tip)
+	if err != nil {
+		return "", "", "", fmt.Errorf("is %s on %s of %s: %w", short(commit), upstreamBranch, remote, err)
+	}
+	if held {
+		return ref, commit, commit, nil
+	}
+	return ref, commit, upstreamBranch, nil
 }
 
 // pick is the one target the options name.

@@ -36,8 +36,10 @@ under --out, such as <out>/.github/workflows/ci.yaml.
 
 --config-ref reads gero.yaml and the templates from a revision of the clone
 instead, such as a local branch with a template change, without fetching it. The
-files then pin that commit, which the host may not have: they are for comparing
-with the branch, not for committing, and the report says so.`,
+files call the repo's own actions at that commit only when the upstream's
+automation-core branch holds it; otherwise at automation-core, the branch, so
+every ref resolves on the host. Those files are for comparing with the branch,
+not for committing, and the report says so.`,
 		Example: `  # The main branch, written into the clone in the working directory
   gero workflows render main
 

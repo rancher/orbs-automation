@@ -138,7 +138,7 @@ func input(t *testing.T, entries ...chain.Workflow) Input {
 		Workflows:    chain.Workflows{Name: "bro", Entries: entries},
 		ConfigRev:    "upstream/automation-core",
 		ConfigCommit: coreCommit, AutomationCore: coreCommit,
-		BranchRev:    func(branch string) string { return "upstream/" + branch },
+		BranchRev: func(branch string) string { return "upstream/" + branch },
 	}
 }
 

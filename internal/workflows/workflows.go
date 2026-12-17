@@ -245,7 +245,7 @@ func (v *values) value(ctx context.Context, name string) (string, error) {
 		}
 		return toolchain, err
 	case "automationCore":
-		return v.in.ConfigCommit, nil
+		return v.in.AutomationCore, nil
 	case "geroVersion":
 		return v.res.Gero(ctx)
 	}
