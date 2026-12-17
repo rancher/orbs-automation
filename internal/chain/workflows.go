@@ -25,7 +25,7 @@ type Workflow struct {
 
 // WorkflowsOf is the domain's view of a WorkflowsConfig, defaulted and valid.
 func WorkflowsOf(doc *v1alpha3.WorkflowsConfig) Workflows {
-	w := Workflows{Name: doc.Name}
+	w := Workflows{Name: doc.Name, Manifest: doc.Spec.Manifest == nil || *doc.Spec.Manifest}
 	for _, e := range doc.Spec.Workflows {
 		w.Entries = append(w.Entries, Workflow{Template: e.Template, Path: e.Path, Lines: e.Lines})
 	}

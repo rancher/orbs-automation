@@ -118,6 +118,10 @@
             "$ref": "#/$defs/Workflow"
           },
           "type": "array"
+        },
+        "manifest": {
+          "type": "boolean",
+          "description": "Manifest is false to render no GERO.md beside the workflows; it is\nrendered when left out."
         }
       },
       "additionalProperties": false,
