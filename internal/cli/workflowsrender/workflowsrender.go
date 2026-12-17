@@ -45,7 +45,10 @@ type Workspace interface {
 type Options struct {
 	Project string // by config name or slug; "" for the repository of the working directory
 	Target  string // the target: a line, written with or without its v, or one of its branches
-	Out     string // the directory the files are written under, each at its path; "" for the clone
+	// ConfigRef is a revision of the clone to read gero.yaml and the templates
+	// from instead of the upstream's branch, such as HEAD; "" for the upstream's.
+	ConfigRef string
+	Out       string // the directory the files are written under, each at its path; "" for the clone
 }
 
 // Result is what was rendered.
@@ -53,8 +56,9 @@ type Result struct {
 	Project      string   `json:"project"`
 	Line         string   `json:"line"`
 	Branch       string   `json:"branch"`
-	ConfigBranch string   `json:"configBranch"` // the branch gero.yaml and the templates were read from
-	ConfigCommit string   `json:"configCommit"` // its commit, which is automationCore
+	ConfigBranch string   `json:"configBranch"`        // the branch gero.yaml and the templates were read from
+	ConfigCommit string   `json:"configCommit"`        // its commit, which is automationCore
+	ConfigRef    string   `json:"configRef,omitempty"` // the revision of the clone it was read from instead, which the host may not have
 	Out          string   `json:"out"`
 	Files        []string `json:"files"` // the paths written, under Out
 }

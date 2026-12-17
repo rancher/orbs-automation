@@ -208,6 +208,64 @@ func TestRenderWithNoOutWritesIntoTheClone(t *testing.T) {
 	assert.Contains(t, string(got), "name: CI from core")
 }
 
+func TestRenderFromAConfigRefReadsThatCommitOfTheClone(t *testing.T) {
+	up, core, _ := upstream(t, true)
+	dir := cloneOf(t, up)
+	gitIn(t, dir, "checkout", "--quiet", "-b", "wip", "upstream/automation-core")
+	commitFiles(t, dir, map[string]string{"templates/ci.yaml.tmpl": strings.Replace(ciTemplate, "name: CI", "name: CI from wip", 1)})
+	wip := gitIn(t, dir, "rev-parse", "HEAD")
+	gitIn(t, dir, "checkout", "--quiet", "main")
+	out := t.TempDir()
+
+	res, err := render(ctx, newWorkspace(t, true), dir, nil, Options{Target: "2.13", ConfigRef: "wip", Out: out})
+
+	require.NoError(t, err)
+	assert.Equal(t, wip, res.ConfigCommit)
+	assert.Equal(t, "wip", res.ConfigRef)
+	assert.NotEqual(t, core, res.ConfigCommit)
+	got, err := os.ReadFile(filepath.Join(out, ".github/workflows/ci.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(got), "name: CI from wip")
+	assert.Contains(t, string(got), "ci.yaml@"+wip)
+	assert.Contains(t, string(got), "go: 'go1.25'", "the target branch is still the upstream's")
+}
+
+func TestRenderFromAConfigRefNeedsNoConfigBranchUpstream(t *testing.T) {
+	up, _, mainCommit := upstream(t, false)
+	dir := cloneOf(t, up)
+	commitFiles(t, dir, map[string]string{"templates/ci.yaml.tmpl": strings.Replace(ciTemplate, "name: CI", "name: CI from head", 1)})
+	out := t.TempDir()
+
+	res, err := render(ctx, newWorkspace(t, false), dir, nil, Options{Target: "main", ConfigRef: "HEAD", Out: out})
+
+	require.NoError(t, err)
+	assert.Equal(t, gitIn(t, dir, "rev-parse", "HEAD"), res.ConfigCommit)
+	assert.NotEqual(t, mainCommit, res.ConfigCommit)
+	got, err := os.ReadFile(filepath.Join(out, ".github/workflows/ci.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(got), "name: CI from head")
+}
+
+func TestRenderFromAConfigRefTheCloneLacksIsAnError(t *testing.T) {
+	up, _, _ := upstream(t, true)
+	dir := cloneOf(t, up)
+
+	_, err := render(ctx, newWorkspace(t, true), dir, nil, Options{Target: "main", ConfigRef: "nope", Out: t.TempDir()})
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `"nope" is not a commit of the clone`)
+}
+
+func TestReportOfAConfigRefWarnsTheFilesAreForComparing(t *testing.T) {
+	res := Result{Project: "bro", Line: "v2.13", Branch: "release/v9.x", ConfigBranch: "wip", ConfigRef: "wip", ConfigCommit: "c0ffee0123456789", Out: "/tmp/out", Files: []string{".github/workflows/ci.yaml"}}
+
+	var text bytes.Buffer
+	require.NoError(t, report(&text, clicfg.OutputText, res))
+
+	assert.Contains(t, text.String(), "from wip at c0ffee0")
+	assert.Contains(t, text.String(), "warning: the config was read from wip, not the upstream: the files pin c0ffee0, which the host may not have, so they are for comparing, not for committing")
+}
+
 func TestRenderOfARepoWithNoAutomationCoreReadsItsDefaultBranch(t *testing.T) {
 	up, _, mainCommit := upstream(t, false)
 	out := t.TempDir()

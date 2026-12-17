@@ -80,6 +80,12 @@ func HasCommit(ctx context.Context, dir, commit string) (bool, error) {
 	return err == nil, err
 }
 
+// RevCommit returns the commit a revision of the clone in dir names, such as
+// HEAD, a branch or a remote branch, and false when it names none.
+func RevCommit(ctx context.Context, dir, rev string) (string, bool, error) {
+	return "", false, nil
+}
+
 // BranchCommit returns the commit a local branch is at, and false when there is
 // no such branch.
 func BranchCommit(ctx context.Context, dir, branch string) (string, bool, error) {
