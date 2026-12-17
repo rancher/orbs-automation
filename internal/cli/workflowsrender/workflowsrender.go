@@ -35,6 +35,7 @@ const ConfigBranch = "automation-core"
 // defined here, where it is consumed, so tests can use a fake.
 type Workspace interface {
 	Chain() (*chain.Graph, error)
+	ConfigSource() (workspace.ConfigSource, error)
 	Project(key string) (*chain.Project, error)
 	RepoWorkflows(fsys fs.FS) (chain.Workflows, error)
 	UpstreamRefs(ctx context.Context, slug string) (git.Refs, error)
@@ -45,6 +46,8 @@ type Workspace interface {
 type Options struct {
 	Project string // by config name or slug; "" for the repository of the working directory
 	Target  string // the target: a line, written with or without its v, or one of its branches
+	// Gero is the version of this gero, which the manifest records.
+	Gero string
 	// ConfigRef is a revision of the clone to read gero.yaml and the templates
 	// from instead of the upstream's branch, such as HEAD; "" for the upstream's.
 	ConfigRef string
@@ -181,6 +184,12 @@ func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.
 		res.Files = append(res.Files, f.Path)
 	}
 	return res, nil
+}
+
+// centralConfig is what the central config was read from, as the manifest
+// records it: never a local path, which differs from machine to machine.
+func centralConfig(src workspace.ConfigSource) string {
+	return ""
 }
 
 // configSource is where gero.yaml and the templates are read from, and its
