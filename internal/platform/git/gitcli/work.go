@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -525,4 +526,22 @@ func CommitFiles(ctx context.Context, dir, commit string) ([]string, error) {
 // ReadFileAt reads the file at path, slash-separated from the root, as the commit
 // (or any revision) holds it in the clone in dir, without touching the working
 // tree. A path the commit does not hold is an error wrapping fs.ErrNotExist.
-func ReadFileAt(_ context.Context, _, _, _ string) ([]byte, error) { return nil, nil }
+func ReadFileAt(ctx context.Context, dir, rev, path string) ([]byte, error) {
+	entry, err := inDir(ctx, dir, "ls-tree", rev+"^{commit}", "--", path)
+	if err != nil {
+		return nil, err
+	}
+	meta, name, found := strings.Cut(strings.TrimSpace(entry), "\t")
+	if !found {
+		return nil, fmt.Errorf("%s at %s: %w", path, rev, fs.ErrNotExist)
+	}
+	fields := strings.Fields(meta) // mode, type, object
+	if len(fields) != 3 || fields[1] != "blob" || name != path { // app/ lists what is in app
+		return nil, fmt.Errorf("%s at %s is not a file", path, rev)
+	}
+	out, err := inDir(ctx, dir, "cat-file", "blob", fields[2])
+	if err != nil {
+		return nil, err
+	}
+	return []byte(out), nil
+}

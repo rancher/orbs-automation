@@ -37,6 +37,9 @@ func TestReadFileAtOfADirectoryOrAMissingRevisionIsAnError(t *testing.T) {
 	require.Error(t, err)
 	assert.NotErrorIs(t, err, fs.ErrNotExist)
 
+	_, err = ReadFileAt(ctx, dir, "upstream/release/v1", "app/")
+	require.Error(t, err, "a directory written with its slash is not its first file")
+
 	_, err = ReadFileAt(ctx, dir, "upstream/nope", "build.yaml")
 	require.Error(t, err)
 	assert.NotErrorIs(t, err, fs.ErrNotExist)
