@@ -168,6 +168,18 @@ func TestBackportBundleTextsOnlyUseTheirVariables(t *testing.T) {
 	assert.NotContains(t, BackportBundleBody(), "@", "no mention: it would notify someone")
 }
 
+func TestWorkflowsSyncTextsOnlyUseTheirVariablesAndKeepTheTrailer(t *testing.T) {
+	for name, text := range map[string]string{"title": WorkflowsSyncTitle(), "commit message": WorkflowsSyncCommitMessage(), "body": WorkflowsSyncBody()} {
+		require.NotEmpty(t, text, name)
+		assert.NoError(t, templates.Validate(text, WorkflowsSyncVars), name)
+	}
+	assert.NotContains(t, WorkflowsSyncTitle(), "\n", "a title is one line")
+	lines := strings.Split(strings.TrimRight(WorkflowsSyncCommitMessage(), "\n"), "\n")
+	assert.Equal(t, authorship.Trailer, lines[len(lines)-1], "the trailer block is last, so a later run knows the branch is its own")
+	assert.Contains(t, WorkflowsSyncBody(), "<% marker %>")
+	assert.ElementsMatch(t, templates.Join(templates.TargetNames, templates.WorkflowsSyncNames), WorkflowsSyncVars)
+}
+
 func TestBackportBodyOfASinglePRHasAPlaceForWhatWasAlreadyThere(t *testing.T) {
 	assert.Contains(t, BackportBody(), "<% skipped %>", "a bundle that fell back to one PR says which were left out")
 }

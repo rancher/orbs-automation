@@ -88,6 +88,20 @@ func SyncStrategyCommitMessage() string { return text("sync_strategy_commit.txt"
 // SyncVars are the variables the texts of a sync may use.
 var SyncVars = templates.Join(templates.TargetNames, templates.SyncNames)
 
+// WorkflowsSyncTitle is the PR title of gero workflows sync: the rendered
+// workflows of one target branch. It may use WorkflowsSyncVars.
+func WorkflowsSyncTitle() string { return text("workflows_sync_title.txt") }
+
+// WorkflowsSyncCommitMessage is the commit message of gero workflows sync, with
+// the trailers.
+func WorkflowsSyncCommitMessage() string { return text("workflows_sync_commit.txt") + "\n" }
+
+// WorkflowsSyncBody is the PR body of gero workflows sync.
+func WorkflowsSyncBody() string { return text("workflows_sync_body.md") + "\n" }
+
+// WorkflowsSyncVars are the variables the texts of gero workflows sync may use.
+var WorkflowsSyncVars = templates.Join(templates.TargetNames, templates.WorkflowsSyncNames)
+
 // StrategyCommitMessage is the commit message of a strategy that changed files:
 // which strategy ran, what it changed, where it fits in the bump, and the
 // trailers. It may use StrategyCommitVars.

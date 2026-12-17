@@ -28,6 +28,8 @@ var (
 	SyncNames = []string{"holdings", "count", "command", "phase", "strategy", "edit", "changes", "key", "marker"}
 	// BackportNames are backport's own, of no one release.
 	BackportNames = []string{"number", "title", "url", "numbers", "prs", "commits", "skipped", "conflicts", "key", "marker"}
+	// WorkflowsSyncNames are gero workflows sync's own, for one target branch.
+	WorkflowsSyncNames = []string{"files", "config", "unrendered", "key", "marker"}
 	// WorkflowNames are a workflow template's own, known for one target branch
 	// (docs/design/WORKFLOWS.md, "What a template reads").
 	WorkflowNames = []string{"project", "repo", "k8sMin", "k8sMax", "goMinor", "automationCore", "geroVersion"}

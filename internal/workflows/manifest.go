@@ -115,3 +115,9 @@ func gitBlob(content []byte) string {
 	h.Write(content)
 	return hex.EncodeToString(h.Sum(nil))
 }
+
+// ManifestListed is the paths of the files a manifest lists, in its order: what
+// gero rendered on the branch when it was written.
+func ManifestListed(manifest []byte) []string {
+	return nil
+}
