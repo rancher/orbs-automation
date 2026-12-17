@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -117,7 +118,7 @@ func (w fakeWorkspace) Project(key string) (*chain.Project, error) {
 	if p := w.graph.Project(key); p != nil {
 		return p, nil
 	}
-	return nil, workspace.ErrUnknownProject
+	return nil, fmt.Errorf("%q is %w", key, workspace.ErrUnknownProject) // as the workspace says it
 }
 
 func (w fakeWorkspace) RepoWorkflows(fsys fs.FS) (chain.Workflows, error) {

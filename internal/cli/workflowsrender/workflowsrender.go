@@ -8,13 +8,24 @@ package workflowsrender
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
 
+	"github.com/rancher/orbs-automation/internal/apis/lines"
 	"github.com/rancher/orbs-automation/internal/chain"
 	"github.com/rancher/orbs-automation/internal/gero/clicfg"
 	"github.com/rancher/orbs-automation/internal/platform/git"
+	"github.com/rancher/orbs-automation/internal/platform/git/gitcli"
+	"github.com/rancher/orbs-automation/internal/platform/goreleases"
 	"github.com/rancher/orbs-automation/internal/workflows"
+	"github.com/rancher/orbs-automation/internal/workspace"
 )
 
 // ConfigBranch is the branch that holds a repo's gero.yaml and templates, when
@@ -52,15 +63,150 @@ type Result struct {
 
 // Run renders and writes the files, and reports what it wrote to w, as text or
 // as one document in json.
-func Run(_ context.Context, _ io.Writer, _ clicfg.Settings, _ string, _ Options) error {
+func Run(ctx context.Context, w io.Writer, s clicfg.Settings, cwd string, opts Options) error {
+	if err := checkFormat(s.Output); err != nil {
+		return err
+	}
+	ws := workspace.Open(s, cwd)
+	repo, err := ws.Current()
+	if err != nil {
+		return err
+	}
+	home, _ := os.UserHomeDir()
+	res, err := render(ctx, ws, repo.Root(), goreleases.Client{CacheDir: clicfg.CacheDir(os.Getenv, home)}, opts)
+	if err != nil {
+		return err
+	}
+	return report(w, s.Output, res)
+}
+
+func checkFormat(format string) error {
+	if format != clicfg.OutputText && format != clicfg.OutputJSON {
+		return fmt.Errorf("output format %q is not supported by workflows render: use text or json", format)
+	}
 	return nil
 }
 
 // report writes what was rendered, as text or as one document in json.
-func report(_ io.Writer, _ string, _ Result) error { return nil }
+func report(w io.Writer, format string, res Result) error {
+	if err := checkFormat(format); err != nil {
+		return err
+	}
+	if format == clicfg.OutputJSON {
+		b, err := json.MarshalIndent(res, "", "  ")
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(append(b, '\n'))
+		return err
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Rendered %d workflows of %s for %s (%s), from %s at %s, into %s:\n",
+		len(res.Files), res.Project, res.Branch, res.Line, res.ConfigBranch, short(res.ConfigCommit), res.Out)
+	for _, f := range res.Files {
+		fmt.Fprintf(&b, "  %s\n", f)
+	}
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+func short(commit string) string {
+	if len(commit) > 7 {
+		return commit[:7]
+	}
+	return commit
+}
 
 // render renders the target's workflows from the clone in dir and writes them
 // under opts.Out.
-func render(_ context.Context, _ Workspace, _ string, _ workflows.GoReleases, _ Options) (Result, error) {
-	return Result{}, nil
+func render(ctx context.Context, ws Workspace, dir string, goReleases workflows.GoReleases, opts Options) (Result, error) {
+	if opts.Out == "" {
+		return Result{}, errors.New("name the directory to write the files under with --out")
+	}
+	g, err := ws.Chain()
+	if err != nil {
+		return Result{}, err
+	}
+	p, err := ws.Project(opts.Project)
+	if err != nil {
+		return Result{}, err
+	}
+	targets, err := workflows.Targets(p, g.Line, time.Now())
+	if err != nil {
+		return Result{}, err
+	}
+	t, err := pick(targets, opts)
+	if err != nil {
+		return Result{}, err
+	}
+
+	refs, err := ws.UpstreamRefs(ctx, p.Slug())
+	if err != nil {
+		return Result{}, fmt.Errorf("read the branches of %s: %w", p.Slug(), err)
+	}
+	configBranch := p.DefaultBranch()
+	if _, ok := refs.Branch(ConfigBranch); ok {
+		configBranch = ConfigBranch
+	}
+	remote := ws.UpstreamFor(p.Slug())
+	configCommit, err := gitcli.Fetch(ctx, dir, remote, configBranch)
+	if err != nil {
+		return Result{}, fmt.Errorf("fetch %s of %s: %w", configBranch, remote, err)
+	}
+	branchCommit, err := gitcli.Fetch(ctx, dir, remote, t.Branch)
+	if err != nil {
+		return Result{}, fmt.Errorf("fetch %s of %s: %w", t.Branch, remote, err)
+	}
+	wf, err := ws.RepoWorkflows(gitcli.RevFS(ctx, dir, configCommit))
+	if err != nil {
+		return Result{}, fmt.Errorf("%s at %s: %w", configBranch, short(configCommit), err)
+	}
+
+	in := workflows.Input{
+		Project: p, Line: g.Line, Workflows: wf,
+		ConfigRev: configCommit, ConfigCommit: configCommit,
+		BranchRev: func(string) string { return branchCommit },
+	}
+	files, err := workflows.Render(ctx, clone{dir}, workflows.NewResolver(ws, g, goReleases), in, t)
+	if err != nil {
+		return Result{}, err
+	}
+	res := Result{Project: p.Name(), Line: t.Line, Branch: t.Branch, ConfigBranch: configBranch, ConfigCommit: configCommit, Out: opts.Out}
+	for _, f := range files {
+		path := filepath.Join(opts.Out, filepath.FromSlash(f.Path))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return Result{}, err
+		}
+		if err := os.WriteFile(path, f.Content, 0o644); err != nil {
+			return Result{}, err
+		}
+		res.Files = append(res.Files, f.Path)
+	}
+	return res, nil
+}
+
+// pick is the one target the options name.
+func pick(targets []workflows.Target, opts Options) (workflows.Target, error) {
+	var names []string
+	for _, t := range targets {
+		names = append(names, t.Branch+" ("+t.Line+")")
+		if (opts.Branch != "" && t.Branch == opts.Branch) || (opts.Line != "" && lines.Normalize(t.Line) == lines.Normalize(opts.Line)) {
+			return t, nil
+		}
+	}
+	list := strings.Join(names, ", ")
+	switch {
+	case opts.Branch != "":
+		return workflows.Target{}, fmt.Errorf("%s is not a target branch: the targets are %s", opts.Branch, list)
+	case opts.Line != "":
+		return workflows.Target{}, fmt.Errorf("%s is not a target line: the targets are %s", opts.Line, list)
+	}
+	return workflows.Target{}, fmt.Errorf("name the target with --branch or --line: the targets are %s", list)
+}
+
+// clone is the clone in a directory, read at a revision.
+type clone struct{ dir string }
+
+func (c clone) ReadFile(ctx context.Context, rev, path string) ([]byte, error) {
+	return gitcli.ReadFileAt(ctx, c.dir, rev, path)
 }
