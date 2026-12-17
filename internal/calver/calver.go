@@ -39,7 +39,7 @@ type Scheme interface {
 	Compare(a, b Tag) int
 }
 
-// LineStage is calverLineStage: v<% minor %>-<% YYYYMMDD %>T<% HHMM %>Z, with -dev after it
+// LineStage is calverLineStage: v{minor}-{YYYYMMDD}T{HHMM}Z, with -dev after it
 // for the dev stage, as the Assets tags are.
 type LineStage struct{}
 

@@ -78,7 +78,7 @@ jobs:
 ```
 
 * **`<% %>` collides with nothing a workflow holds:** not GitHub's `${{ }}`, not a YAML flow map, not bash's `[[ ]]`, `${x%y}` or heredocs. A value that starts with a placeholder is still valid YAML unquoted, so an editor can read a template. Spaces inside are optional: `<%line%>` is `<% line %>`. `<%%` is a literal `<%`.
-* **One syntax everywhere.** `<% %>` is the syntax of every text `gero` fills, and the config texts move to it from `{name}`.
+* **One syntax everywhere.** `<% %>` is the syntax of every text `gero` fills, in config and in templates. A user's own file may still hold a `branchPrefix` in the older `{name}` syntax: it is read as `<% name %>`, with a warning, since the file is not `gero`'s to rewrite ([CLI_CONFIG](../specs/CLI_CONFIG.md)).
 * **No conditions, loops or function calls.** A template differs between branches only through the names it reads. A text that needs logic belongs in a script or an action on `automation-core`.
 * **A lookup is a modifier that resolves.** `<% k8sMin|k3s %>` turns the line's lowest Kubernetes minor into the newest stable k3s release of it, when rendering. Lookups are a closed set, as the other modifiers are.
 * **Every `uses:` line is pinned by `gero`.** A template writes an action with the version it accepts, `uses: actions/checkout@v6`, and `gero` writes the newest stable release of it, `uses: actions/checkout@<sha> # v6.0.2`. A local `./` action and the repo's own `<% automationCore %>` refs are left alone.
@@ -143,6 +143,5 @@ The names a template may read are a closed set, kept with the other places' name
 
 * **An escape hatch for one branch:** a value a branch needs that the graph does not give. None until a real case needs it.
 * **The images a project publishes as names:** a project may publish several, so a name for each, or none until a template needs one.
-* **Moving the config texts to `<% %>`:** the user file's `branchPrefix` is not ours to rewrite, so how long `{name}` is still read there.
 * **What the header records,** so that `verify` can tell a newer resolved value from a hand edit: the values it resolved, or where each was written.
 * **How often the scheduled `sync` runs,** and whether it waits for a release to age before taking it, as Renovate's `minimumReleaseAge` does.

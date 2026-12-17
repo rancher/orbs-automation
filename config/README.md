@@ -54,7 +54,7 @@ Only conservative or no-surprise defaults. Anything that changes release behavio
 | `tagPattern` | `v*` |
 | `holds.accept` | `stable` |
 | `at.format` | `yaml` |
-| `holds.form` | `{tag}` |
+| `holds.form` | `<% tag %>` |
 
 The kinds are also published as JSON Schema in [`../generated/jsonschema/`](../generated/jsonschema/), for an editor to validate a file as it is written (each file here starts with the `yaml-language-server` comment that points at them) ([APP_CONFIG](../docs/specs/APP_CONFIG.md#json-schemas)).
 
