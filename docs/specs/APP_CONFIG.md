@@ -54,7 +54,7 @@ Repo shapes, branch policy, line mapping and the bump model these fields express
 * **Per-repo lookup:** the repo's `automation-core` branch if it exists, otherwise the default branch.
 * **The reconciler reads central config**, and fetches a repo's `gero.yaml` only when it is about to act on that repo. Facts needed just to observe (tag patterns, whether stable requires an RC) stay central.
 * **Workflows are rendered from templates the repo owns**, beside its `gero.yaml`, with every value that differs between branches or falls behind taken from the graph or resolved when rendering ([WORKFLOWS](../design/WORKFLOWS.md)). How a repo's CI jobs run comes from the templates that repo provides.
-* **Rendered files carry a generated header** with template and CLI version and a content hash. `gero workflows verify` detects drift and exits 3 when a copy has drifted, and a dry-run diff is shown before any deploy PR is opened.
+* **Rendered files carry a generated header** naming their template, and a manifest beside them, `.github/workflows/GERO.md`, records the `gero` version, the commits and values they were rendered from, and a hash of each ([WORKFLOWS](../design/WORKFLOWS.md#the-manifest)). `gero workflows verify` detects drift and exits 3 when a copy has drifted, and a dry-run diff is shown before any deploy PR is opened.
 * **Avoid:** runtime fetching of config from another branch, branch-to-branch maps hardcoded in shell scripts, and per-branch copies of workflows that could be shared.
 
 ## Validation
