@@ -46,7 +46,7 @@ type modifier struct {
 }
 
 // modifierNames are the modifiers there are.
-var modifierNames = []string{"upper", "lower", "title", "trimprefix", "trimsuffix", "replace"}
+var modifierNames = []string{"upper", "lower", "title", "trimprefix", "trimsuffix", "replace", "replaceall", "imagetag"}
 
 // reversible are the modifiers that lose nothing, so a text that is read as well
 // as written may use them.
@@ -65,7 +65,7 @@ func parseModifier(f, placeholder string) (modifier, error) {
 		return modifier{name: mod, lookup: true}, nil
 	}
 	switch mod {
-	case "upper", "lower", "title":
+	case "upper", "lower", "title", "imagetag":
 		if hasArg {
 			return modifier{}, fmt.Errorf("%s takes no argument, in %s", mod, placeholder)
 		}
@@ -73,9 +73,9 @@ func parseModifier(f, placeholder string) (modifier, error) {
 		if arg == "" {
 			return modifier{}, fmt.Errorf("%s needs an argument, in %s", mod, placeholder)
 		}
-	case "replace":
+	case "replace", "replaceall":
 		if from, _, ok := strings.Cut(arg, "="); !ok || from == "" {
-			return modifier{}, fmt.Errorf("replace needs FROM=TO with a FROM, in %s", placeholder)
+			return modifier{}, fmt.Errorf("%s needs FROM=TO with a FROM, in %s", mod, placeholder)
 		}
 	default:
 		return modifier{}, fmt.Errorf("unknown modifier %q in %s: use one of %s", mod, placeholder, strings.Join(slices.Concat(modifierNames, lookupNames), ", "))
