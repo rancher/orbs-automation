@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -225,6 +226,32 @@ func TestNameArguments(t *testing.T) {
 	}
 }
 
+// No command of gero's requires a flag now, so a tree of its own has one.
+func TestUsageErrorOfARequiredFlagLeftOut(t *testing.T) {
+	root := &cobra.Command{Use: "gero", SilenceErrors: true, SilenceUsage: true}
+	needs := &cobra.Command{Use: "needs", RunE: func(*cobra.Command, []string) error { return nil }}
+	needs.Flags().String("out", "", "")
+	_ = needs.MarkFlagRequired("out")
+	root.AddCommand(needs)
+	wrapUsageErrors(root)
+	root.SetArgs([]string{"needs"})
+	root.SetOut(io.Discard)
+	root.SetErr(io.Discard)
+
+	err := root.Execute()
+
+	requireUsageError(t, err)
+	assert.Contains(t, err.Error(), `required flag(s) "out" not set`)
+	assert.Contains(t, err.Error(), "\n\nUsage:\n  gero needs ")
+}
+
+func TestWorkflowsRenderNeedsNoOut(t *testing.T) {
+	render, _, err := newRootCmd().Find([]string{"workflows", "render"})
+	require.NoError(t, err)
+
+	assert.NotContains(t, render.Flags().Lookup("out").Annotations, cobra.BashCompOneRequiredFlag)
+}
+
 // cobra checks required flags and flag groups after a command's Args and outside
 // its flag errors, so these are the cases a usageError could miss.
 func TestUsageErrorOfTheFlagsACommandRequires(t *testing.T) {
@@ -232,7 +259,6 @@ func TestUsageErrorOfTheFlagsACommandRequires(t *testing.T) {
 		args []string
 		want string
 	}{
-		"a required flag left out":      {[]string{"workflows", "render", "main"}, `required flag(s) "out" not set`},
 		"flags that exclude each other": {[]string{"repo", "tag", "v2.15", "--minor", "--major"}, "[major minor] were all set"},
 		"no line, with the flag given":  {[]string{"workflows", "render", "--out", "x"}, "missing <line> (got 0 arguments, needs 1 or 2)"},
 	}

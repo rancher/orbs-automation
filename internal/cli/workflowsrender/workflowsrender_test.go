@@ -195,6 +195,19 @@ jobs:
 `, string(got))
 }
 
+func TestRenderWithNoOutWritesIntoTheClone(t *testing.T) {
+	up, _, _ := upstream(t, true)
+	dir := cloneOf(t, up)
+
+	res, err := render(ctx, newWorkspace(t, true), dir, nil, Options{Target: "2.13"})
+
+	require.NoError(t, err)
+	assert.Equal(t, dir, res.Out)
+	got, err := os.ReadFile(filepath.Join(dir, ".github/workflows/ci.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(got), "name: CI from core")
+}
+
 func TestRenderOfARepoWithNoAutomationCoreReadsItsDefaultBranch(t *testing.T) {
 	up, _, mainCommit := upstream(t, false)
 	out := t.TempDir()
@@ -223,7 +236,6 @@ func TestRenderNeedsOneTargetItKnows(t *testing.T) {
 		"a branch it lacks":  {Options{Target: "release/v1.x", Out: t.TempDir()}, []string{"release/v1.x is not a target line or branch", "main", "release/v9.x"}},
 		"a line it lacks":    {Options{Target: "v2.9", Out: t.TempDir()}, []string{"v2.9 is not a target line or branch", "v2.13"}},
 		"an unknown project": {Options{Project: "nope", Target: "v2.13", Out: t.TempDir()}, []string{"nope"}},
-		"no directory":       {Options{Target: "v2.13"}, []string{"--out"}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
