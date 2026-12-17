@@ -45,6 +45,7 @@ func TestBuildMakesAFileForEachKindThePairAndTheUserFile(t *testing.T) {
 	}
 	sort.Strings(names)
 	assert.Equal(t, []string{
+		"config.gero/v1alpha3/workflowsconfig.schema.json",
 		"gero.schema.json",
 		"graph.gero/v1alpha3/artifact.schema.json",
 		"graph.gero/v1alpha3/holding.schema.json",
@@ -123,13 +124,14 @@ func TestTheGoCommentsAreTheDescriptions(t *testing.T) {
 func TestThePairPicksTheSchemaOfAKindByItsKind(t *testing.T) {
 	doc := built(t)["gero.schema.json"]
 	branches := dig(t, doc, "allOf").([]any)
-	require.Len(t, branches, 8, "one for each kind")
+	require.Len(t, branches, 9, "one for each kind")
 	kinds := map[any]any{}
 	for _, b := range branches {
 		kinds[dig(t, b, "if", "properties", "kind", "const")] = dig(t, b, "then", "$ref")
 	}
 	assert.Equal(t, "#/$defs/Project", kinds["Project"])
 	assert.Equal(t, "#/$defs/RancherLines", kinds["RancherLines"])
+	assert.Equal(t, "#/$defs/WorkflowsConfig", kinds["WorkflowsConfig"])
 	assert.Contains(t, dig(t, doc, "$defs"), "Holds", "the definitions of every kind are in it")
 }
 

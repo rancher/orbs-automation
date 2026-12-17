@@ -13,10 +13,13 @@ const (
 )
 
 // APIVersionOf is the apiVersion of a kind: the mechanics' group for an Edit and
-// a Step, else the graph's.
+// a Step, the config's for a WorkflowsConfig, else the graph's.
 func APIVersionOf(kind string) string {
-	if kind == KindEdit || kind == KindStep {
+	switch kind {
+	case KindEdit, KindStep:
 		return MechanicsAPIVersion
+	case KindWorkflowsConfig:
+		return ConfigAPIVersion
 	}
 	return GraphAPIVersion
 }

@@ -46,6 +46,25 @@ type head struct {
 	ObjectMeta `yaml:",inline"`
 }
 
+// DocumentKinds is the kind of each document of a YAML stream, in order, written
+// "" for a document whose kind does not read, without decoding any further. It
+// stops at a YAML syntax error, which DecodeReport reports.
+func DocumentKinds(r io.Reader) []string {
+	dec := yaml.NewDecoder(r)
+	var kinds []string
+	for {
+		var node yaml.Node
+		if err := dec.Decode(&node); err != nil {
+			return kinds
+		}
+		var h struct {
+			Kind string `yaml:"kind"`
+		}
+		_ = node.Decode(&h) // a kind that does not read is "", and DecodeReport says why
+		kinds = append(kinds, h.Kind)
+	}
+}
+
 // DecodeReport reads every document of a YAML stream into the typed object of its
 // apiVersion and kind, then defaults and validates each through the engine, and
 // returns the objects that are valid with the findings of every document, errors

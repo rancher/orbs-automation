@@ -1,11 +1,10 @@
-package repoconfig
+package appconfig
 
 import (
 	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -13,9 +12,7 @@ import (
 	"github.com/rancher/orbs-automation/internal/platform/config"
 )
 
-var ctx = config.Context{Now: time.Date(2026, 12, 17, 0, 0, 0, 0, time.UTC)}
-
-const workflows = `apiVersion: config.gero/v1alpha3
+const repoWorkflows = `apiVersion: config.gero/v1alpha3
 kind: WorkflowsConfig
 name: r
 spec:
@@ -23,7 +20,7 @@ spec:
 `
 
 func repo(geroYAML string) fstest.MapFS {
-	return fstest.MapFS{File: {Data: []byte(geroYAML)}}
+	return fstest.MapFS{RepoFile: {Data: []byte(geroYAML)}}
 }
 
 // errText is every error of a Report, joined, for asserting on.
@@ -34,7 +31,7 @@ func errText(t *testing.T, rep config.Report) string {
 }
 
 func TestTheMockBROConfigLoads(t *testing.T) {
-	w, rep := Load(os.DirFS("../../mock-repos/backup-restore-operator"), ctx)
+	w, rep := LoadRepo(os.DirFS("../../mock-repos/backup-restore-operator"), ctx)
 
 	require.NoError(t, rep.Err())
 	require.NotNil(t, w)
@@ -52,7 +49,7 @@ func TestTheMockBROConfigLoads(t *testing.T) {
 }
 
 func TestAnotherKindInARepoConfigIsAnError(t *testing.T) {
-	w, rep := Load(repo(workflows+`---
+	w, rep := LoadRepo(repo(repoWorkflows+`---
 apiVersion: graph.gero/v1alpha3
 kind: Project
 name: p
@@ -67,28 +64,28 @@ spec:
 }
 
 func TestARepoConfigHoldsOneWorkflowsConfig(t *testing.T) {
-	w, rep := Load(repo(workflows+"---\n"+strings.Replace(workflows, "name: r", "name: s", 1)), ctx)
+	w, rep := LoadRepo(repo(repoWorkflows+"---\n"+strings.Replace(repoWorkflows, "name: r", "name: s", 1)), ctx)
 
 	assert.Nil(t, w)
 	assert.Contains(t, errText(t, rep), "one WorkflowsConfig")
 }
 
 func TestARepoConfigWithNoWorkflowsConfigIsAnError(t *testing.T) {
-	w, rep := Load(repo("# nothing yet\n"), ctx)
+	w, rep := LoadRepo(repo("# nothing yet\n"), ctx)
 
 	assert.Nil(t, w)
 	assert.Contains(t, errText(t, rep), "no WorkflowsConfig")
 }
 
 func TestARepoWithNoConfigIsAnError(t *testing.T) {
-	w, rep := Load(fstest.MapFS{}, ctx)
+	w, rep := LoadRepo(fstest.MapFS{}, ctx)
 
 	assert.Nil(t, w)
-	assert.Contains(t, errText(t, rep), File)
+	assert.Contains(t, errText(t, rep), RepoFile)
 }
 
 func TestTwoWorkflowsWritingOnePathForOverlappingLinesIsAnError(t *testing.T) {
-	w, rep := Load(repo(`apiVersion: config.gero/v1alpha3
+	w, rep := LoadRepo(repo(`apiVersion: config.gero/v1alpha3
 kind: WorkflowsConfig
 name: r
 spec:

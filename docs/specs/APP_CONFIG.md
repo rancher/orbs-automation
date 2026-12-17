@@ -91,7 +91,6 @@ The kinds are described as JSON Schema (draft 2020-12) so an editor can validate
 
 ## Not built yet
 
-* The `WorkflowsConfig` Go type and schema, and the loader of a repo's `gero.yaml` with its allowed-kinds check and the validation of `WorkflowsConfig`.
 * Cycle warnings across more than two projects.
 * `gero config show --resolved`.
 * `gero config validate` and `gero doctor` building the update engine and reporting its errors.
