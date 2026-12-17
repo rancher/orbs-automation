@@ -51,6 +51,7 @@ the repository of the working directory, unless named. Each file is written unde
 	renderCmd.Flags().StringVar(&opts.Out, "out", "", "the directory to write the files under (required)")
 	_ = renderCmd.MarkFlagRequired("out")
 	renderCmd.MarkFlagsMutuallyExclusive("branch", "line")
+	renderCmd.MarkFlagsOneRequired("branch", "line")
 	workflowsCmd.AddCommand(
 		renderCmd,
 		&cobra.Command{
