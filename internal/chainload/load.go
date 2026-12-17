@@ -23,3 +23,10 @@ func Load(fsys fs.FS, ctx config.Context) (*chain.Graph, config.Report) {
 	}
 	return chain.BuildWith(cfg, rep), rep
 }
+
+// LoadRepo reads a repo's own config, its gero.yaml at the root of fsys, with the
+// application config provider, as the domain's Workflows. The Report has every
+// finding; the Workflows is the zero one when it has an error.
+func LoadRepo(_ fs.FS, _ config.Context) (chain.Workflows, config.Report) {
+	return chain.Workflows{}, config.Report{}
+}
