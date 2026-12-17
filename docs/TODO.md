@@ -114,7 +114,6 @@ A chart release is tracked on charts' `automation-core` branch, the same for cha
 
 A repo owns its workflow templates, its `gero.yaml` says which go to which lines, and `gero` renders them with every value that falls behind resolved from the graph, replacing the `automation-core` branch tooling. [WORKFLOWS](design/WORKFLOWS.md)
 
-* **L: Build `gero workflows render`,** with the workflow names and their resolves: the target branches from the Project, `k8sMin` and `k8sMax` from the line, the `k3s` lookup, Go from the branch's `go.mod`, `automationCore`, `geroVersion`, and the pin of every `uses:` line. Done when BRO's templates, ported to `<% %>`, render for each of its branches the files the branch holds, except where a value the render resolves is newer.
 * **M: Build `gero workflows verify`.** Exits 3 when a rendered file differs in anything but a newer resolved value. Settle what the header records first. Done when a hand edit fails it, and a newer action pin written by Renovate does not.
 * **L: Build `gero workflows sync` as a proposal on the conveyor.** One PR for each target branch whose files would change, superseded and refreshed as `repo sync`'s are, never moving a value back. Done when a dry run on BRO shows a diff for each branch, a run opens one PR for each, and a second run updates them.
 * **M: Run `gero workflows sync` on a schedule in CI.** Done when a new release of an action used by BRO's templates reaches each branch as a PR.

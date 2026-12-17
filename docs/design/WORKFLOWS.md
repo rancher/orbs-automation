@@ -1,6 +1,6 @@
 # Workflows
 
-**Status:** draft, not built. How `gero` renders a repo's GitHub Actions workflows onto its branches, keeps them current, and finds a copy that has drifted: `WorkflowsConfig`, `gero workflows render`, `verify` and `sync`.
+**Status:** draft, partly built: `WorkflowsConfig` and `gero workflows render`. How `gero` renders a repo's GitHub Actions workflows onto its branches, keeps them current, and finds a copy that has drifted: `WorkflowsConfig`, `gero workflows render`, `verify` and `sync`.
 
 It is modelled on the `automation-core` branches of [backup-restore-operator](../projects/backup-restore-operator.md) and [rancher-shell](../projects/rancher-shell.md), and keeps what works there. A value kept by hand for each branch (Go, the k3s versions, the action pins, the ref of `automation-core`) falls behind the branch as Renovate and people edit it, and the next deploy moves the branch back. Here every such value comes from the graph or is resolved when rendering, so `WorkflowsConfig` holds none.
 
