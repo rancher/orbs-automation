@@ -17,7 +17,7 @@ func addWorkflows(root *cobra.Command) {
 	}
 	var opts workflowsrender.Options
 	renderCmd := &cobra.Command{
-		Use:   "render [project]",
+		Use:   "render [project] <line>",
 		Short: "Render a repo's workflow templates for one branch into a directory",
 		Long: `Render the workflow templates a repo's gero.yaml names for one of its branches,
 into a directory, with no pull request: for working on the templates.
@@ -27,10 +27,16 @@ else its default branch, and the target branch's go.mod from the upstream; both
 are fetched first. Every value that falls behind is resolved now: the k3s
 releases, the newest stable gero, and the pin of every uses: line.
 
-Name the target with --branch, or --line for the line's branch. The project is
-the repository of the working directory, unless named. Each file is written under
---out at its path, such as <out>/.github/workflows/ci.yaml.`,
-		Args: cobra.MaximumNArgs(1),
+The target is one of the Project's release lines (v2.15, or 2.15), or a branch
+of it (release/v2.15, main). With two arguments the first is the Project;
+otherwise it is the repository of the working directory. Each file is written
+under --out at its path, such as <out>/.github/workflows/ci.yaml.`,
+		Example: `  # The main branch of the repository in the working directory
+  gero workflows render main --out /tmp/render
+
+  # A line of a named project, by its line
+  gero workflows render backup-restore-operator v2.15 --out /tmp/render`,
+		Args: cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := os.Getwd()
 			if err != nil {
@@ -40,18 +46,15 @@ the repository of the working directory, unless named. Each file is written unde
 			if ctx == nil {
 				ctx = context.Background()
 			}
-			if len(args) == 1 {
-				opts.Project = args[0]
+			if len(args) == 2 {
+				opts.Project, args = args[0], args[1:]
 			}
+			opts.Target = args[0]
 			return workflowsrender.Run(ctx, cmd.OutOrStdout(), settingsFrom(cmd), cwd, opts)
 		},
 	}
-	renderCmd.Flags().StringVar(&opts.Branch, "branch", "", "the target branch")
-	renderCmd.Flags().StringVarP(&opts.Line, "line", "l", "", "the line whose branch is the target, such as v2.13")
 	renderCmd.Flags().StringVar(&opts.Out, "out", "", "the directory to write the files under (required)")
 	_ = renderCmd.MarkFlagRequired("out")
-	renderCmd.MarkFlagsMutuallyExclusive("branch", "line")
-	renderCmd.MarkFlagsOneRequired("branch", "line")
 	workflowsCmd.AddCommand(
 		renderCmd,
 		&cobra.Command{

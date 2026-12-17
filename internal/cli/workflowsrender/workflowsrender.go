@@ -45,9 +45,7 @@ type Workspace interface {
 // Options is what the user asked to render.
 type Options struct {
 	Project string // by config name or slug; "" for the repository of the working directory
-	Branch  string // the target branch, or
-	Line    string // the line whose branch is the target
-	Target  string // the target: a line, or one of its branches
+	Target  string // the target: a line, written with or without its v, or one of its branches
 	Out     string // the directory the files are written under, each at its path
 }
 
@@ -191,18 +189,15 @@ func pick(targets []workflows.Target, opts Options) (workflows.Target, error) {
 	var names []string
 	for _, t := range targets {
 		names = append(names, t.Branch+" ("+t.Line+")")
-		if (opts.Branch != "" && t.Branch == opts.Branch) || (opts.Line != "" && lines.Normalize(t.Line) == lines.Normalize(opts.Line)) {
+		if opts.Target != "" && (t.Branch == opts.Target || lines.Normalize(t.Line) == lines.Normalize(opts.Target)) {
 			return t, nil
 		}
 	}
 	list := strings.Join(names, ", ")
-	switch {
-	case opts.Branch != "":
-		return workflows.Target{}, fmt.Errorf("%s is not a target branch: the targets are %s", opts.Branch, list)
-	case opts.Line != "":
-		return workflows.Target{}, fmt.Errorf("%s is not a target line: the targets are %s", opts.Line, list)
+	if opts.Target == "" {
+		return workflows.Target{}, fmt.Errorf("name the target as <line>, a line or its branch: the targets are %s", list)
 	}
-	return workflows.Target{}, fmt.Errorf("name the target with --branch or --line: the targets are %s", list)
+	return workflows.Target{}, fmt.Errorf("%s is not a target line or branch: the targets are %s", opts.Target, list)
 }
 
 // clone is the clone in a directory, read at a revision.
