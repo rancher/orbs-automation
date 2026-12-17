@@ -29,7 +29,26 @@ var Tags = Syntax{open: "<%", close: "%>", escOpen: "<%%", trim: true}
 // form a user's own file may still be written in, which gero does not rewrite.
 // It returns an error for a text that is malformed in the brace syntax.
 func FromBraces(text string) (string, error) {
-	return text, nil
+	parts, err := Braces.parse(text)
+	if err != nil {
+		return "", err
+	}
+	var out strings.Builder
+	for _, p := range parts {
+		if !p.isPlaceholder {
+			out.WriteString(strings.ReplaceAll(p.text, Tags.open, Tags.escOpen))
+			continue
+		}
+		inside := p.text
+		for _, m := range p.mods {
+			inside += "|" + m.name
+			if m.arg != "" {
+				inside += ":" + m.arg
+			}
+		}
+		out.WriteString(Tags.show(inside))
+	}
+	return out.String(), nil
 }
 
 // Default is the syntax of every text gero fills, and of the package's functions.
