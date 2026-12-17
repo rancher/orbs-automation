@@ -41,7 +41,7 @@ jobs:
   ci:
     uses: rancher/bro/.github/workflows/ci.yaml@<% automationCore %>
     with:
-      k3s: '<% k8sMin|k3s|replace:x=y %>'
+      k3s: '<% k3s:$k8sMin|replace:x=y %>'
       go: 'go<% goMinor %>'
   scan:
     runs-on: ubuntu-latest

@@ -15,6 +15,8 @@ type syntax struct {
 	escOpen, escClose string
 	// trim allows spaces just inside the delimiters.
 	trim bool
+	// resolvers allows a head that is resolver:input.
+	resolvers bool
 }
 
 // braces is the syntax {name}, with {{ and }} for a literal brace.
@@ -23,7 +25,7 @@ var braces = syntax{open: "{", close: "}", escOpen: "{{", escClose: "}}"}
 // tags is the syntax <% name %>, with <%% for a literal <%. Spaces just inside the
 // delimiters are optional, and a %> outside a placeholder is plain text. It
 // collides with nothing a workflow, YAML or a shell script holds.
-var tags = syntax{open: "<%", close: "%>", escOpen: "<%%", trim: true}
+var tags = syntax{open: "<%", close: "%>", escOpen: "<%%", trim: true, resolvers: true}
 
 // FromBraces rewrites a text of the brace syntax {name} in tags, <% name %>: the
 // form a user's own file may still be written in, which gero does not rewrite.
@@ -93,7 +95,13 @@ func (s syntax) parse(text string) ([]part, error) {
 				return nil, fmt.Errorf("empty placeholder %s at position %d", s.open+s.close, i)
 			}
 			fields := strings.Split(inside, "|")
-			if !name.MatchString(fields[0]) {
+			head := part{text: fields[0], isPlaceholder: true}
+			if res, in, ok := strings.Cut(fields[0], ":"); ok && s.resolvers {
+				var err error
+				if head, err = resolverHead(res, in, s.show(inside)); err != nil {
+					return nil, err
+				}
+			} else if !name.MatchString(fields[0]) {
 				return nil, fmt.Errorf("%s is not a placeholder name: use letters and digits", s.show(inside))
 			}
 			var mods []modifier
@@ -105,7 +113,8 @@ func (s syntax) parse(text string) ([]part, error) {
 				mods = append(mods, m)
 			}
 			flush()
-			parts = append(parts, part{text: fields[0], isPlaceholder: true, mods: mods})
+			head.mods = mods
+			parts = append(parts, head)
 			i += len(s.open) + end + len(s.close)
 		case s.escClose != "" && strings.HasPrefix(rest, s.close):
 			return nil, fmt.Errorf("unmatched %s at position %d: write %s for a literal brace", s.close, i, s.escClose)

@@ -11,8 +11,10 @@
 // A placeholder may carry modifiers after a pipe, applied left to right, to spell
 // a value the way a file does: <% line|trimprefix:v %> turns v2.16 into 2.16 and
 // <% stage|replace:stable=prod %> turns stable into prod. The set is closed (upper,
-// lower, title, trimprefix, trimsuffix and replace of a whole value), and an
-// argument cannot contain %> or |.
+// lower, title, trimprefix, trimsuffix, replace of a whole value, replaceall and
+// imagetag), each respells from the value alone, and an argument cannot contain
+// %> or |. A value asked of the host is a resolver's, <% resolver:input %>, which
+// only the texts that allow one may use (resolvers.go).
 //
 // The brace syntax {name} is read only in a user's own file, which gero does not
 // rewrite: FromBraces turns such a text into this syntax.
@@ -33,24 +35,33 @@ var name = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*$`)
 
 // part is a run of literal text, or one placeholder.
 type part struct {
-	text          string // the literal, or the placeholder's name
+	text          string // the literal, or the placeholder's name; "" for a resolver
 	isPlaceholder bool
-	mods          []modifier // a placeholder's modifiers, in order
+	// resolver and input are a placeholder whose head is resolver:input, the
+	// input as written: a literal, or $name.
+	resolver, input string
+	mods            []modifier // a placeholder's modifiers, in order
 }
 
-// modifier respells a value: a name and, for some, an argument. A lookup is a
-// modifier that resolves, by a function the caller gives.
+// head is the placeholder's head as written: its name, or resolver:input.
+func (p part) head() string {
+	if p.resolver != "" {
+		return p.resolver + ":" + p.input
+	}
+	return p.text
+}
+
+// inputName is the name a resolver's input reads, and false for a literal or a
+// placeholder with no resolver.
+func (p part) inputName() (string, bool) {
+	return strings.CutPrefix(p.input, "$")
+}
+
+// modifier respells a value from the value alone: a name and, for some, an
+// argument.
 type modifier struct {
 	name, arg string
-	lookup    bool
 }
-
-// lookupNames, Lookup and Lookups are left for the stub of resolvers.
-var lookupNames = []string{}
-
-type Lookup func(ctx context.Context, value string) (string, error)
-
-type Lookups map[string]Lookup
 
 // modifierNames are the modifiers there are.
 var modifierNames = []string{"upper", "lower", "title", "trimprefix", "trimsuffix", "replace", "replaceall", "imagetag"}
@@ -65,12 +76,6 @@ func parseModifier(f, placeholder string) (modifier, error) {
 		return modifier{}, fmt.Errorf("empty modifier in %s", placeholder)
 	}
 	mod, arg, hasArg := strings.Cut(f, ":")
-	if slices.Contains(lookupNames, mod) {
-		if hasArg {
-			return modifier{}, fmt.Errorf("%s takes no argument, in %s", mod, placeholder)
-		}
-		return modifier{name: mod, lookup: true}, nil
-	}
 	switch mod {
 	case "upper", "lower", "title", "imagetag":
 		if hasArg {
@@ -85,7 +90,7 @@ func parseModifier(f, placeholder string) (modifier, error) {
 			return modifier{}, fmt.Errorf("%s needs FROM=TO with a FROM, in %s", mod, placeholder)
 		}
 	default:
-		return modifier{}, fmt.Errorf("unknown modifier %q in %s: use one of %s", mod, placeholder, strings.Join(slices.Concat(modifierNames, lookupNames), ", "))
+		return modifier{}, fmt.Errorf("unknown modifier %q in %s: use one of %s", mod, placeholder, strings.Join(modifierNames, ", "))
 	}
 	return modifier{name: mod, arg: arg}, nil
 }
@@ -155,8 +160,12 @@ func (s syntax) Placeholders(text string) ([]string, error) {
 	}
 	var names []string
 	for _, p := range parts {
-		if p.isPlaceholder && !slices.Contains(names, p.text) {
-			names = append(names, p.text)
+		n := p.text
+		if in, ok := p.inputName(); ok {
+			n = in
+		}
+		if p.isPlaceholder && n != "" && !slices.Contains(names, n) {
+			names = append(names, n)
 		}
 	}
 	return names, nil
@@ -168,8 +177,8 @@ func (s syntax) Validate(text string, allowed []string) error {
 	return s.validateWith(text, allowed, nil)
 }
 
-// validateWith is Validate for a place that may also use the lookups allowed.
-func (s syntax) validateWith(text string, allowed, lookups []string) error {
+// validateWith is Validate for a place that may also use the resolvers allowed.
+func (s syntax) validateWith(text string, allowed, resolvers []string) error {
 	parts, err := s.parse(text)
 	if err != nil {
 		return err
@@ -178,24 +187,41 @@ func (s syntax) validateWith(text string, allowed, lookups []string) error {
 		if !p.isPlaceholder {
 			continue
 		}
-		if !slices.Contains(allowed, p.text) {
-			return fmt.Errorf("unknown placeholder %s: use one of %s", s.show(p.text), strings.Join(allowed, ", "))
-		}
-		for _, m := range p.mods {
-			if m.lookup && !slices.Contains(lookups, m.name) {
-				return fmt.Errorf("lookup %s of %s cannot be used here%s", m.name, s.show(p.text), oneOf(lookups))
+		if p.resolver == "" {
+			if !slices.Contains(allowed, p.text) {
+				return unknownName(s, p.text, allowed)
 			}
+			continue
+		}
+		if !slices.Contains(resolvers, p.resolver) {
+			return fmt.Errorf("%s: resolver %s cannot be used here%s", s.show(p.head()), p.resolver, oneOf(resolvers))
+		}
+		if in, ok := p.inputName(); ok {
+			if !slices.Contains(allowed, in) {
+				return unknownName(s, in, allowed)
+			}
+			continue
+		}
+		if slices.Contains(allowed, p.input) {
+			return fmt.Errorf("%s: %s is a name: write $%s for its value", s.show(p.head()), p.input, p.input)
+		}
+		if err := checkInput(p, p.input); err != nil {
+			return fmt.Errorf("%s: %w", s.show(p.head()), err)
 		}
 	}
 	return nil
 }
 
-// oneOf ends a message with the lookups a place allows, or says it allows none.
-func oneOf(lookups []string) string {
-	if len(lookups) == 0 {
-		return ": this text has no lookups"
+func unknownName(s syntax, n string, allowed []string) error {
+	return fmt.Errorf("unknown placeholder %s: use one of %s", s.show(n), strings.Join(allowed, ", "))
+}
+
+// oneOf ends a message with the resolvers a place allows, or says it allows none.
+func oneOf(resolvers []string) string {
+	if len(resolvers) == 0 {
+		return ": this text has no resolvers"
 	}
-	return ": use one of " + strings.Join(lookups, ", ")
+	return ": use one of " + strings.Join(resolvers, ", ")
 }
 
 // Render fills the placeholders of text from vars. It returns an error for a
@@ -205,9 +231,9 @@ func (s syntax) Render(text string, vars map[string]string) (string, error) {
 	return s.renderWith(context.Background(), text, vars, nil)
 }
 
-// renderWith is Render for a text that may use lookups, each resolved by its
-// function in lookups, in order with the other modifiers.
-func (s syntax) renderWith(ctx context.Context, text string, vars map[string]string, lookups Lookups) (string, error) {
+// renderWith is Render for a text that may use resolvers, each resolved by its
+// function in resolvers before the modifiers after it.
+func (s syntax) renderWith(ctx context.Context, text string, vars map[string]string, resolvers Resolvers) (string, error) {
 	parts, err := s.parse(text)
 	if err != nil {
 		return "", err
@@ -218,26 +244,46 @@ func (s syntax) renderWith(ctx context.Context, text string, vars map[string]str
 			out.WriteString(p.text)
 			continue
 		}
-		v, ok := vars[p.text]
-		if !ok {
-			return "", fmt.Errorf("unknown placeholder %s", s.show(p.text))
+		v, err := s.headValue(ctx, p, vars, resolvers)
+		if err != nil {
+			return "", err
 		}
 		for _, m := range p.mods {
-			if !m.lookup {
-				v = m.apply(v)
-				continue
-			}
-			resolve, ok := lookups[m.name]
-			if !ok {
-				return "", fmt.Errorf("lookup %s of %s cannot be used in this text", m.name, s.show(p.text))
-			}
-			if v, err = resolve(ctx, v); err != nil {
-				return "", fmt.Errorf("lookup %s of %s: %w", m.name, s.show(p.text), err)
-			}
+			v = m.apply(v)
 		}
 		out.WriteString(v)
 	}
 	return out.String(), nil
+}
+
+// headValue is the value of a placeholder's head: its name's, or what its
+// resolver resolves its input to.
+func (s syntax) headValue(ctx context.Context, p part, vars map[string]string, resolvers Resolvers) (string, error) {
+	if p.resolver == "" {
+		v, ok := vars[p.text]
+		if !ok {
+			return "", fmt.Errorf("unknown placeholder %s", s.show(p.text))
+		}
+		return v, nil
+	}
+	value := p.input
+	if in, ok := p.inputName(); ok {
+		if value, ok = vars[in]; !ok {
+			return "", fmt.Errorf("unknown placeholder %s", s.show(in))
+		}
+	}
+	if err := checkInput(p, value); err != nil {
+		return "", fmt.Errorf("%s: %w", s.show(p.head()), err)
+	}
+	resolve, ok := resolvers[p.resolver]
+	if !ok {
+		return "", fmt.Errorf("resolver %s of %s cannot be used in this text", p.resolver, s.show(p.head()))
+	}
+	v, err := resolve(ctx, Call{Resolver: p.resolver, Written: p.input, Value: value})
+	if err != nil {
+		return "", fmt.Errorf("resolver %s of %s: %w", p.resolver, s.show(p.head()), err)
+	}
+	return v, nil
 }
 
 // CheckReversible returns an error when the text uses a modifier that loses
@@ -249,6 +295,9 @@ func (s syntax) CheckReversible(text string) error {
 		return err
 	}
 	for _, p := range parts {
+		if p.resolver != "" {
+			return fmt.Errorf("resolver %s of %s cannot be read back, so it cannot be used where the text is also read", p.resolver, s.show(p.head()))
+		}
 		for _, m := range p.mods {
 			if !slices.Contains(reversible, m.name) {
 				return fmt.Errorf("modifier %s of %s loses information, so it cannot be used where the text is also read: use %s",

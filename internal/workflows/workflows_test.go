@@ -215,7 +215,7 @@ func TestTheManifestRecordsWhatMadeEachFile(t *testing.T) {
   ci:
     uses: rancher/backup-restore-operator/.github/workflows/ci.yaml@<% automationCore %>
     with:
-      k3s: '["<% k8sMin|k3s %>", "<% k8sMax|k3s %>"]'
+      k3s: '["<% k3s:$k8sMin %>", "<% k3s:$k8sMax %>"]'
       go: 'go<% goMinor %>'
 `
 	release := `jobs:
@@ -344,7 +344,7 @@ k8s: '<% k8sMin %>-<% k8sMax %>'
 go: '<% goToolchain %> <% goMinor %>'
 core: <% automationCore %>
 gero: <% geroVersion %>
-k3s: '["<% k8sMin|k3s %>", "<% k8sMax|k3s %>"]'
+k3s: '["<% k3s:$k8sMin %>", "<% k3s:$k8sMax %>"]'
 `
 	c := clone(map[string]string{"templates/all.yaml.tmpl": tmpl}, map[string]string{"release/v9.x": "module x\n\ngo 1.25.3\n"})
 	res := newResolver()
@@ -460,7 +460,7 @@ func TestRenderErrorsNameTheTemplate(t *testing.T) {
 	}{
 		{"a name a template cannot read", "x: <% tag %>\n", "", []string{"tag"}},
 		{"a placeholder that does not parse", "x: <% line\n", "", []string{"unclosed"}},
-		{"a lookup that fails", "x: <% k8sMax|k3s %>\n", "", []string{"1.33", "no k3s release"}},
+		{"a lookup that fails", "x: <% k3s:$k8sMax %>\n", "", []string{"1.33", "no k3s release"}},
 		{"an action with no release", "steps:\n  - uses: actions/nope@v1\n", "", []string{"actions/nope", "v1"}},
 		{"a file that is not YAML", "x: [<% line %>\n", "", []string{"YAML"}},
 		{"Go read on a branch with no go.mod", "x: <% goMinor %>\n", "", []string{"go.mod"}},

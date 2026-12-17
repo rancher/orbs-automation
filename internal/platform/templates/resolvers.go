@@ -1,6 +1,12 @@
 package templates
 
-import "context"
+import (
+	"context"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+)
 
 // A resolver asks the host for a value when a text is filled, written
 // <% resolver:input %>: <% action:actions/checkout@v7 %>, <% k3s:$k8sMin %>. The
@@ -32,11 +38,59 @@ type Resolvers map[string]Resolver
 
 // ValidateWith is Validate for a place that may also use the resolvers allowed.
 func ValidateWith(text string, allowed, resolvers []string) error {
-	return tags.Validate(text, allowed)
+	return tags.validateWith(text, allowed, resolvers)
 }
 
 // RenderWith is Render for a text that may use resolvers: each is resolved by its
 // function in resolvers, and one with no function there is an error.
 func RenderWith(ctx context.Context, text string, vars map[string]string, resolvers Resolvers) (string, error) {
-	return tags.Render(text, vars)
+	return tags.renderWith(ctx, text, vars, resolvers)
+}
+
+// resolverNames are the resolvers there are.
+var resolverNames = []string{ResolverAction, ResolverK3s}
+
+var (
+	actionRef = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[^@\s]+)?@[^@\s]+$`)
+	k8sMinor  = regexp.MustCompile(`^[0-9]+\.[0-9]+$`)
+)
+
+// resolverHead is a placeholder whose head is resolver:input, checked as far
+// as the text alone says.
+func resolverHead(resolver, input, placeholder string) (part, error) {
+	if !name.MatchString(resolver) {
+		return part{}, fmt.Errorf("%s: %s is not a resolver name: use letters and digits", placeholder, resolver)
+	}
+	if !slices.Contains(resolverNames, resolver) {
+		return part{}, fmt.Errorf("unknown resolver %q in %s: use one of %s", resolver, placeholder, strings.Join(resolverNames, ", "))
+	}
+	if input == "" {
+		return part{}, fmt.Errorf("%s needs an input, in %s", resolver, placeholder)
+	}
+	if n, ok := strings.CutPrefix(input, "$"); ok && !name.MatchString(n) {
+		return part{}, fmt.Errorf("%s: $%s is not a name: use letters and digits", placeholder, n)
+	}
+	return part{isPlaceholder: true, resolver: resolver, input: input}, nil
+}
+
+// checkInput checks the value a resolver is given, a literal or a name's.
+func checkInput(p part, value string) error {
+	n, isName := p.inputName()
+	switch p.resolver {
+	case ResolverAction:
+		if !actionRef.MatchString(value) {
+			if isName {
+				return fmt.Errorf("%s is %s, and an action is owner/repo[/path]@version", n, value)
+			}
+			return fmt.Errorf("an action is owner/repo[/path]@version, not %s", value)
+		}
+	case ResolverK3s:
+		if !k8sMinor.MatchString(value) {
+			if isName {
+				return fmt.Errorf("%s is %s, not a Kubernetes minor such as 1.34", n, value)
+			}
+			return fmt.Errorf("%s is not a Kubernetes minor such as 1.34", value)
+		}
+	}
+	return nil
 }
