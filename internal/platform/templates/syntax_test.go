@@ -66,6 +66,34 @@ func TestTagsPlaceholdersAndValidate(t *testing.T) {
 	assert.Contains(t, err.Error(), "<% sourc %>")
 }
 
+func TestFromBraces(t *testing.T) {
+	tests := []struct {
+		name, text, want string
+	}{
+		{"no placeholder", "dan/", "dan/"},
+		{"one placeholder", "bot/{consumer}-", "bot/<% consumer %>-"},
+		{"modifiers are kept", "{branch|trimprefix:release/}/", "<% branch|trimprefix:release/ %>/"},
+		{"escaped braces become braces", "{{x}}-{line}", "{x}-<% line %>"},
+		{"a literal <% is escaped", "<%{line}", "<%%<% line %>"},
+		{"an empty text", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := FromBraces(tt.text)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+
+			_, err = Tags.Placeholders(got)
+			assert.NoError(t, err, "the rewrite parses as Tags")
+		})
+	}
+}
+
+func TestFromBracesRefusesAMalformedText(t *testing.T) {
+	_, err := FromBraces("bot/{consumer")
+	assert.Error(t, err)
+}
+
 func TestTagsCheckReversible(t *testing.T) {
 	assert.NoError(t, Tags.CheckReversible("<% image %>:<% tag|trimprefix:v %>"))
 	err := Tags.CheckReversible("<% tag|upper %>")
