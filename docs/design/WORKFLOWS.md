@@ -43,12 +43,12 @@ spec:
     - {template: templates/fossa.yml.tmpl}
 ```
 
-* **`gero.version`** is the release of `gero` that renders the templates, and so the names they may read. ([Leaning](../README.md#spec-status): it is also the `gero` a rendered workflow installs when it runs `gero`, such as `ci:ship`.)
+* **`gero.version`** is metadata: the release of `gero` the config was written for. Nothing is pinned by it. The `gero` that renders is whichever runs `sync`, and the `gero` a rendered workflow installs is resolved when rendering, as every other value is ([What a template reads](#what-a-template-reads)).
 * **`workflows`** is a list of entries, each with:
   * `template`: the path of the template on the branch that holds `gero.yaml`.
   * `path`: where the rendered file goes on the target branch. With none, `.github/workflows/` and the template's file name without `.tmpl`.
   * `lines`: `since` and `until`, a range of the Project's lines, as a Holding and an Edit's steps take them. An entry with no `lines` goes to every target branch.
-* **The target branches** are the branches of the Project's lines (`branches.lines`) ([leaning](../README.md#spec-status): every line not past its end of life). A new line is a new branch in the Project and needs no change here, so an entry with an open range reaches it.
+* **The target branches** are the branches of the Project's lines (`branches.lines`) that are not past their end of life. An ended line's branch is left as it is. A new line is a new branch in the Project and needs no change here, so an entry with an open range reaches it.
 * **Two entries may write one path** only for lines that do not overlap. A template that changes shape over time is two templates:
 
   ```yaml
@@ -58,22 +58,53 @@ spec:
 
 * **Not in it:** the branch names, the Go version, the k3s versions, the action pins, the ref of `automation-core` and a description. Each comes from the graph or from a resolve, below.
 
+## Template syntax
+
+A template is the workflow file as written, with placeholders in `<% %>`. A placeholder is the same as in every text `gero` fills: a name, then modifiers after a pipe, applied left to right, from a closed set ([`internal/platform/templates`](../../internal/platform/templates/templates.go)).
+
+```yaml
+jobs:
+  ci:
+    uses: rancher/backup-restore-operator/.github/workflows/ci.yaml@<% automationCore %>
+    with:
+      k3s_versions: '["<% k8sMin|k3s %>", "<% k8sMax|k3s %>"]'
+      go_image: 'go<% goMinor %>'
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+```
+
+* **`<% %>` collides with nothing a workflow holds:** not GitHub's `${{ }}`, not a YAML flow map, not bash's `[[ ]]`, `${x%y}` or heredocs. A value that starts with a placeholder is still valid YAML unquoted, so an editor can read a template. Spaces inside are optional: `<%line%>` is `<% line %>`. `<%%` is a literal `<%`.
+* **One syntax everywhere.** `<% %>` is the syntax of every text `gero` fills, and the config texts move to it from `{name}`.
+* **No conditions, loops or function calls.** A template differs between branches only through the names it reads. A text that needs logic belongs in a script or an action on `automation-core`.
+* **A lookup is a modifier that resolves.** `<% k8sMin|k3s %>` turns the line's lowest Kubernetes minor into the newest stable k3s release of it, when rendering. Lookups are a closed set, as the other modifiers are.
+* **Every `uses:` line is pinned by `gero`.** A template writes an action with the version it accepts, `uses: actions/checkout@v6`, and `gero` writes the newest stable release of it, `uses: actions/checkout@<sha> # v6.0.2`. A local `./` action and the repo's own `<% automationCore %>` refs are left alone.
+* **A template is checked when the config is validated:** its placeholders parse, and it reads only the names below.
+* **The rendered file is parsed as YAML** before it is written.
+* **Every value is safe as a bare YAML value,** so a forgotten quote cannot turn the version `1.20` into the number `1.2`.
+
 ## What a template reads
 
-The names a template may read are a closed set, and an unknown one is an error when the config is validated, as for every text `gero` fills ([UPDATE_ENGINE](UPDATE_ENGINE.md)).
+The names a template may read are a closed set, kept with the other places' names ([`names.go`](../../internal/platform/templates/names.go)), and an unknown one is an error when the config is validated.
 
 | Name | Value | From |
 |---|---|---|
-| Project, repo, branch, line, series | The target branch and what the graph says of it | `Project`, `Stream` |
-| Images and other artifacts | The names a release of the project publishes | `Artifact` |
-| Kubernetes range | The line's `min` and `max` | `RancherLines` |
-| k3s versions | The newest stable k3s release of a Kubernetes minor of the range ([leaning](../README.md#spec-status): the range's `min` and `max`, the two BRO tests on) | The k3s Streams, resolved when rendering |
-| Go | The version the target branch pins, and its minor for an image tag | The branch's `go.mod`, as `{goToolchain}` |
-| An action | `owner/repo@<sha> # <version>`: the newest stable release of an action the template names | The action's repo, resolved when rendering |
-| The repo's own workflows and actions | The commit of `automation-core` the render was made from | The branch that holds `gero.yaml` |
-| `gero` | The version to install | `gero.version` |
+| `project`, `repo` | The project and its `owner/name` | `Project` |
+| `line`, `branch` | The target line and branch | `Project.branches.lines` |
+| `series`, `major`, `minor` | The series the project's Stream has for the line | `Stream` |
+| `k8sMin`, `k8sMax` | The line's Kubernetes range, such as `1.35` | `RancherLines` |
+| `goToolchain`, `goMinor` | The toolchain the target branch pins, such as `go1.25.3`, and its minor, `1.25` | The branch's `go.mod` |
+| `automationCore` | The commit of `automation-core` the render is made from | The branch that holds `gero.yaml` |
+| `geroVersion` | The newest stable release of `gero`, for a workflow that installs it | Resolved when rendering |
 
-* **A value that can fall behind is resolved when a pull request is built,** never stored: what is newest then is what is written.
+| Lookup | Turns | Into |
+|---|---|---|
+| `k3s` | A Kubernetes minor, such as `<% k8sMin\|k3s %>` | The newest stable k3s release of that minor, from the k3s Streams |
+
+* **A value that can fall behind is resolved when a pull request is built,** never stored: what is newest then is what is written. That is every lookup, every `uses:` pin, `automationCore` and `geroVersion`.
 * **Stable releases only.**
 * **The repo's own reusable workflows and actions are pinned to a commit,** not to the `automation-core` branch. A change made once on `automation-core` still reaches every branch, through the pull request of the next `sync`, and a bad push to `automation-core` reaches none until that is merged.
 
@@ -81,7 +112,7 @@ The names a template may read are a closed set, and an unknown one is an error w
 
 `gero` manages the values it resolves, and Renovate may change them too: it runs on the repos, and `gero` does not turn it off. `gero` adapts:
 
-* **A value newer than the one `gero` rendered is not drift.** `verify` accepts it in a place `gero` resolves, and reports every other change.
+* **A value newer than the one `gero` rendered is not drift.** `verify` accepts it in a place `gero` resolves (a `uses:` pin, a lookup, `automationCore`, `geroVersion`), and reports every other change.
 * **`sync` never moves a value back.** It writes the newer of what it resolves and what the branch holds.
 * **A change Renovate makes elsewhere in a rendered file is drift,** as any hand edit is.
 
@@ -94,10 +125,11 @@ The names a template may read are a closed set, and an unknown one is an error w
 
 | Command | Does |
 |---|---|
-| `gero workflows render` | Renders the templates for one branch into a directory, with no git and no pull request. For working on templates |
+| `gero workflows render` | Renders the templates for one branch into a directory, with no pull request. For working on templates |
 | `gero workflows verify` | Renders each target branch again with the values its files hold, and exits 3 when a file differs in anything but a newer resolved value ([CLI_FRAMEWORK](../specs/CLI_FRAMEWORK.md)) |
 | `gero workflows sync` | Resolves, renders and opens one pull request for each target branch whose files would change |
 
+* **They read the repo's clone,** found as every command finds a repo ([CLI_CONFIG](../specs/CLI_CONFIG.md)): `gero.yaml` and the templates from the upstream's `automation-core` (or default) branch, and each target branch's files from the upstream's branch.
 * **`sync` is a proposal, on the conveyor `gero ship` and `gero repo sync` use.** One pull request for each branch, found again by its marker, superseded and refreshed as those are, with the preview as its dry run ([PUSH_TO_REPO](../specs/PUSH_TO_REPO.md)). It runs on a workstation and in CI as the bot.
 * **A scheduled `sync` in CI keeps the branches current,** so a new action release reaches every branch as reviewed pull requests.
 * **It acts only on a repo whose project the active team owns** ([CLI_FRAMEWORK](../specs/CLI_FRAMEWORK.md)).
@@ -110,6 +142,7 @@ The names a template may read are a closed set, and an unknown one is an error w
 ## Open questions
 
 * **An escape hatch for one branch:** a value a branch needs that the graph does not give. None until a real case needs it.
-* **The template syntax.** BRO's templates use names and functions (`jsonArray`, `actionRef`) and no conditions or loops. Whether that is Go's `text/template` with `[[ ]]`, as the prototype has, or the `{name|modifier}` texts of `internal/platform/templates`, is decided with the code.
+* **The images a project publishes as names:** a project may publish several, so a name for each, or none until a template needs one.
+* **Moving the config texts to `<% %>`:** the user file's `branchPrefix` is not ours to rewrite, so how long `{name}` is still read there.
 * **What the header records,** so that `verify` can tell a newer resolved value from a hand edit: the values it resolved, or where each was written.
 * **How often the scheduled `sync` runs,** and whether it waits for a release to age before taking it, as Renovate's `minimumReleaseAge` does.
