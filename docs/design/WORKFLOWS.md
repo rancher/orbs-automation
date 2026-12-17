@@ -97,7 +97,7 @@ jobs:
   * `action:<owner>/<repo>[/path]@<accepts>` is the action pinned to the newest stable release `accepts` takes, with the release as a comment: `<% action:actions/checkout@v7 %>` writes `actions/checkout@<sha> # v7.0.1`, the form Renovate reads.
   * `k3s:<minor>` is the newest stable k3s release of a Kubernetes minor, such as `v1.35.12+k3s1`. k3s publishes it as the image `v1.35.12-k3s1`, which `<% k3s:$k8sMin|replaceall:+=- %>` writes; `imagetag` writes the OCI convention, `v1.35.12_k3s1`.
 * **A resolver's input is a literal, unless it is a `$name`:** `k3s:1.34` asks for 1.34, and `k3s:$k8sMin` for the line's lowest minor. The input is a whole literal or one name, never a mix of the two. Each resolver checks the value it gets, wherever it came from, and an input that is a name without its `$` is an error that says to write it.
-* **The repo's own actions are written as the repo wants them:** `@<% automationCore %>` pins them to the commit the render is made from, and `@automation-core` rolls with the branch.
+* **The repo's own actions are written as the repo wants them:** `@<% automationCore %>` pins them to the commit the render is made from, when the upstream has it, and `@automation-core` rolls with the branch.
 * **A template is checked when the config is validated:** its placeholders parse, and it reads only the names below.
 * **The rendered file is parsed as YAML** before it is written.
 * **Every value is safe as a bare YAML value,** so a forgotten quote cannot turn the version `1.20` into the number `1.2`.
@@ -113,7 +113,7 @@ The names a template may read are a closed set, kept with the other places' name
 | `series`, `major`, `minor` | The series the project's Stream has for the line | `Stream` |
 | `k8sMin`, `k8sMax` | The line's Kubernetes range, such as `1.35` | `RancherLines` |
 | `goToolchain`, `goMinor` | The toolchain the target branch pins, such as `go1.25.3`, and its minor, `1.25` | The branch's `go.mod` |
-| `automationCore` | The commit of `automation-core` the render is made from | The branch that holds `gero.yaml` |
+| `automationCore` | The commit of `automation-core` the render is made from, when the upstream's branch holds it; else the branch's name, `automation-core`, so a rendered ref always resolves | The branch that holds `gero.yaml` |
 | `geroVersion` | The newest stable release of `gero`, for a workflow that installs it | Resolved when rendering |
 
 | Resolver | Input | Value |
@@ -210,7 +210,8 @@ The names a template may read are a closed set, kept with the other places' name
 | `gero workflows sync` | Resolves, renders and opens one pull request for each target branch whose files would change |
 
 * **They read the repo's clone,** found as every command finds a repo ([CLI_CONFIG](../specs/CLI_CONFIG.md)): `gero.yaml` and the templates from the upstream's `automation-core` (or default) branch, and each target branch's files from the upstream's branch.
-* **`render --config-ref <rev>` reads `gero.yaml` and the templates from a commit of the clone instead,** fetched from nowhere: a local branch with a template change, `HEAD`, a fork's branch. The two always come from one tree, as `gero.yaml` names the templates by their paths in it. `automationCore` is that commit, so the files are what merging it would render; they pin a commit the host may not have, so `render` warns that they are for comparing, and `sync` takes no such flag. The target branch is still the upstream's. No setting or environment variable gives a default, as the commit to test differs from repo to repo.
+* **`render --config-ref <rev>` reads `gero.yaml` and the templates from a commit of the clone instead,** not fetched: a local branch with a template change, `HEAD`, a fork's branch. The two always come from one tree, as `gero.yaml` names the templates by their paths in it.
+* **`automationCore` is a commit only when the upstream has it.** The upstream's `automation-core` (or default) branch is fetched, and a commit it holds, such as an older one, is what `automationCore` is. A commit only the clone or a fork has is not: `automationCore` is then the branch's name, `automation-core`, so every rendered ref resolves on the host, to the upstream's actions, and `render` says so. The target branch is still the upstream's. No setting or environment variable gives a default, as the commit to test differs from repo to repo.
 * **`sync` is a proposal, on the conveyor `gero ship` and `gero repo sync` use.** One pull request for each branch, found again by its marker, superseded and refreshed as those are, with the preview as its dry run ([PUSH_TO_REPO](../specs/PUSH_TO_REPO.md)). It runs on a workstation and in CI as the bot.
 * **A scheduled `sync` in CI keeps the branches current,** so a new action release reaches every branch as reviewed pull requests.
 * **It acts only on a repo whose project the active team owns** ([CLI_FRAMEWORK](../specs/CLI_FRAMEWORK.md)).
