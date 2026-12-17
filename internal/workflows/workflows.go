@@ -88,14 +88,25 @@ type Input struct {
 	ConfigRev, ConfigCommit string
 	// BranchRev is the revision a target branch's files are read at.
 	BranchRev func(branch string) string
+	// ConfigSource is where gero.yaml and the templates came from, as the
+	// manifest names it: automation-core, or the revision of the clone asked for.
+	ConfigSource string
+	// Gero is the version of the gero that renders, and CentralConfig what the
+	// central config was read from, such as "bundle v2026.12.3": the manifest
+	// records both.
+	Gero, CentralConfig string
 }
+
+// ManifestPath is where the manifest is written on a target branch.
+const ManifestPath = ".github/workflows/GERO.md"
 
 // File is one rendered workflow: where it goes on the branch, the template it is
 // made from, and its content.
 type File struct {
-	Path     string
-	Template string
-	Content  []byte
+	Path         string
+	Template     string // "" for the manifest
+	TemplateBlob string // the git blob of the template
+	Content      []byte
 }
 
 // Render renders the workflows of the target's line, in the order written: each
