@@ -10,6 +10,7 @@ import (
 	"github.com/rancher/orbs-automation/internal/cli/branchtags"
 	"github.com/rancher/orbs-automation/internal/cli/imagesexist"
 	"github.com/rancher/orbs-automation/internal/cli/logging"
+	"github.com/rancher/orbs-automation/internal/cli/prevreleasetag"
 	"github.com/rancher/orbs-automation/internal/cli/repobranch"
 	"github.com/rancher/orbs-automation/internal/cli/repoclone"
 	"github.com/rancher/orbs-automation/internal/cli/repoinfo"
@@ -376,6 +377,37 @@ else from the git repository in the current directory.`,
 					return err
 				}
 				_, err = fmt.Fprint(cmd.OutOrStdout(), branchtags.Render(res))
+				return err
+			},
+		},
+		&cobra.Command{
+			Use:   "prev-release-tag [NEXT_TAG]",
+			Short: "Name the release a new SemVer tag follows, for the start of its changelog",
+			Long: `Print the previous release as one prev_release_tag=<tag> line, for a release
+tool such as goreleaser (GORELEASER_PREVIOUS_TAG) to start its changelog from.
+
+With no NEXT_TAG it is the highest SemVer tag of the nearest tagged commit,
+walking first parents from HEAD, so a stable and the RC it was cut from on one
+commit give the stable. With NEXT_TAG, usually a tag not made yet, a stable
+follows the previous stable, the first RC of a version the previous stable, and
+a later RC the prerelease before it. No previous release prints an empty value.
+
+A workflow on a tag push passes the tag itself (${{ github.ref_name }}).`,
+			Args: cobra.MaximumNArgs(1),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				cwd, err := os.Getwd()
+				if err != nil {
+					return err
+				}
+				var next string
+				if len(args) == 1 {
+					next = args[0]
+				}
+				prev, err := prevreleasetag.Resolve(settingsFrom(cmd), cwd, next)
+				if err != nil {
+					return err
+				}
+				_, err = fmt.Fprint(cmd.OutOrStdout(), prevreleasetag.Render(prev))
 				return err
 			},
 		},

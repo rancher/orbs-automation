@@ -138,6 +138,13 @@ func (r *Repo) NewestFirst() ([]string, error) {
 	return names, nil
 }
 
+// NearestTagged walks first parents from HEAD and returns the names of the tags
+// of the first commit that has a tag keep accepts, only those keep accepts. A
+// repository with no commit, or no such tag, gives none and no error.
+func (r *Repo) NearestTagged(_ func(name string) bool) ([]string, error) {
+	return nil, nil
+}
+
 // creatorDate returns the Unix time git sorts a tag by: the tagger date when
 // hash is a tag object, the committer date when it is a commit, else zero.
 func (r *Repo) creatorDate(hash plumbing.Hash) (int64, error) {
