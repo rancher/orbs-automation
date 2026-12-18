@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/rancher/orbs-automation/internal/bundle/bundletest"
+	"github.com/rancher/orbs-automation/internal/platform/git/repo/repotest"
 )
 
 // Wiring only: the logic is tested in internal/cli/branchtags.
@@ -42,6 +43,34 @@ func TestRepoBuildTagsWiring(t *testing.T) {
 		t.Setenv("GITHUB_SHA", "")
 
 		_, _, err := execRoot(t, "repo", "build-tags")
+
+		assert.Error(t, err)
+	})
+}
+
+// Wiring only: the logic is tested in internal/cli/prevreleasetag.
+func TestRepoPrevReleaseTagWiring(t *testing.T) {
+	dir, _ := repotest.NewMainRepo(t) // HEAD tagged main-1111111
+	repotest.TagHead(t, dir, "v0.0.12-rc.5")
+	repotest.TagHead(t, dir, "v0.0.12")
+	t.Chdir(dir)
+
+	t.Run("no argument: the highest SemVer tag on HEAD", func(t *testing.T) {
+		stdout, _, err := execRoot(t, "repo", "prev-release-tag")
+
+		require.NoError(t, err)
+		assert.Equal(t, "prev_release_tag=v0.0.12\n", stdout)
+	})
+
+	t.Run("next tag given", func(t *testing.T) {
+		stdout, _, err := execRoot(t, "repo", "prev-release-tag", "v0.0.13-rc.1")
+
+		require.NoError(t, err)
+		assert.Equal(t, "prev_release_tag=v0.0.12\n", stdout)
+	})
+
+	t.Run("next tag not SemVer", func(t *testing.T) {
+		_, _, err := execRoot(t, "repo", "prev-release-tag", "main-2222222")
 
 		assert.Error(t, err)
 	})

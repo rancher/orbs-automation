@@ -410,3 +410,96 @@ func TestClean(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, clean, "a tracked file is changed")
 }
+
+// commitOn makes a commit dated epoch+offset with exactly the given parents, the
+// first being the first parent, and moves HEAD's branch to it.
+func (r *testRepo) commitOn(msg string, offset time.Duration, parents ...plumbing.Hash) plumbing.Hash {
+	r.t.Helper()
+	wt, err := r.repo.Worktree()
+	require.NoError(r.t, err)
+	require.NoError(r.t, os.WriteFile(filepath.Join(r.dir, "f.txt"), []byte(msg), 0o600))
+	_, err = wt.Add("f.txt")
+	require.NoError(r.t, err)
+	h, err := wt.Commit(msg, &git.CommitOptions{Author: sig(offset), Committer: sig(offset), Parents: parents})
+	require.NoError(r.t, err)
+	return h
+}
+
+func TestNearestTagged(t *testing.T) {
+	versionish := func(name string) bool { return strings.HasPrefix(name, "v") }
+	tests := []struct {
+		name  string
+		build func(r *testRepo)
+		want  []string
+	}{
+		{"no commits", func(*testRepo) {}, nil},
+		{"no tags", func(r *testRepo) { r.commit("a", 0) }, nil},
+		{
+			"nearest tagged commit when HEAD is untagged",
+			func(r *testRepo) {
+				a := r.commit("a", 0)
+				b := r.commit("b", time.Hour)
+				r.commit("c", 2*time.Hour)
+				r.lightweight("v1.0.0", a)
+				r.lightweight("v1.1.0", b)
+			},
+			[]string{"v1.1.0"},
+		},
+		{
+			"HEAD's own tags when it is tagged",
+			func(r *testRepo) {
+				a := r.commit("a", 0)
+				b := r.commit("b", time.Hour)
+				r.lightweight("v1.0.0", a)
+				r.lightweight("v1.1.0-rc.1", b)
+			},
+			[]string{"v1.1.0-rc.1"},
+		},
+		{
+			"several tags on one commit, lightweight and annotated",
+			func(r *testRepo) {
+				a := r.commit("a", 0)
+				r.commit("b", time.Hour)
+				r.lightweight("v0.0.12-rc.5", a)
+				r.annotated("v0.0.12", a, 30*time.Minute)
+			},
+			[]string{"v0.0.12", "v0.0.12-rc.5"},
+		},
+		{
+			"tags keep rejects are left out, and a commit with only those is passed",
+			func(r *testRepo) {
+				a := r.commit("a", 0)
+				b := r.commit("b", time.Hour)
+				r.lightweight("v1.0.0", a)
+				r.lightweight("main-2222222", b)
+				r.lightweight("latest", a)
+			},
+			[]string{"v1.0.0"},
+		},
+		{
+			"a merged branch's nearer tag is not on the first-parent line",
+			func(r *testRepo) {
+				a := r.commit("a", 0)
+				b := r.commitOn("b", time.Hour, a)
+				side := r.commitOn("side", 2*time.Hour, a)
+				r.commitOn("merge", 3*time.Hour, b, side)
+				r.lightweight("v1.0.0", a)
+				r.lightweight("v2.0.0", side)
+			},
+			[]string{"v1.0.0"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRepo(t)
+			tt.build(r)
+			repo, err := Open(r.dir)
+			require.NoError(t, err)
+
+			got, err := repo.NearestTagged(versionish)
+
+			require.NoError(t, err)
+			assert.ElementsMatch(t, tt.want, got)
+		})
+	}
+}

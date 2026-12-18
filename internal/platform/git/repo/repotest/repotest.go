@@ -58,3 +58,15 @@ func NewRepoAt(t *testing.T, dir string, remotes map[string]string) {
 		check(t, err)
 	}
 }
+
+// TagHead adds a lightweight tag named name on the commit HEAD is at in the
+// repository in dir.
+func TagHead(t *testing.T, dir, name string) {
+	t.Helper()
+	r, err := gogit.PlainOpen(dir)
+	check(t, err)
+	head, err := r.Head()
+	check(t, err)
+	_, err = r.CreateTag(name, head.Hash(), nil)
+	check(t, err)
+}
