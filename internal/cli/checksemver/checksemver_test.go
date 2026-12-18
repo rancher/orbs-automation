@@ -42,6 +42,7 @@ func TestClassify(t *testing.T) {
 	got := Classify("v1.2.3-rc.1+b")
 
 	assert.Equal(t, "1.2.3-rc.1+b", got.Version)
+	assert.True(t, got.IsSemver)
 	assert.True(t, got.HasPrerelease)
 	assert.True(t, got.HasBuildMeta)
 }
@@ -52,15 +53,16 @@ func TestRender(t *testing.T) {
 		info semver.Info
 		want string
 	}{
-		{"neither", semver.Info{}, "HAS_PRERELEASE=false\nHAS_BUILD_META=false\n"},
-		{"prerelease", semver.Info{HasPrerelease: true}, "HAS_PRERELEASE=true\nHAS_BUILD_META=false\n"},
-		{"build meta", semver.Info{HasBuildMeta: true}, "HAS_PRERELEASE=false\nHAS_BUILD_META=true\n"},
-		{"both", semver.Info{HasPrerelease: true, HasBuildMeta: true}, "HAS_PRERELEASE=true\nHAS_BUILD_META=true\n"},
+		{"none", semver.Info{}, "IS_SEMVER=false\nHAS_PRERELEASE=false\nHAS_BUILD_META=false\n"},
+		{"semver", semver.Info{IsSemver: true}, "IS_SEMVER=true\nHAS_PRERELEASE=false\nHAS_BUILD_META=false\n"},
+		{"prerelease", semver.Info{HasPrerelease: true}, "IS_SEMVER=false\nHAS_PRERELEASE=true\nHAS_BUILD_META=false\n"},
+		{"build meta", semver.Info{HasBuildMeta: true}, "IS_SEMVER=false\nHAS_PRERELEASE=false\nHAS_BUILD_META=true\n"},
+		{"all", semver.Info{IsSemver: true, HasPrerelease: true, HasBuildMeta: true}, "IS_SEMVER=true\nHAS_PRERELEASE=true\nHAS_BUILD_META=true\n"},
 		{
-			// The default format must not leak the extra fields.
-			"extra fields ignored",
-			semver.Info{Input: "v1.2.3", Version: "1.2.3", IsSemver: true, Major: 1, Minor: 2, Patch: 3},
-			"HAS_PRERELEASE=false\nHAS_BUILD_META=false\n",
+			// The output must not leak the other fields.
+			"other fields ignored",
+			semver.Info{Input: "v1.2.3", Version: "1.2.3", Major: 1, Minor: 2, Patch: 3},
+			"IS_SEMVER=false\nHAS_PRERELEASE=false\nHAS_BUILD_META=false\n",
 		},
 	}
 	for _, tt := range tests {

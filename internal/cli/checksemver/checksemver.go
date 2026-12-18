@@ -32,9 +32,8 @@ func Classify(tag string) semver.Info {
 	return semver.Classify(tag)
 }
 
-// Render formats info as the default env output: the script's two KEY=value
-// lines, ready to append to $GITHUB_OUTPUT. Other Info fields are ignored here;
-// they belong to the opt-in formats.
+// Render formats info as the three-key script's KEY=value lines, ready to
+// append to $GITHUB_OUTPUT. Other Info fields are ignored.
 func Render(info semver.Info) string {
-	return fmt.Sprintf("HAS_PRERELEASE=%t\nHAS_BUILD_META=%t\n", info.HasPrerelease, info.HasBuildMeta)
+	return fmt.Sprintf("IS_SEMVER=%t\nHAS_PRERELEASE=%t\nHAS_BUILD_META=%t\n", info.IsSemver, info.HasPrerelease, info.HasBuildMeta)
 }

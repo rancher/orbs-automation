@@ -106,6 +106,7 @@ jobs:
           tag: v1.2.3-rc.1+build.5
       - name: Check the classification
         run: |
+          test "${{ steps.classify.outputs.IS_SEMVER }}" = true
           test "${{ steps.classify.outputs.HAS_PRERELEASE }}" = true
           test "${{ steps.classify.outputs.HAS_BUILD_META }}" = true
       - name: Classify a stable tag
@@ -115,8 +116,19 @@ jobs:
           tag: v1.2.3
       - name: Check the stable classification
         run: |
+          test "${{ steps.stable.outputs.IS_SEMVER }}" = true
           test "${{ steps.stable.outputs.HAS_PRERELEASE }}" = false
           test "${{ steps.stable.outputs.HAS_BUILD_META }}" = false
+      - name: Classify a tag that is not SemVer
+        id: not-semver
+        uses: ./actions/classify-tag
+        with:
+          tag: 01.2.3-rc
+      - name: Check the not-SemVer classification
+        run: |
+          test "${{ steps.not-semver.outputs.IS_SEMVER }}" = false
+          test "${{ steps.not-semver.outputs.HAS_PRERELEASE }}" = true
+          test "${{ steps.not-semver.outputs.HAS_BUILD_META }}" = false
       # The runner sets GITHUB_REF and GITHUB_SHA itself inside a composite action, and
       # a step's env cannot override them, so the action sees this run's real ref.
       - name: Name the build tags of main
