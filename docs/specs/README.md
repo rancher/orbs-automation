@@ -33,6 +33,7 @@ Small, focused documents for how `gero` is built. [VISION](../VISION.md) is why,
 | [TESTING](TESTING.md) | How the CLI layer is tested |
 | [CHECK_SEMVER](CHECK_SEMVER.md) | Port of the shared `check-semver` script: decisions, command, library, test plan |
 | [BRANCH_TAGS](BRANCH_TAGS.md) | Port of the shared `branch-tags.sh` script: behavior, command, library, test plan |
+| [PREV_RELEASE_TAG](PREV_RELEASE_TAG.md) | `gero repo prev-release-tag`: the release a new SemVer tag follows, for a changelog's start (`GORELEASER_PREVIOUS_TAG`); the nearest tagged commit's highest SemVer tag, or by version from a given next tag |
 | [ACTIONS](ACTIONS.md) | The composite actions in `actions/`: thin wrappers over `gero` commands that keep the inputs and outputs of the actions the ORBS repos carry |
 
 ## Conventions
