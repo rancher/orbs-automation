@@ -28,6 +28,11 @@ var (
 	SyncNames = []string{"holdings", "count", "command", "phase", "strategy", "edit", "changes", "key", "marker"}
 	// BackportNames are backport's own, of no one release.
 	BackportNames = []string{"number", "title", "url", "numbers", "prs", "commits", "skipped", "conflicts", "key", "marker"}
+	// WorkflowsSyncNames are gero workflows sync's own, for one target branch.
+	WorkflowsSyncNames = []string{"files", "config", "unrendered", "key", "marker"}
+	// WorkflowNames are a workflow template's own, known for one target branch
+	// (docs/design/WORKFLOWS.md, "What a template reads").
+	WorkflowNames = []string{"project", "repo", "k8sMin", "k8sMax", "goMinor", "automationCore", "geroVersion"}
 )
 
 // The names each place reads.
@@ -54,6 +59,10 @@ var (
 	// PrefixVars: a Project's pullRequests.branchPrefix, and the user file's: the
 	// names every command that makes a branch knows.
 	PrefixVars = Join(TargetNames)
+	// WorkflowVars: a workflow template, for one target branch.
+	WorkflowVars = Join([]string{"line", "branch"}, SeriesNames, []string{ToolchainName}, WorkflowNames)
+	// WorkflowResolvers: the resolvers a workflow template may use.
+	WorkflowResolvers = []string{ResolverAction, ResolverK3s}
 )
 
 // Join is the names of several groups, in order, each once.

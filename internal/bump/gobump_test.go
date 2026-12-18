@@ -46,7 +46,7 @@ const (
 func goBumpRoute(t *testing.T) (Route, Target) {
 	t.Helper()
 	e, g, err := buildEngine(t,
-		d("Holding", "cons-mod", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: pkg/apis/go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
+		d("Holding", "cons-mod", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: pkg/apis/go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n"),
 		d("Edit", "tidy", "{holding: cons-mod}", "  action: {name: goBump}\n"),
 	)
 	require.NoError(t, err)
@@ -138,7 +138,7 @@ func TestGoBumpDoesNotRunWhenTheHoldingChangedNothing(t *testing.T) {
 
 func TestGoBumpTidiesAModuleOnceWhateverTheNumberOfLocationsInIt(t *testing.T) {
 	e, g, err := buildEngine(t,
-		d("Holding", "cons-two", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: go.mod, key: github.com/acme/other, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
+		d("Holding", "cons-two", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: go.mod, key: github.com/acme/other, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n"),
 		d("Edit", "tidy", "{holding: cons-two}", "  action: {name: goBump}\n"),
 	)
 	require.NoError(t, err)
@@ -160,7 +160,7 @@ func TestGoBumpTidiesAModuleOnceWhateverTheNumberOfLocationsInIt(t *testing.T) {
 
 func TestGoBumpOnlyTidiesGoModFilesNotOtherFilesTheEditsHoldingsWrite(t *testing.T) {
 	e, g, err := buildEngine(t,
-		d("Holding", "cons-mixed", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: charts/values.yaml, key: .image.tag}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
+		d("Holding", "cons-mixed", "{project: cons, artifact: prod-image}", "  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: charts/values.yaml, key: .image.tag}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n"),
 		d("Edit", "tidy", "{holding: cons-mixed}", "  action: {name: goBump}\n"),
 	)
 	require.NoError(t, err)

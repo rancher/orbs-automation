@@ -176,7 +176,7 @@ func (g *Graph) makeVirtual() {
 					Refs: v1alpha3.Refs{"project": {h.holder.Name()}, "artifact": {pinned.Name()}},
 				},
 				Spec: v1alpha3.HoldingSpec{
-					Holds: v1alpha3.Holds{Kind: v1alpha3.HoldsRelease, Form: "{bareTag}", Lines: h.Doc.Spec.Holds.Lines, Accept: v1alpha3.AcceptAll},
+					Holds: v1alpha3.Holds{Kind: v1alpha3.HoldsRelease, Form: "<% bareTag %>", Lines: h.Doc.Spec.Holds.Lines, Accept: v1alpha3.AcceptAll},
 				},
 			}
 			for _, at := range h.Doc.Spec.At {

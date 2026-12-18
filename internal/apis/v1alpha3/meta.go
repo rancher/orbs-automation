@@ -4,17 +4,22 @@ import "github.com/rancher/orbs-automation/internal/apis/meta"
 
 // The groups of the documents in this package, each versioned on its own
 // (docs/design/GRAPH_AND_MECHANICS.md): the graph's kinds, and the mechanics'
-// Edit. They share one package until one group moves to a version of its own.
+// Edit, and a repo's own config. They share one package until one group moves to
+// a version of its own.
 const (
 	GraphAPIVersion     = "graph.gero/v1alpha3"
 	MechanicsAPIVersion = "mechanics.gero/v1alpha3"
+	ConfigAPIVersion    = "config.gero/v1alpha3"
 )
 
 // APIVersionOf is the apiVersion of a kind: the mechanics' group for an Edit and
-// a Step, else the graph's.
+// a Step, the config's for a WorkflowsConfig, else the graph's.
 func APIVersionOf(kind string) string {
-	if kind == KindEdit || kind == KindStep {
+	switch kind {
+	case KindEdit, KindStep:
 		return MechanicsAPIVersion
+	case KindWorkflowsConfig:
+		return ConfigAPIVersion
 	}
 	return GraphAPIVersion
 }

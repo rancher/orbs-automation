@@ -28,16 +28,16 @@ func world(extra ...string) []string {
 		d("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
 		d("Stream", "prod", "{project: prod}", "  universal: true\n"),
 		d("Artifact", "prod-image", "{stream: prod}", "  kind: image\n  name: acme/prod\n"),
-		d("Artifact", "prod-chart", "{stream: prod}", "  kind: file\n  name: prod-{version}.tgz\n"),
+		d("Artifact", "prod-chart", "{stream: prod}", "  kind: file\n  name: prod-<% version %>.tgz\n"),
 		d("Project", "lined", "", "  repo: {name: acme/lined, managedBy: orbs}\n"),
 		d("Stream", "lined", "{project: lined}", "  lines:\n    - {line: v2.16, series: \"2.x\"}\n    - {line: v2.15, series: \"1.x\"}\n"),
 		d("Artifact", "lined-image", "{stream: lined}", "  kind: image\n  name: acme/lined\n"),
 		d("Project", "cons", "", "  repo: {name: acme/cons}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines:\n      - {line: v2.16, branch: {dev: dev-v2.16, stable: rel-v2.16}}\n      - {line: v2.15, branch: {dev: dev-v2.15, stable: rel-v2.15}}\n"),
 		d("Project", "other", "", "  repo: {name: acme/other}\n"),
-		d("Holding", "cons-image", "{project: cons, artifact: prod-image}", "  at: {file: build.yaml, key: image}\n  holds: {kind: release, form: \"{image}:{tag}\", stage: dev}\n"),
-		d("Holding", "cons-chart", "{project: cons, artifact: prod-chart}", "  at: {file: pkg.yaml, key: url}\n  holds: {kind: release, form: \"{url}\", stage: dev}\n"),
-		d("Holding", "cons-lined", "{project: cons, artifact: lined-image}", "  at: {file: build.yaml, key: lined}\n  holds: {kind: release, form: \"{image}:{tag}\", stage: stable}\n"),
-		d("Holding", "other-image", "{project: other, artifact: prod-image}", "  at: {file: other.yaml, key: image}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n"),
+		d("Holding", "cons-image", "{project: cons, artifact: prod-image}", "  at: {file: build.yaml, key: image}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\", stage: dev}\n"),
+		d("Holding", "cons-chart", "{project: cons, artifact: prod-chart}", "  at: {file: pkg.yaml, key: url}\n  holds: {kind: release, form: \"<% url %>\", stage: dev}\n"),
+		d("Holding", "cons-lined", "{project: cons, artifact: lined-image}", "  at: {file: build.yaml, key: lined}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\", stage: stable}\n"),
+		d("Holding", "other-image", "{project: other, artifact: prod-image}", "  at: {file: other.yaml, key: image}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n"),
 		d("Holding", "cons-commit", "{project: cons, from: prod}", "  at: {file: lock.yaml, key: .commit}\n  holds: {kind: commit}\n"),
 	}
 	return append(docs, extra...)
@@ -77,7 +77,7 @@ func TestRoutesFromAProducerAreOneForEachConsumerWithAllItsReleaseHoldings(t *te
 // twoStreams is a producer with a stream for each of two minors, the same Go module
 // in both, held by cons for some lines of each, and by other for one.
 func twoStreams() []string {
-	const hold = "  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"%s}\n"
+	const hold = "  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"<%% bareTag %%>\"%s}\n"
 	return []string{
 		d("Project", "lib", "", "  repo: {name: acme/lib, managedBy: orbs}\n"),
 		d("Stream", "lib-1", "{project: lib}", "  tagPattern: \"v1.*\"\n  universal: true\n"),
@@ -219,21 +219,21 @@ func TestNewEngineAcceptsADockerfileHolding(t *testing.T) {
 }
 
 func TestNewEngineAcceptsAGoModHolding(t *testing.T) {
-	e, g, err := buildEngine(t, d("Holding", "gomod", "{project: other, artifact: prod-chart}", "  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"))
+	e, g, err := buildEngine(t, d("Holding", "gomod", "{project: other, artifact: prod-chart}", "  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n"))
 
 	require.NoError(t, err)
 	assert.Contains(t, strings.Join(names(e.RoutesFrom(g.Project("prod"))), ";"), "gomod")
 }
 
 func TestNewEngineAcceptsARegexHolding(t *testing.T) {
-	e, g, err := buildEngine(t, d("Holding", "rx", "{project: other, artifact: prod-chart}", "  at: {file: v.txt, key: 'v=(.*)', format: regex}\n  holds: {kind: release, form: \"{tag}\"}\n"))
+	e, g, err := buildEngine(t, d("Holding", "rx", "{project: other, artifact: prod-chart}", "  at: {file: v.txt, key: 'v=(.*)', format: regex}\n  holds: {kind: release, form: \"<% tag %>\"}\n"))
 
 	require.NoError(t, err)
 	assert.Contains(t, strings.Join(names(e.RoutesFrom(g.Project("prod"))), ";"), "rx")
 }
 
 func TestNewEngineAcceptsAHoldingWithSeveralLocationsInABuiltFormat(t *testing.T) {
-	e, g, err := buildEngine(t, d("Holding", "two", "{project: other, artifact: prod-chart}", "  at:\n    - {file: a.yaml, key: .url}\n    - {file: b/a.yaml, key: .url}\n  holds: {kind: release, form: \"{url}\"}\n"))
+	e, g, err := buildEngine(t, d("Holding", "two", "{project: other, artifact: prod-chart}", "  at:\n    - {file: a.yaml, key: .url}\n    - {file: b/a.yaml, key: .url}\n  holds: {kind: release, form: \"<% url %>\"}\n"))
 
 	require.NoError(t, err)
 	assert.Contains(t, strings.Join(names(e.RoutesFrom(g.Project("prod"))), ";"), "two")
@@ -241,7 +241,7 @@ func TestNewEngineAcceptsAHoldingWithSeveralLocationsInABuiltFormat(t *testing.T
 
 func TestNewEngineReportsALocationInAFormatNotBuiltAmongSeveral(t *testing.T) {
 	withoutDockerfile(t)
-	e, g, err := buildEngine(t, d("Holding", "two", "{project: other, artifact: prod-chart}", "  at:\n    - {file: a.yaml, key: .url}\n    - {file: Dockerfile, key: U, format: dockerfile}\n  holds: {kind: release, form: \"{url}\"}\n"))
+	e, g, err := buildEngine(t, d("Holding", "two", "{project: other, artifact: prod-chart}", "  at:\n    - {file: a.yaml, key: .url}\n    - {file: Dockerfile, key: U, format: dockerfile}\n  holds: {kind: release, form: \"<% url %>\"}\n"))
 
 	require.ErrorIs(t, err, ErrFormatNotBuilt)
 	assert.Contains(t, err.Error(), `Holding "two"`)
@@ -279,7 +279,7 @@ func TestTargetsForAUniversalProducerLeaveOutTheLinesItsArtifactIsNotProducedFor
 		d("Project", "rng", "", "  repo: {name: acme/rng, managedBy: orbs}\n"),
 		d("Stream", "rng", "{project: rng}", "  universal: true\n"),
 		d("Artifact", "rng-image", "{stream: rng}", "  kind: image\n  name: acme/rng\n  lines: {since: v2.16}\n"),
-		d("Holding", "cons-rng", "{project: cons, artifact: rng-image}", "  at: {file: rng.yaml, key: image}\n  holds: {kind: release, form: \"{image}:{tag}\", stage: dev}\n"),
+		d("Holding", "cons-rng", "{project: cons, artifact: rng-image}", "  at: {file: rng.yaml, key: image}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\", stage: dev}\n"),
 	)
 	require.NoError(t, err)
 	route := e.RoutesFrom(g.Project("rng"))[0]
@@ -477,7 +477,7 @@ func TestRunGivesAStepTheVersionWithoutThePrefixOfTheStream(t *testing.T) {
 				d("Project", "mod", "", "  repo: {name: acme/mod, managedBy: orbs}\n"),
 				d("Stream", "mod", "{project: mod}", "  tagPattern: \""+tt.pattern+"\"\n  universal: true\n"),
 				d("Artifact", "mod-image", "{stream: mod}", "  kind: image\n  name: acme/mod\n"),
-				d("Holding", "cons-mod", "{project: cons, artifact: mod-image}", "  at: {file: mod.yaml, key: image}\n  holds: {kind: release, form: \"{image}:{version}\"}\n"),
+				d("Holding", "cons-mod", "{project: cons, artifact: mod-image}", "  at: {file: mod.yaml, key: image}\n  holds: {kind: release, form: \"<% image %>:<% version %>\"}\n"),
 				d("Edit", "regen", "{holding: cons-mod}", "  postEdit:\n    - {run: gen}\n"),
 			)
 			require.NoError(t, err)

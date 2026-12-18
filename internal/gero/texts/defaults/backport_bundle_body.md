@@ -1,11 +1,11 @@
 ## Summary
-Backport of these PRs to `{branch}`:
+Backport of these PRs to `<% branch %>`:
 
-{prs}
+<% prs %>
 
 ## Commits
-{commits}
-{skipped}
-{conflicts}
+<% commits %>
+<% skipped %>
+<% conflicts %>
 
-{marker}
+<% marker %>

@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"regexp"
 	"strconv"
 	"strings"
@@ -403,4 +404,21 @@ func encode(value string, style yaml.Style) ([]byte, error) {
 		return nil, errors.New("the new value does not fit on one line")
 	}
 	return out, nil
+}
+
+// Valid checks that src is a YAML stream, every document of it, and returns
+// ErrInvalidYAML saying where it is not. A rendered file is checked with it
+// before it is written.
+func Valid(src []byte) error {
+	dec := yaml.NewDecoder(bytes.NewReader(src))
+	for {
+		var doc yaml.Node
+		err := dec.Decode(&doc)
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return invalidYAML(src, err)
+		}
+	}
 }

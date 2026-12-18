@@ -14,13 +14,13 @@ const consPackage = "url: https://github.com/acme/prod/releases/download/v1.0.0/
 func TestAStepsArgumentsAreRenderedOverTheContext(t *testing.T) {
 	var order []string
 	route := orderRoute(t, &order, nil,
-		d("Edit", "bump", "{holding: cons-chart}", "  postEdit:\n    - {run: [make, prepare, \"PACKAGE={sourceRepo}\"]}\n    - {run: [echo, \"up{version}\", \"{{literal}}\"]}\n"))
+		d("Edit", "bump", "{holding: cons-chart}", "  postEdit:\n    - {run: [make, prepare, \"PACKAGE=<% sourceRepo %>\"]}\n    - {run: [echo, \"up<% version %>\", \"<%% literal %>\"]}\n"))
 	rec := &recorder{order: &order}
 
 	_, err := route.Run(bg, files{"pkg.yaml": consPackage}, rec, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc", "/work", nil)
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"run make prepare PACKAGE=acme/prod", "run echo up1.0.1 {literal}"}, order)
+	assert.Equal(t, []string{"run make prepare PACKAGE=acme/prod", "run echo up1.0.1 <% literal %>"}, order)
 }
 
 func TestWithTitleReplacesTheFirstLineAndKeepsTheRest(t *testing.T) {
@@ -33,9 +33,9 @@ func TestAUnitsTitleIsItsCommitRenderedOverTheContext(t *testing.T) {
 	var order []string
 	route := orderRoute(t, &order, []string{"remove", "bump"},
 		d("Edit", "bump", "{holding: cons-chart}",
-			"  preEdit:\n    - {strategy: {name: remove, commitTitle: \"Remove previous RC of {sourceRepo}\"}}\n"+
-				"  action: {name: bump, commitTitle: \"List {version}\"}\n"+
-				"  postEdit:\n    - {run: [make, clean], commitTitle: \"Refresh {tag}\"}\n    - {run: [make, charts]}\n"))
+			"  preEdit:\n    - {strategy: {name: remove, commitTitle: \"Remove previous RC of <% sourceRepo %>\"}}\n"+
+				"  action: {name: bump, commitTitle: \"List <% version %>\"}\n"+
+				"  postEdit:\n    - {run: [make, clean], commitTitle: \"Refresh <% tag %>\"}\n    - {run: [make, charts]}\n"))
 	titles := map[string]string{}
 
 	_, err := route.Run(bg, files{"pkg.yaml": consPackage}, &recorder{order: &order}, Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}, "v1.0.1", "abc", "/work", func(_ context.Context, u Unit) error {
@@ -55,7 +55,7 @@ func TestAUnitsTitleIsItsCommitRenderedOverTheContext(t *testing.T) {
 func TestTheWritesTitleIsTheActionsCommitTitleRenderedOverItsContext(t *testing.T) {
 	var order []string
 	route := orderRoute(t, &order, nil,
-		d("Edit", "bump", "{holding: cons-chart}", "  action: {commitTitle: \"Update package.yaml for {tag}\"}\n"))
+		d("Edit", "bump", "{holding: cons-chart}", "  action: {commitTitle: \"Update package.yaml for <% tag %>\"}\n"))
 	target := Target{Branch: "dev-v2.16", Line: "v2.16", Holdings: route.Holdings[1:2]}
 	var write Unit
 
@@ -70,7 +70,7 @@ func TestTheWritesTitleIsTheActionsCommitTitleRenderedOverItsContext(t *testing.
 	assert.Equal(t, "Update package.yaml for v1.0.1", write.Title)
 	template, err := route.WriteCommit(target)
 	require.NoError(t, err)
-	assert.Equal(t, "Update package.yaml for {tag}", template, "what a plan renders the write's title from")
+	assert.Equal(t, "Update package.yaml for <% tag %>", template, "what a plan renders the write's title from")
 }
 
 func TestTheEditsOfOneChangeGiveTheWriteOneTitle(t *testing.T) {

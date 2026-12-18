@@ -523,7 +523,7 @@ func shipping(t *testing.T) *fakeWorkspace {
 		chaintest.Doc("Stream", "scc-operator", "{project: scc-operator}", "  universal: true\n"),
 		chaintest.Doc("Artifact", "scc-image", "{stream: scc-operator}", "  kind: image\n  name: rancher/scc-operator\n"),
 		chaintest.Doc("Holding", "rancher-holds-scc", "{project: rancher, artifact: scc-image}",
-			"  at: {file: build.yaml, key: defaultSccOperatorImage}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n"),
+			"  at: {file: build.yaml, key: defaultSccOperatorImage}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n"),
 	)
 	ws.refsBySlug = map[string]git.Refs{
 		"rancher/scc-operator": {

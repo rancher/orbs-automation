@@ -1,7 +1,7 @@
 ## Summary
-Update {source} to [`{tag}`]({sourceReleaseURL})
+Update <% source %> to [`<% tag %>`](<% sourceReleaseURL %>)
 
 ## Changes
-{changes}
+<% changes %>
 
-{marker}
+<% marker %>

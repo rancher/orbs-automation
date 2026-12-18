@@ -16,7 +16,7 @@ import (
 func everyName(names ...[]string) string {
 	var parts []string
 	for _, n := range templates.Join(names...) {
-		parts = append(parts, "{"+n+"}")
+		parts = append(parts, "<% "+n+" %>")
 	}
 	return strings.Join(parts, "_")
 }
@@ -34,7 +34,7 @@ func TestEachPlaceOfTheEngineRendersEveryNameTheAccountLetsItRead(t *testing.T) 
 			chaintest.Doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    stages: [dev]\n    lines: [{line: v2.15, branch: {dev: dev-v2.15}}]\n"+
 				"    intake: {helmChart: {version: {file: \""+everyName(templates.IntakeVars)+".yaml\", key: version}}}\n"),
 			chaintest.Doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.15, floor: 110}]\n"),
-			chaintest.Doc("Holding", "lands", "{project: charts, artifact: chart}", "  at: {file: package.yaml, key: url}\n  holds: {kind: release, form: \"{url}\", stage: dev, accept: all}\n  landing: {pattern: upstreamPatch}\n"),
+			chaintest.Doc("Holding", "lands", "{project: charts, artifact: chart}", "  at: {file: package.yaml, key: url}\n  holds: {kind: release, form: \"<% url %>\", stage: dev, accept: all}\n  landing: {pattern: upstreamPatch}\n"),
 			chaintest.Doc("Edit", "e", "{holding: lands}", "  env: {NOTE: \""+everyName(templates.EnvVars)+"\"}\n"+
 				"  postEdit:\n    - {run: [echo, \""+everyName(templates.EditVars, v1alpha3.LandingNames)+"\"], commitTitle: \""+everyName(templates.EditVars, v1alpha3.LandingNames)+"\"}\n"),
 		)
@@ -83,7 +83,7 @@ func TestEachPlaceOfTheEngineRendersEveryNameTheAccountLetsItRead(t *testing.T) 
 			chaintest.Doc("Stream", "prod", "{project: prod}", "  universal: true\n"),
 			chaintest.Doc("Artifact", "bin", "{stream: prod}", "  kind: file\n  name: \""+everyName(templates.ArtifactFileVars)+".tgz\"\n"),
 			chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n"),
-			chaintest.Doc("Holding", "h", "{project: cons, artifact: bin}", "  at: {file: f.yaml, key: url}\n  holds: {kind: release, form: \"{url}\"}\n"),
+			chaintest.Doc("Holding", "h", "{project: cons, artifact: bin}", "  at: {file: f.yaml, key: url}\n  holds: {kind: release, form: \"<% url %>\"}\n"),
 		)
 
 		_, err := ReleaseOf(g.Holdings()[0], "v1.0.1", "abc")

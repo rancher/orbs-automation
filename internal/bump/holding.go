@@ -233,7 +233,7 @@ func SeriesFormOf(h *chain.Holding, line, branch string) (string, error) {
 	}
 	if slices.Contains(uses, "minor") {
 		if vars["minor"], ok = series.Minor(); !ok {
-			return "", fmt.Errorf("Holding %q: form %q uses {minor}, and the series %s of Stream %q for %s has none", h.Name(), h.Form(), text, stream.Name(), line)
+			return "", fmt.Errorf("Holding %q: form %q uses <%% minor %%>, and the series %s of Stream %q for %s has none", h.Name(), h.Form(), text, stream.Name(), line)
 		}
 	}
 	value, err := templates.Render(h.Form(), vars)

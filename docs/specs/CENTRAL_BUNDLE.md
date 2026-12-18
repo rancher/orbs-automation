@@ -1,8 +1,8 @@
 # Central Bundle
 
-**Status:** implemented for the config chunk: the release publishes the bundle, the binary carries it, and `gero config fetch` fetches a newer one. The templates and the generated chunk are not built.
+**Status:** implemented for the config chunk: the release publishes the bundle, the binary carries it, and `gero config fetch` fetches a newer one. The generated chunk is not built.
 
-How the central repo's shared content ships as one file with each `gero` release, and how the CLI uses that file when no local checkout is available. The content is the application config ([APP_CONFIG](APP_CONFIG.md)) and the workflow templates for `gero workflows sync` ([ARCHITECTURE_DESIGN](../ARCHITECTURE_DESIGN.md)). How a local directory is found is in [CLI_CONFIG](CLI_CONFIG.md#locating-the-central-application-config).
+How the central repo's shared content ships as one file with each `gero` release, and how the CLI uses that file when no local checkout is available. The content is the application config ([APP_CONFIG](APP_CONFIG.md)). A repo's workflow templates live in that repo, not here ([WORKFLOWS](../design/WORKFLOWS.md)). How a local directory is found is in [CLI_CONFIG](CLI_CONFIG.md#locating-the-central-application-config).
 
 ## Why
 
@@ -18,10 +18,10 @@ One multi-document YAML file. It is chunks of the same documents the repo holds,
 |---|---|
 | Header | The first document: `apiVersion: bundle.gero/v1`, `kind: Bundle`, `formatVersion`, `geroVersion` (the release tag it was compiled for), `sourceCommit`, `compiledAt`, and `inputsDigest` and `compilerRevision`, which say what it was made from (see Identity). The last two are optional on reading, so a bundle released before they were written still loads. It is not a config kind and is in no config group: the reader takes it off before the config. The header's group, `bundle.gero`, keeps its own versions, which say whether the bundled format changed; a header of the older form, `gero-bundle/`, is read as a format this `gero` does not support |
 | Config | The documents of each `config/` YAML file, in the order of the file names, each file after a `# source: <file>` comment. They are as written, except that the `# yaml-language-server` comment at the top of a file and a leading `---` are dropped: the comment only works as a file's first line, and the bundle is not edited, so it carries none. Compiling the same tree twice gives the same bytes |
-| Templates | Later. The workflow templates, as documents carrying their path and content. Today the templates are compiled into the binary and the bundle holds none |
+| Templates | None. Where shared workflow templates ship, here or in a bundle of their own, is decided when two repos share one ([WORKFLOWS](../design/WORKFLOWS.md#open-questions)) |
 | Generated | Documents of a kind that marks them as compile-time output, always after the others. Never mixed into the config documents, so a reader can tell hand-written content from generated data |
 
-The seam for config is `chainload.Load`, which takes an `fs.FS` (`appconfig.Load` under it): the config chunk is read into the same loader through an in-memory file system, so validation and defaults are shared and commands do not know where the config came from. Templates get the same treatment when `workflows sync` exists.
+The seam for config is `chainload.Load`, which takes an `fs.FS` (`appconfig.Load` under it): the config chunk is read into the same loader through an in-memory file system, so validation and defaults are shared and commands do not know where the config came from. Shared templates would get the same treatment.
 
 **Generated is a place, not a plan.** No generated document exists yet. The expected use is caches that save work at run time, for example API results that rarely change. Each one needs its own spec before it is added, including who refreshes it and what happens when it is stale.
 
@@ -132,8 +132,8 @@ A change to config therefore reaches workstations with a release and a binary up
 
 ## Not built yet
 
-* The templates and generated chunks, which come with `gero workflows sync`.
+* The generated chunk.
 
 ## Open questions
 
-* Whether `centralConfigDir`, which names the central repo's `config/` directory, should name the whole central repo once the bundle holds templates as well as config ([CLI_CONFIG](CLI_CONFIG.md)).
+* Whether `centralConfigDir`, which names the central repo's `config/` directory, should name the whole central repo if the bundle ever holds shared workflow templates as well as config ([CLI_CONFIG](CLI_CONFIG.md)).

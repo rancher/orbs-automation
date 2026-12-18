@@ -1,7 +1,7 @@
-Run {strategy}
+Run <% strategy %>
 
-{changes}
+<% changes %>
 
-Part of syncing {holdings} on {line}: the {strategy} strategy of edit {edit}.
+Part of syncing <% holdings %> on <% line %>: the <% strategy %> strategy of edit <% edit %>.
 
 Automation: gero ship

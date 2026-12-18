@@ -1,5 +1,5 @@
-{source} {tag}
+<% source %> <% tag %>
 
-Tagged from {branch} of {sourceRepo}.
+Tagged from <% branch %> of <% sourceRepo %>.
 
 Automation: gero repo tag

@@ -175,12 +175,12 @@ func TestAHoldingSaysWhatItHoldsAndWhereItIsLookedFor(t *testing.T) {
 	g := chaintest.Load(t, pair(
 		holding("full", "{project: hold, artifact: img}",
 			"  at:\n    - {file: a.yaml, key: .a, format: yaml, lines: {since: v2.15}}\n    - {file: b.yaml, key: .b, format: dockerfile}\n"+
-				"  holds: {kind: release, form: \"{tag}\", accept: all, lines: {until: v2.15}}\n"),
+				"  holds: {kind: release, form: \"<% tag %>\", accept: all, lines: {until: v2.15}}\n"),
 		holding("plain", "{project: hold, artifact: img}", holdsImage),
 	)...)
 	full, plain := g.Holdings()[0], g.Holdings()[1]
 
-	assert.Equal(t, "{tag}", full.Form())
+	assert.Equal(t, "<% tag %>", full.Form())
 	assert.True(t, full.AcceptsAll())
 	assert.False(t, plain.AcceptsAll(), "a holding takes stable releases unless it says otherwise")
 	assert.True(t, full.HoldsLine("v2.15"))
@@ -251,7 +251,7 @@ func TestAProjectKnowsWhetherItFindsItsLinesInItsTags(t *testing.T) {
 
 func TestASeriesHoldingKnowsItsStreamAndProducer(t *testing.T) {
 	g := chaintest.Load(t, pair(
-		holding("holds-series", "{project: hold, stream: prod}", at+"  holds: {kind: series, form: \"v{major}\"}\n"),
+		holding("holds-series", "{project: hold, stream: prod}", at+"  holds: {kind: series, form: \"v<% major %>\"}\n"),
 	)...)
 
 	require.Len(t, g.Holdings(), 1)
@@ -266,7 +266,7 @@ func TestASeriesHoldingKnowsItsStreamAndProducer(t *testing.T) {
 
 func TestASeriesHoldingAppliesToTheLinesTheStreamHasASeriesFor(t *testing.T) {
 	g := chaintest.Load(t, pair(
-		holding("holds-series", "{project: hold, stream: prod}", at+"  holds: {kind: series, form: \"v{major}\"}\n"),
+		holding("holds-series", "{project: hold, stream: prod}", at+"  holds: {kind: series, form: \"v<% major %>\"}\n"),
 	)...)
 	h := g.Holdings()[0]
 

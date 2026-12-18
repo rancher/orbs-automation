@@ -19,6 +19,12 @@ func AddToScheme(s *meta.Scheme) {
 	s.AddKind(GraphAPIVersion, KindTeams, func() Object { return new(Teams) })
 }
 
+// AddRepoToScheme registers the kind of a repo's own config, WorkflowsConfig,
+// which the central config does not hold.
+func AddRepoToScheme(s *meta.Scheme) {
+	s.AddKind(ConfigAPIVersion, KindWorkflowsConfig, func() Object { return new(WorkflowsConfig) })
+}
+
 // Decode reads every document of a YAML stream of this version into the typed
 // object of its kind; see meta.Scheme.Decode. A caller that reads several
 // versions builds one Scheme with each version's AddToScheme.

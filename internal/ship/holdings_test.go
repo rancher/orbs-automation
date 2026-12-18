@@ -336,8 +336,8 @@ func twoStreams(t *testing.T) *fakeWorkspace {
 	}}
 	consumer := projectSpec{Name: "svc", Repo: "acme/svc", Lines: []lineSpec{{"v2.16", ""}, {"v2.15", "release/v2.15"}, {"v2.14", "release/v2.14"}}}
 	ws.links = []link{
-		{Consumer: consumer, Artifact: "lib-one-image", Key: "one", HoldsLines: "{since: v2.15}", Form: "{tag}"},
-		{Consumer: consumer, Artifact: "lib-two-image", Key: "two", HoldsLines: "{until: v2.14}", Form: "{tag}"},
+		{Consumer: consumer, Artifact: "lib-one-image", Key: "one", HoldsLines: "{since: v2.15}", Form: "<% tag %>"},
+		{Consumer: consumer, Artifact: "lib-two-image", Key: "two", HoldsLines: "{until: v2.14}", Form: "<% tag %>"},
 	}
 	ws.refs = map[string]git.Refs{
 		"acme/lib": {Tags: tags("v1.0.0", "v1.1.0", "v2.0.0", "v2.1.0")},

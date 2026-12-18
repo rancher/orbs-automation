@@ -21,21 +21,21 @@ func namesSet(title, at, form, artifact, edit string) []string {
 }
 
 const (
-	plainTitle    = "[{branch}] {source}"
+	plainTitle    = "[<% branch %>] <% source %>"
 	plainAt       = "f.yaml"
-	plainForm     = "{url}"
-	plainArtifact = "a-{version}.tgz"
+	plainForm     = "<% url %>"
+	plainArtifact = "a-<% version %>.tgz"
 	plainEdit     = "  postEdit:\n    - {run: x}\n"
 )
 
 func TestEachPlaceReadsTheNamesKnownByThen(t *testing.T) {
 	rep := validateSet(t, namesSet(
-		"[{branch|trimprefix:release/}] {source} {sourceRepo} {consumer} {consumerRepo} {line} {version} {releaseType} {changedFiles} {changedFrom} {changedTo}",
-		"{consumer}/{consumerRepo}/{line}/{branch}.yaml",
-		"{url}#{consumerRepo}",
-		"{source}-{version}.tgz",
-		"  env: {NOTE: \"{version} for {consumer} on {goToolchain}\"}\n"+
-			"  postEdit:\n    - {run: [echo, \"{source}\", \"{sourceRepo}\", \"{consumer}\", \"{consumerRepo}\", \"{line}\", \"{branch}\", \"{releaseType}\", \"{sourceReleaseURL}\", \"{file}\"]}\n",
+		"[<% branch|trimprefix:release/ %>] <% source %> <% sourceRepo %> <% consumer %> <% consumerRepo %> <% line %> <% version %> <% releaseType %> <% changedFiles %> <% changedFrom %> <% changedTo %>",
+		"<% consumer %>/<% consumerRepo %>/<% line %>/<% branch %>.yaml",
+		"<% url %>#<% consumerRepo %>",
+		"<% source %>-<% version %>.tgz",
+		"  env: {NOTE: \"<% version %> for <% consumer %> on <% goToolchain %>\"}\n"+
+			"  postEdit:\n    - {run: [echo, \"<% source %>\", \"<% sourceRepo %>\", \"<% consumer %>\", \"<% consumerRepo %>\", \"<% line %>\", \"<% branch %>\", \"<% releaseType %>\", \"<% sourceReleaseURL %>\", \"<% file %>\"]}\n",
 	)...)
 
 	assert.Empty(t, rep.Findings)
@@ -45,13 +45,13 @@ func TestAPlaceRefusesANameNotKnownThereOrGone(t *testing.T) {
 	tests := []struct {
 		name, title, at, form, artifact, edit, label, path, want string
 	}{
-		{"project, which is source", "{project}", plainAt, plainForm, plainArtifact, plainEdit, `Project "p"`, "spec.pullRequests.title", "project"},
-		{"targetBranch, which is branch", "{targetBranch}", plainAt, plainForm, plainArtifact, plainEdit, `Project "p"`, "spec.pullRequests.title", "targetBranch"},
-		{"file in a title, which is the release's", "{file}", plainAt, plainForm, plainArtifact, plainEdit, `Project "p"`, "spec.pullRequests.title", "file"},
-		{"from in a title, which is changedFrom", "{from}", plainAt, plainForm, plainArtifact, plainEdit, `Project "p"`, "spec.pullRequests.title", "from"},
-		{"base, which is gone", plainTitle, plainAt, plainForm, plainArtifact, "  postEdit:\n    - {run: [echo, \"{base}\"]}\n", `Edit "e"`, "spec.postEdit[0].run[1]", "base"},
-		{"the toolchain in a step", plainTitle, plainAt, plainForm, plainArtifact, "  postEdit:\n    - {run: [echo, \"{goToolchain}\"]}\n", `Edit "e"`, "spec.postEdit[0].run[1]", "goToolchain"},
-		{"a stage in a step", plainTitle, plainAt, plainForm, plainArtifact, "  postEdit:\n    - {run: [echo, \"{stage}\"]}\n", `Edit "e"`, "spec.postEdit[0].run[1]", "stage"},
+		{"project, which is source", "<% project %>", plainAt, plainForm, plainArtifact, plainEdit, `Project "p"`, "spec.pullRequests.title", "project"},
+		{"targetBranch, which is branch", "<% targetBranch %>", plainAt, plainForm, plainArtifact, plainEdit, `Project "p"`, "spec.pullRequests.title", "targetBranch"},
+		{"file in a title, which is the release's", "<% file %>", plainAt, plainForm, plainArtifact, plainEdit, `Project "p"`, "spec.pullRequests.title", "file"},
+		{"from in a title, which is changedFrom", "<% from %>", plainAt, plainForm, plainArtifact, plainEdit, `Project "p"`, "spec.pullRequests.title", "from"},
+		{"base, which is gone", plainTitle, plainAt, plainForm, plainArtifact, "  postEdit:\n    - {run: [echo, \"<% base %>\"]}\n", `Edit "e"`, "spec.postEdit[0].run[1]", "base"},
+		{"the toolchain in a step", plainTitle, plainAt, plainForm, plainArtifact, "  postEdit:\n    - {run: [echo, \"<% goToolchain %>\"]}\n", `Edit "e"`, "spec.postEdit[0].run[1]", "goToolchain"},
+		{"a stage in a step", plainTitle, plainAt, plainForm, plainArtifact, "  postEdit:\n    - {run: [echo, \"<% stage %>\"]}\n", `Edit "e"`, "spec.postEdit[0].run[1]", "stage"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -64,11 +64,11 @@ func TestAPlaceRefusesANameNotKnownThereOrGone(t *testing.T) {
 
 func TestADocumentRefusesANameNotKnownThere(t *testing.T) {
 	for name, tt := range map[string]struct{ src, path, want string }{
-		"a release's name in at":                {holdingDoc("  at: {file: \"{tag}.yaml\", key: .a}\n  holds: {kind: release}\n"), "spec.at.file", "tag"},
-		"a release's name in a series form":     {holdingDoc("  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"{tag}\"}\n"), "spec.holds.form", "tag"},
-		"a target's name in a series form":      {holdingDoc("  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"{line}-{major}\"}\n"), "", ""},
-		"the toolchain in a form":               {holdingDoc("  at: {file: f.yaml, key: .a}\n  holds: {kind: release, form: \"{goToolchain}\"}\n"), "spec.holds.form", "goToolchain"},
-		"a target's name in an artifact's file": {artifactDoc("  kind: file\n  name: \"{branch}.tgz\"\n"), "spec.name", "branch"},
+		"a release's name in at":                {holdingDoc("  at: {file: \"<% tag %>.yaml\", key: .a}\n  holds: {kind: release}\n"), "spec.at.file", "tag"},
+		"a release's name in a series form":     {holdingDoc("  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"<% tag %>\"}\n"), "spec.holds.form", "tag"},
+		"a target's name in a series form":      {holdingDoc("  at: {file: f.yaml, key: .a}\n  holds: {kind: series, form: \"<% line %>-<% major %>\"}\n"), "", ""},
+		"the toolchain in a form":               {holdingDoc("  at: {file: f.yaml, key: .a}\n  holds: {kind: release, form: \"<% goToolchain %>\"}\n"), "spec.holds.form", "goToolchain"},
+		"a target's name in an artifact's file": {artifactDoc("  kind: file\n  name: \"<% branch %>.tgz\"\n"), "spec.name", "branch"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, rep := decodeReport(t, tt.src)
@@ -87,11 +87,11 @@ func TestABranchPrefixReadsOnlyTheTargetsNames(t *testing.T) {
 		return "apiVersion: graph.gero/v1alpha3\nkind: Project\nname: p\nspec:\n  repo: {name: acme/a}\n  pullRequests: {branchPrefix: \"" + prefix + "\"}\n"
 	}
 
-	_, rep := decodeReport(t, prefixed("bot/{consumer}/{consumerRepo}/{line}/"))
+	_, rep := decodeReport(t, prefixed("bot/<% consumer %>/<% consumerRepo %>/<% line %>/"))
 	assert.Empty(t, rep.Findings)
 	for _, name := range []string{"source", "version", "changedFiles"} {
-		_, rep := decodeReport(t, prefixed("bot/{"+name+"}/"))
+		_, rep := decodeReport(t, prefixed("bot/<% "+name+" %>/"))
 
-		assert.True(t, hasError(rep, "spec.pullRequests.branchPrefix", name), "{%s}: %v", name, rep.Findings)
+		assert.True(t, hasError(rep, "spec.pullRequests.branchPrefix", name), "<%% %s %%>: %v", name, rep.Findings)
 	}
 }

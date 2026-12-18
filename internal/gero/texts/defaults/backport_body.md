@@ -1,9 +1,9 @@
 ## Summary
-Backport of {url} to `{branch}`.
+Backport of <% url %> to `<% branch %>`.
 
 ## Commits
-{commits}
-{skipped}
-{conflicts}
+<% commits %>
+<% skipped %>
+<% conflicts %>
 
-{marker}
+<% marker %>

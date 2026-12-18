@@ -33,7 +33,7 @@ func releaseDocs(followed ...string) []string {
 		chaintest.Doc("Project", "ext", "", "  repo: {name: acme/ext, external: true}\n"),
 		chaintest.Doc("Stream", "ext-1-35", "{project: ext}", "  scheme: semver\n  tagPattern: \"v1.35.*\"\n  universal: true\n"),
 		chaintest.Doc("Artifact", "ext-1-35-img", "{stream: ext-1-35}", "  kind: image\n  name: acme/ext\n"),
-		chaintest.Doc("Holding", "cons-holds-ext", "{project: cons, artifact: ext-1-35-img}", "  at: {file: build.yaml, key: extVersion}\n  holds: {kind: release, form: \"{tag}\"}\n"),
+		chaintest.Doc("Holding", "cons-holds-ext", "{project: cons, artifact: ext-1-35-img}", "  at: {file: build.yaml, key: extVersion}\n  holds: {kind: release, form: \"<% tag %>\"}\n"),
 	)
 	if len(followed) == 0 {
 		followed = []string{"cons-holds-prod", "cons-holds-side", "cons-holds-ext"}

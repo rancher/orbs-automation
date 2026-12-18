@@ -39,7 +39,7 @@ func shipping(t *testing.T) *chain.Graph {
 		chaintest.Doc("Stream", "shell", "{project: shell}", "  universal: true\n"),
 		chaintest.Doc("Artifact", "shell-image", "{stream: shell}", "  kind: image\n  name: rancher/shell\n"),
 		chaintest.Doc("Holding", "rancher-holds-shell", "{project: rancher, artifact: shell-image}",
-			"  at: {file: build.yaml, key: shell}\n  holds: {kind: release, form: \"{image}:{tag}\", accept: all}\n"),
+			"  at: {file: build.yaml, key: shell}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\", accept: all}\n"),
 	)
 }
 
@@ -117,9 +117,9 @@ func twoSeries(t *testing.T) string {
 		chaintest.Doc("Stream", "lib-v1-2", "{project: lib}", "  tagPattern: \"v1.2.*\"\n  universal: true\n"),
 		chaintest.Doc("Artifact", "lib-v1-2-module", "{stream: lib-v1-2}", "  kind: gomod\n  name: github.com/rancher/lib\n"),
 		chaintest.Doc("Holding", "app-holds-lib-1-1", "{project: app, artifact: lib-v1-1-module}",
-			"  at: {file: go.mod, key: github.com/rancher/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all}\n"),
+			"  at: {file: go.mod, key: github.com/rancher/lib, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all}\n"),
 		chaintest.Doc("Holding", "app-holds-lib-1-2", "{project: app, artifact: lib-v1-2-module}",
-			"  at: {file: go.mod, key: github.com/rancher/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all}\n"),
+			"  at: {file: go.mod, key: github.com/rancher/lib, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all}\n"),
 	)
 	out, err := graph(fakeWorkspace{g: g}, all)
 	require.NoError(t, err)
@@ -147,7 +147,7 @@ func withEdits(t *testing.T) string {
 	t.Helper()
 	hold := func(name, artifact string) string {
 		return chaintest.Doc("Holding", name, "{project: app, artifact: "+artifact+"}",
-			"  at: {file: go.mod, key: github.com/rancher/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all}\n")
+			"  at: {file: go.mod, key: github.com/rancher/lib, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all}\n")
 	}
 	g := chaintest.Load(t,
 		project("lib", "  repo: {name: rancher/lib, managedBy: rancher}\n"),
@@ -218,7 +218,7 @@ func pinned(t *testing.T) *chain.Graph {
 		chaintest.Doc("Artifact", "lasso-module", "{stream: lasso}", "  kind: gomod\n  name: github.com/rancher/lasso\n"),
 		chaintest.Doc("Artifact", "wrangler-module", "{stream: wrangler, pins: lasso-module}", "  kind: gomod\n  name: github.com/rancher/wrangler/v3\n"),
 		chaintest.Doc("Holding", "rancher-holds-wrangler", "{project: rancher, artifact: wrangler-module}",
-			"  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all, lines: {since: v2.15}}\n"),
+			"  at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all, lines: {since: v2.15}}\n"),
 		chaintest.Doc("Edit", "tidy", "{holding: rancher-holds-wrangler}", "  action: {name: goBump}\n"),
 	)
 }
@@ -312,7 +312,7 @@ func filtered(t *testing.T) *chain.Graph {
 	t.Helper()
 	hold := func(name, holder, artifact string) string {
 		return chaintest.Doc("Holding", name, "{project: "+holder+", artifact: "+artifact+"}",
-			"  at: {file: build.yaml, key: "+artifact+"}\n  holds: {kind: release, form: \"{image}:{tag}\", accept: all}\n")
+			"  at: {file: build.yaml, key: "+artifact+"}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\", accept: all}\n")
 	}
 	return chaintest.Load(t,
 		chaintest.Lines("v2.13"),
@@ -543,7 +543,7 @@ func lined(t *testing.T) *chain.Graph {
 		chaintest.Doc("Artifact", "rancher-server-image", "{stream: rancher}", "  kind: image\n  name: rancher/rancher-server\n  lines: {since: v2.16}\n"),
 		chaintest.Doc("Artifact", "shell-image", "{stream: shell}", "  kind: image\n  name: rancher/shell\n"),
 		chaintest.Doc("Holding", "rancher-holds-shell", "{project: rancher, artifact: shell-image}",
-			"  at: {file: build.yaml, key: shell}\n  holds: {kind: release, form: \"{image}:{tag}\", accept: all, lines: {since: v2.16}}\n"),
+			"  at: {file: build.yaml, key: shell}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\", accept: all, lines: {since: v2.16}}\n"),
 	)
 }
 

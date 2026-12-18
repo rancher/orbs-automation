@@ -1,10 +1,12 @@
 # MOCK of a file that would live in the backup-restore-operator repo itself
-# (on its automation-core branch, else its default branch), read by gero when it
-# renders workflow templates into this repo's branches.
+# (on its automation-core branch, else its default branch), beside the workflow
+# templates it names, read by gero when it renders them onto this repo's branches.
+# The design is in docs/design/WORKFLOWS.md.
 #
-# Multi-document YAML, like the central config. Branch names are keys here, so the
-# file is self-contained: the renderer maps a branch to its Rancher line using the
-# central Project's release.lines, and uses these settings for that branch.
+# It names no branch and holds no value: the target branches are those of the central
+# Project's branches.lines, and Go, the k3s versions, the action pins and the commit of
+# automation-core are resolved from the graph and the branch when rendering. An entry
+# with no `lines` goes to every target branch; `lines: {since, until}` narrows it.
 #
 # For now only `kind: WorkflowsConfig` is allowed in a repo's gero.yaml; any other kind
 # is an error. Moving other config (e.g. a Project) into repos is a later decision.
@@ -13,27 +15,8 @@ apiVersion: config.gero/v1alpha3
 kind: WorkflowsConfig
 name: backup-restore-operator
 spec:
-  gero:
-    version: v0.3.0             # pins the gero release whose templates are rendered
   workflows:
-    - ci
-    - release
-    - headBuilds
-    - fossa
-  branches:
-    main:
-      toolchain:
-        go: "1.25"
-        k3sVersions:
-          - v1.35.7
-          - v1.36.3
-    release/v11.x:
-      toolchain:
-        go: "1.25"
-        k3sVersions:
-          - v1.35.5
-    release/v10.x:
-      toolchain:
-        go: "1.24"
-        k3sVersions:
-          - v1.33.9
+    - {template: templates/ci.yaml.tmpl}
+    - {template: templates/release.yaml.tmpl}
+    - {template: templates/head-builds.yaml.tmpl}
+    - {template: templates/fossa.yml.tmpl}

@@ -1,1 +1,1 @@
-[{branch|trimprefix:release/}] Update {source} to {tag}
+[<% branch|trimprefix:release/ %>] Update <% source %> to <% tag %>

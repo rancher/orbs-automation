@@ -74,7 +74,7 @@ type HelmChartIntake struct {
 }
 
 // IntakePlace is a place in the receiving repo: a file and a key, templates over
-// {chart}, and the format.
+// <% chart %>, and the format.
 type IntakePlace struct {
 	File   string `yaml:"file"`
 	Key    string `yaml:"key"`

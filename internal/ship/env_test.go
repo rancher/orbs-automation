@@ -16,7 +16,7 @@ import (
 
 // regenEdit is an Edit of bro's wrangler holding that runs go generate in the
 // toolchain the branch pins.
-var regenEdit = chaintest.Doc("Edit", "regen", "{holding: bro-holds-wr}", "  env:\n    GOTOOLCHAIN: \"{goToolchain}\"\n  postEdit:\n    - {run: [go, generate]}\n")
+var regenEdit = chaintest.Doc("Edit", "regen", "{holding: bro-holds-wr}", "  env:\n    GOTOOLCHAIN: \"<% goToolchain %>\"\n  postEdit:\n    - {run: [go, generate]}\n")
 
 // goModOf is bro's go.mod with the directives given before its requires, wrangler at
 // v1.7.1 and lasso at v0.2.3.
@@ -141,7 +141,7 @@ func TestShipRunsTheStepsInTheToolchainTheBranchPins(t *testing.T) {
 	ws := &realWorkspace{fakeWorkspace: fixture(t), t: t, up: up}
 	ws.cloneDir = clone
 	ws.links[0].Post = []stepSpec{{Run: "regen"}}
-	ws.links[0].Env = "    GOTOOLCHAIN: \"{goToolchain}\"\n"
+	ws.links[0].Env = "    GOTOOLCHAIN: \"<% goToolchain %>\"\n"
 	rec := &envRecorder{}
 	ex := &proposal.Executor{Git: proposal.GitCLI{}, Runner: rec, TempDir: t.TempDir()}
 

@@ -128,10 +128,11 @@ type kinds struct {
 func kindSchemas(r *jsonschema.Reflector) (kinds, error) {
 	scheme := meta.NewScheme()
 	v1alpha3.AddToScheme(scheme)
+	v1alpha3.AddRepoToScheme(scheme)
 
 	defs := jsonschema.Definitions{}
 	var kindNames []string
-	for _, version := range []string{v1alpha3.GraphAPIVersion, v1alpha3.MechanicsAPIVersion} {
+	for _, version := range []string{v1alpha3.GraphAPIVersion, v1alpha3.MechanicsAPIVersion, v1alpha3.ConfigAPIVersion} {
 		for _, kind := range scheme.Kinds(version) {
 			if !slices.Contains(kindNames, kind) {
 				kindNames = append(kindNames, kind)

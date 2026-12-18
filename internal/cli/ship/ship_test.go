@@ -54,7 +54,7 @@ func graph() *chain.Graph {
 			chaintest.Doc("Artifact", "scc-image", "{stream: scc-operator}", "  kind: image\n  name: rancher/scc-operator\n"),
 			chaintest.Doc("Project", "rancher", "", "  repo: {name: rancher/rancher}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16}]\n"),
 			chaintest.Doc("Holding", "rancher-holds-scc", "{project: rancher, artifact: scc-image}",
-				"  at: {file: build.yaml, key: image}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n"),
+				"  at: {file: build.yaml, key: image}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n"),
 		} {
 			fsys[fmt.Sprintf("doc%d.yaml", i)] = &fstest.MapFile{Data: []byte(d)}
 		}

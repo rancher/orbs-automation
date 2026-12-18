@@ -132,7 +132,7 @@
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "IntakePlace is a place in the receiving repo: a file and a key, templates over {chart}, and the format."
+      "description": "IntakePlace is a place in the receiving repo: a file and a key, templates over \u003c% chart %\u003e, and the format."
     },
     "Project": {
       "properties": {

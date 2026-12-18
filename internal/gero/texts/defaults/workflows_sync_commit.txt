@@ -1,0 +1,5 @@
+Render workflows on <% line %>
+
+<% files %>
+
+Automation: gero ship

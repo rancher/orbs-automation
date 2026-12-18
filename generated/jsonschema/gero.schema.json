@@ -120,7 +120,7 @@
         },
         "file": {
           "type": "string",
-          "description": "File is the file of the release that is a helmChart's packaged chart, a name\ntemplate; {name}-{version}.tgz when it is not written."
+          "description": "File is the file of the release that is a helmChart's packaged chart, a name\ntemplate; \u003c% name %\u003e-\u003c% version %\u003e.tgz when it is not written."
         },
         "lines": {
           "$ref": "#/$defs/Range"
@@ -593,7 +593,7 @@
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "IntakePlace is a place in the receiving repo: a file and a key, templates over {chart}, and the format."
+      "description": "IntakePlace is a place in the receiving repo: a file and a key, templates over \u003c% chart %\u003e, and the format."
     },
     "KubernetesRange": {
       "properties": {
@@ -1198,6 +1198,98 @@
       "additionalProperties": false,
       "type": "object",
       "description": "UsesRef names a Step an Edit runs at one point, and gives its inputs."
+    },
+    "Workflow": {
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "the template, relative to the gero.yaml"
+        },
+        "path": {
+          "type": "string",
+          "description": "the file written on the branch; by default .github/workflows/ and the template's name less .tmpl"
+        },
+        "lines": {
+          "$ref": "#/$defs/Range",
+          "description": "the lines it goes to; every target line when left out"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "template"
+      ],
+      "description": "Workflow is one template and where it is rendered: the file it writes on each target branch, and the lines it goes to."
+    },
+    "WorkflowsConfig": {
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "const": "config.gero/v1alpha3"
+        },
+        "kind": {
+          "type": "string",
+          "const": "WorkflowsConfig"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+          "description": "Name is unique within the kind, and is how refs and logs name the document."
+        },
+        "refs": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "type": "object",
+          "description": "Refs holds every reference to another document: names only, and the key\nsays which kind the name is of."
+        },
+        "acknowledge": {
+          "items": {
+            "$ref": "#/$defs/Acknowledgement"
+          },
+          "type": "array",
+          "description": "Acknowledge says which warnings of this document are expected, and why."
+        },
+        "spec": {
+          "$ref": "#/$defs/WorkflowsConfigSpec"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "apiVersion",
+        "kind",
+        "name",
+        "spec"
+      ],
+      "description": "WorkflowsConfig names the workflow templates of a repo and the lines each is rendered onto."
+    },
+    "WorkflowsConfigSpec": {
+      "properties": {
+        "workflows": {
+          "items": {
+            "$ref": "#/$defs/Workflow"
+          },
+          "type": "array"
+        },
+        "manifest": {
+          "type": "boolean",
+          "description": "Manifest is false to render no GERO.md beside the workflows; it is\nrendered when left out."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "WorkflowsConfigSpec is the fields of WorkflowsConfig."
     }
   },
   "allOf": [
@@ -1319,6 +1411,21 @@
       },
       "then": {
         "$ref": "#/$defs/Teams"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "WorkflowsConfig"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/WorkflowsConfig"
       }
     }
   ],

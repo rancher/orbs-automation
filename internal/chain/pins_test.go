@@ -13,7 +13,7 @@ import (
 // lasso's, and BRO (bro), which holds wrangler for v2.15 and newer in go.mod and in
 // cmd/tool/go.mod from v2.14, and has an Edit that follows that Holding.
 func pinWorld(extra ...string) []string {
-	const hold = "  at:\n    - {file: go.mod, key: github.com/acme/wr, format: gomod}\n    - {file: cmd/tool/go.mod, key: github.com/acme/wr, format: gomod, lines: {since: v2.16}}\n  holds: {kind: release, form: \"{bareTag}\", accept: stable, lines: {since: v2.15}}\n"
+	const hold = "  at:\n    - {file: go.mod, key: github.com/acme/wr, format: gomod}\n    - {file: cmd/tool/go.mod, key: github.com/acme/wr, format: gomod, lines: {since: v2.16}}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: stable, lines: {since: v2.15}}\n"
 	docs := []string{
 		chaintest.Lines("v2.16", "v2.15", "v2.14"),
 		project("wr", "  repo: {name: acme/wr, managedBy: frameworks}\n"),
@@ -72,7 +72,7 @@ func TestAVirtualHoldingHasTheFilesAndLinesOfTheHoldingItComesFrom(t *testing.T)
 	assert.Equal(t, "gomod", v.Doc.Spec.At[0].Format)
 	assert.Equal(t, "cmd/tool/go.mod", v.Doc.Spec.At[1].File)
 	assert.Equal(t, "v2.16", v.Doc.Spec.At[1].Lines.Since, "a location's own lines")
-	assert.Equal(t, "{bareTag}", v.Doc.Spec.Holds.Form)
+	assert.Equal(t, "<% bareTag %>", v.Doc.Spec.Holds.Form)
 	assert.Equal(t, "all", v.Doc.Spec.Holds.Accept, "a pin is a floor, so what the consumer holds may be a prerelease")
 	assert.Equal(t, "v2.15", v.Doc.Spec.Holds.Lines.Since)
 	assert.True(t, v.AppliesTo("v2.16"))
@@ -108,7 +108,7 @@ func TestTwoPinnedArtifactsMakeAVirtualHoldingEach(t *testing.T) {
 	g := chaintest.Load(t, pinWorld(
 		artifact("la-other", "la", "  kind: gomod\n  name: github.com/acme/lb\n"),
 		chaintest.Doc("Artifact", "wr2-mod", "{stream: wr, pins: [la-mod, la-other]}", "  kind: gomod\n  name: github.com/acme/wr2\n"),
-		holding("bro-holds-wr2", "{project: bro, artifact: wr2-mod}", "  at: {file: tool/go.mod, key: github.com/acme/wr2, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", lines: {until: v2.14}}\n"),
+		holding("bro-holds-wr2", "{project: bro, artifact: wr2-mod}", "  at: {file: tool/go.mod, key: github.com/acme/wr2, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", lines: {until: v2.14}}\n"),
 	)...)
 
 	assert.Equal(t, []string{"bro-holds-wr+la-mod", "bro-holds-wr2+la-mod", "bro-holds-wr2+la-other"}, holdingNames(g.Virtual()))

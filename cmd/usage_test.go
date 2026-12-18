@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -221,6 +222,67 @@ func TestNameArguments(t *testing.T) {
 
 			assert.EqualError(t, err, tc.want)
 			assert.ErrorIs(t, err, cobraErr, "cobra's error stays in the chain")
+		})
+	}
+}
+
+// No command of gero's requires a flag now, so a tree of its own has one.
+func TestUsageErrorOfARequiredFlagLeftOut(t *testing.T) {
+	root := &cobra.Command{Use: "gero", SilenceErrors: true, SilenceUsage: true}
+	needs := &cobra.Command{Use: "needs", RunE: func(*cobra.Command, []string) error { return nil }}
+	needs.Flags().String("out", "", "")
+	_ = needs.MarkFlagRequired("out")
+	root.AddCommand(needs)
+	wrapUsageErrors(root)
+	root.SetArgs([]string{"needs"})
+	root.SetOut(io.Discard)
+	root.SetErr(io.Discard)
+
+	err := root.Execute()
+
+	requireUsageError(t, err)
+	assert.Contains(t, err.Error(), `required flag(s) "out" not set`)
+	assert.Contains(t, err.Error(), "\n\nUsage:\n  gero needs ")
+}
+
+func TestWorkflowsRenderNeedsNoOut(t *testing.T) {
+	render, _, err := newRootCmd().Find([]string{"workflows", "render"})
+	require.NoError(t, err)
+
+	assert.NotContains(t, render.Flags().Lookup("out").Annotations, cobra.BashCompOneRequiredFlag)
+}
+
+func TestWorkflowsSyncTakesTheFlagsOfAProposalAndTheConfigRef(t *testing.T) {
+	sync, _, err := newRootCmd().Find([]string{"workflows", "sync"})
+	require.NoError(t, err)
+
+	assert.Equal(t, "sync [project]", sync.Use)
+	for _, name := range []string{"line", "config-ref", "preview", "push-to", "yes", "non-interactive", "no-push", "refresh"} {
+		assert.NotNil(t, sync.Flags().Lookup(name), name)
+	}
+	assert.Error(t, sync.Args(sync, []string{"a", "b"}), "one project at most")
+}
+
+// cobra checks required flags and flag groups after a command's Args and outside
+// its flag errors, so these are the cases a usageError could miss.
+func TestUsageErrorOfTheFlagsACommandRequires(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want string
+	}{
+		"flags that exclude each other": {[]string{"repo", "tag", "v2.15", "--minor", "--major"}, "[major minor] were all set"},
+		"no line, with the flag given":  {[]string{"workflows", "render", "--out", "x"}, "missing <line> (got 0 arguments, needs 1 or 2)"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, stderr, err := runUsage(t, tt.args...)
+
+			requireUsageError(t, err)
+			assert.Contains(t, err.Error(), tt.want)
+			path := "gero " + tt.args[0] + " " + tt.args[1]
+			assert.Contains(t, err.Error(), "\n\nUsage:\n  "+path+" ")
+			assert.Contains(t, err.Error(), "Run '"+path+" --help' to see all flags and the full description.")
+			assert.Equal(t, "Error: "+err.Error()+"\n", stderr, "printed once, with nothing else")
 		})
 	}
 }

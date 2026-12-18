@@ -12,8 +12,8 @@ func stepDoc(spec string) string {
 
 func TestAValidStepHasNoFindings(t *testing.T) {
 	for name, spec := range map[string]string{
-		"steps":            "  steps:\n    - {run: [make, clean], commitTitle: \"Refresh {chart}\"}\n",
-		"inputs and steps": "  inputs: [patchFile, appVersion]\n  steps:\n    - strategy: {name: setValue, with: {file: \"{patchFile}\", format: regex, key: 'v: (\\S+)', value: \"{appVersion}\"}}\n      joinNext: true\n    - {run: [make, patch]}\n",
+		"steps":            "  steps:\n    - {run: [make, clean], commitTitle: \"Refresh <% chart %>\"}\n",
+		"inputs and steps": "  inputs: [patchFile, appVersion]\n  steps:\n    - strategy: {name: setValue, with: {file: \"<% patchFile %>\", format: regex, key: 'v: (\\S+)', value: \"<% appVersion %>\"}}\n      joinNext: true\n    - {run: [make, patch]}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, rep := decodeReport(t, stepDoc(spec))
@@ -67,10 +67,10 @@ func usesSet(t *testing.T, step, holding, postEdit string) []string {
 }
 
 func TestAnEditUsesAStepThatExistsWithEachOfItsInputs(t *testing.T) {
-	step := "  inputs: [patchFile]\n  steps:\n    - {run: [echo, \"{patchFile}\", \"{chart}\"], commitTitle: \"Refresh {chart}\"}\n"
+	step := "  inputs: [patchFile]\n  steps:\n    - {run: [echo, \"<% patchFile %>\", \"<% chart %>\"], commitTitle: \"Refresh <% chart %>\"}\n"
 
 	t.Run("the Step, each input given", func(t *testing.T) {
-		rep := validateSet(t, usesSet(t, step, "h-chart", "    - {uses: {name: s, with: {patchFile: \"p/{version}\"}}}\n")...)
+		rep := validateSet(t, usesSet(t, step, "h-chart", "    - {uses: {name: s, with: {patchFile: \"p/<% version %>\"}}}\n")...)
 
 		assert.Empty(t, rep.Findings)
 	})
@@ -78,7 +78,7 @@ func TestAnEditUsesAStepThatExistsWithEachOfItsInputs(t *testing.T) {
 		{"a Step that is not there", "h-chart", "    - {uses: {name: nope}}\n", "spec.postEdit[0].uses.name", `no Step named "nope"`},
 		{"an input not given", "h-chart", "    - {uses: {name: s}}\n", "spec.postEdit[0].uses.with", "patchFile"},
 		{"a value for no input", "h-chart", "    - {uses: {name: s, with: {patchFile: a, colour: red}}}\n", "spec.postEdit[0].uses.with.colour", "input"},
-		{"a value with a name nothing gives", "h-chart", "    - {uses: {name: s, with: {patchFile: \"{nope}\"}}}\n", "spec.postEdit[0].uses.with.patchFile", "nope"},
+		{"a value with a name nothing gives", "h-chart", "    - {uses: {name: s, with: {patchFile: \"<% nope %>\"}}}\n", "spec.postEdit[0].uses.with.patchFile", "nope"},
 		{"a Step reading a landing's name in an Edit of no landing", "h-image", "    - {uses: {name: s, with: {patchFile: a}}}\n", "spec.postEdit[0].uses", "chart"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

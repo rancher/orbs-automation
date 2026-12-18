@@ -41,7 +41,7 @@ func gitTags(names ...string) []git.Tag {
 func newBroWorld(t *testing.T) *broWorld {
 	t.Helper()
 	wrHold := func(lines string) string {
-		return "  at: {file: go.mod, key: github.com/acme/wr/v3, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all, lines: " + lines + "}\n"
+		return "  at: {file: go.mod, key: github.com/acme/wr/v3, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all, lines: " + lines + "}\n"
 	}
 	g := chaintest.Load(t,
 		chaintest.Lines("v2.16", "v2.15", "v2.14"),
@@ -78,7 +78,7 @@ func newBroWorld(t *testing.T) *broWorld {
 }
 
 func fmtHold(key, lines string) string {
-	return "  at: {file: go.mod, key: " + key + ", format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all" + lines + "}\n"
+	return "  at: {file: go.mod, key: " + key + ", format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all" + lines + "}\n"
 }
 
 func (w *broWorld) Project(key string) (*chain.Project, error) {

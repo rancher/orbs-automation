@@ -25,7 +25,7 @@ The shape of the YAML that describes the world `gero` operates on, where it live
 | `Step` | A composite step: steps several Edits share, written once, which an Edit runs at one point with `uses: {name, with}`, giving its `inputs` |
 | `RancherLines` | The Rancher lines with their lifecycle dates and Kubernetes range. The phase is derived from the dates and the current time, with an optional `phase` override. No branches: each project maps its own to line ids |
 | `Teams` | The teams that manage projects, each an id with the GitHub team it stands for (bare means `@rancher/`, or `@org/team`). Every other place, in config and in the CLI, names a team by its id |
-| `WorkflowsConfig` | How workflows are rendered into a repo's branches. Lives in the target repo's `gero.yaml`, not centrally |
+| `WorkflowsConfig` | Which of a repo's workflow templates are rendered onto which of its lines ([WORKFLOWS](../design/WORKFLOWS.md)). Lives in the target repo's `gero.yaml`, not centrally |
 
 There is no `External` kind: a third-party repo is a Project with `repo.external: true`, which gero never ships into.
 
@@ -33,9 +33,9 @@ A Project is named by its document name or its repo's `owner/name` slug, and als
 
 ### Holdings and edits
 
-A bump has two halves, and each is configured by the project that knows it. The consumer knows its own layout, so it owns the **Holding**: the file and key it keeps a producer's release in, and the form it is written in (`{image}:{tag}`, a URL, a bare tag). The producer knows what it makes, so it owns the **Artifact** the holding refers to.
+A bump has two halves, and each is configured by the project that knows it. The consumer knows its own layout, so it owns the **Holding**: the file and key it keeps a producer's release in, and the form it is written in (`<% image %>:<% tag %>`, a URL, a bare tag). The producer knows what it makes, so it owns the **Artifact** the holding refers to.
 
-* A **holding** has `at` (a file and a key, both templates over `{line}`, `{stage}` and `{branch}`, and a format: `yaml`, `dockerfile`, `gomod` and `regex` are written; or a list of such locations, each with the `lines` its file exists for, so one release held in several files is written in all of them) and `holds` (a `kind` of release, commit, branch or series, the `form`, the `lines` it is for, a `stage`, and `accept`: `stable`, the default, or `all`). A consumer that wants both has two holdings.
+* A **holding** has `at` (a file and a key, both templates over `<% line %>`, `<% stage %>` and `<% branch %>`, and a format: `yaml`, `dockerfile`, `gomod` and `regex` are written; or a list of such locations, each with the `lines` its file exists for, so one release held in several files is written in all of them) and `holds` (a `kind` of release, commit, branch or series, the `form`, the `lines` it is for, a `stage`, and `accept`: `stable`, the default, or `all`). A consumer that wants both has two holdings.
 * **A route** is a producer and a consumer that holds releases of it. One run of `gero ship` writes every release holding of the route, in one pull request for each target branch ([UPDATE_ENGINE](../design/UPDATE_ENGINE.md)), so a consumer that holds two files of one release is never left half updated. The reverse view, "who holds X" and "what does Y take", is derived from the holdings and can be compiled into the bundle ([CENTRAL_BUNDLE](CENTRAL_BUNDLE.md)).
 * **An edit** follows one or more holdings. It has `preEdit` and `postEdit` steps (`run` is a program or script path, or an argument list; never a shell string) with optional `since` and `until`, a range of the consumer's lines for the target branch, and `from`, where the program comes from (the consumer's clone, the producer's repo for a project the active team owns, or the central bundle). Its `action` is the write of its holdings, one commit, and may name a strategy that adds to the write; a step may also be a `strategy`. An Edit that follows a landing has the landing's names in its context. A strategy is a rule in code with its own `with` values. A commit's title may be given with `commitTitle`, and a step may join the next commit with `joinNext` ([CONFIG_SCHEMA](../design/CONFIG_SCHEMA.md#edit)). A strategy's name is checked when the config loads; that it exists and accepts its `with` is checked when the update engine is built ([Validation](#validation)). A strategy named and not built stops a run that needs it before anything is written. A step with `from: producer` or `from: central` is refused when it runs, except that a `from: producer` step of a producer the active team does not own is skipped and reported ([PUSH_TO_REPO](PUSH_TO_REPO.md#shipping-another-teams-release)).
 * **A pin** (`refs.pins` on a Go module Artifact) makes a virtual Holding of the pinned module in each consumer, in the same files and for the same lines as the Holding of the pinning one, so shipping wrangler ships the lasso its `go.mod` requires, in one pull request ([CONFIG_UNITS](../design/CONFIG_UNITS.md#o12-how-do-two-packages-say-their-versions-go-together)). An explicit Holding at a place a pin writes, for lines that overlap, is an error.
@@ -50,11 +50,11 @@ Repo shapes, branch policy, line mapping and the bump model these fields express
 
 * **Release workflows are rendered into the real branch.** Keyless signing and attestation depend on the OIDC token's workflow source, so the release workflow has to live on the tagged branch itself. (Confirmed by team experience from debugging.)
 * **Central repo:** the project list, topology, where things flow between repos, the Rancher line facts, and the configs of projects we do not own (`rancher/charts`, `rancher/rancher`).
-* **Target repo:** `gero.yaml` holds **only `WorkflowsConfig`** (toolchain, test matrix, enabled workflows, `gero` version pin). Any other kind in a repo's `gero.yaml` is an error.
+* **Target repo:** `gero.yaml` holds **only `WorkflowsConfig`** (which template goes to which lines). Any other kind in a repo's `gero.yaml` is an error.
 * **Per-repo lookup:** the repo's `automation-core` branch if it exists, otherwise the default branch.
 * **The reconciler reads central config**, and fetches a repo's `gero.yaml` only when it is about to act on that repo. Facts needed just to observe (tag patterns, whether stable requires an RC) stay central.
-* **Workflows are rendered from templates and configs the repos provide**, with the RancherLines variables injected, so inputs cover the differences between branches. How a repo's CI jobs run comes from the templates that repo provides.
-* **Rendered files carry a generated header** with template and CLI version and a content hash. `gero workflows verify` detects drift and exits 3 when a copy has drifted, and a dry-run diff is shown before any deploy PR is opened.
+* **Workflows are rendered from templates the repo owns**, beside its `gero.yaml`, with every value that differs between branches or falls behind taken from the graph or resolved when rendering ([WORKFLOWS](../design/WORKFLOWS.md)). How a repo's CI jobs run comes from the templates that repo provides.
+* **Rendered files carry a generated header** naming their template, and a manifest beside them, `.github/workflows/GERO.md`, records the `gero` version, the commits and values they were rendered from, and a hash of each ([WORKFLOWS](../design/WORKFLOWS.md#the-manifest)). `gero workflows verify` detects drift and exits 3 when a copy has drifted, and a dry-run diff is shown before any deploy PR is opened.
 * **Avoid:** runtime fetching of config from another branch, branch-to-branch maps hardcoded in shell scripts, and per-branch copies of workflows that could be shared.
 
 ## Validation
@@ -91,7 +91,6 @@ The kinds are described as JSON Schema (draft 2020-12) so an editor can validate
 
 ## Not built yet
 
-* The `WorkflowsConfig` Go type and schema, and the loader of a repo's `gero.yaml` with its allowed-kinds check and the validation of `WorkflowsConfig`.
 * Cycle warnings across more than two projects.
 * `gero config show --resolved`.
 * `gero config validate` and `gero doctor` building the update engine and reporting its errors.

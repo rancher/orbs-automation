@@ -90,7 +90,7 @@ type scene struct {
 
 func invocation(t *testing.T, pre, post []chain.Step) scene {
 	t.Helper()
-	spec := "  holds: {kind: release, form: \"{image}:{tag}\"}\n"
+	spec := "  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n"
 	docs := []string{
 		chaintest.Doc("Project", "scc-operator", "", "  repo: {name: rancher/scc-operator, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "scc-operator", "{project: scc-operator}", "  universal: true\n"),
@@ -216,7 +216,7 @@ func TestRunCommitsTheEditAndThenWhatEachStepMade(t *testing.T) {
 func TestRunAStepsCommitTakesTheTitleItsConfigGivesAndKeepsTheBody(t *testing.T) {
 	g := &fakeGit{}
 	titled := step("make", "docs")
-	titled.CommitTitle = "chore: Refresh the docs of {sourceRepo} for {tag}"
+	titled.CommitTitle = "chore: Refresh the docs of <% sourceRepo %> for <% tag %>"
 	in := input(work(t, g), invocation(t, nil, []chain.Step{step("go", "generate"), titled}))
 	in.StepMessage = stepMessage
 
@@ -235,7 +235,7 @@ func TestRunAStepThatJoinsTheNextMakesNoCommitAndTheNextCarriesIt(t *testing.T) 
 	prepare, patch := step("make", "prepare"), step("make", "patch")
 	prepare.JoinNext, patch.JoinNext = true, true
 	clean := step("make", "clean")
-	clean.CommitTitle = "chore: Refresh {sourceRepo} chart patches"
+	clean.CommitTitle = "chore: Refresh <% sourceRepo %> chart patches"
 	in := input(work(t, g), invocation(t, nil, []chain.Step{prepare, patch, clean}))
 	in.StepMessage = stepMessage
 
@@ -375,7 +375,7 @@ func goBumpScene(t *testing.T) scene {
 		chaintest.Doc("Stream", "lib", "{project: lib}", "  universal: true\n"),
 		chaintest.Doc("Artifact", "lib-image", "{stream: lib}", "  kind: image\n  name: acme/lib\n"),
 		chaintest.Doc("Project", "svc", "", "  repo: {name: acme/svc}\n"),
-		chaintest.Doc("Holding", "svc-holds-lib", "{project: svc, artifact: lib-image}", "  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"),
+		chaintest.Doc("Holding", "svc-holds-lib", "{project: svc, artifact: lib-image}", "  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n"),
 		chaintest.Doc("Edit", "tidy", "{holding: svc-holds-lib}", "  action: {name: goBump}\n"),
 	}
 	g := chaintest.Load(t, docs...)

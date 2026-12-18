@@ -51,7 +51,7 @@ name: rdp-holds-wrangler-3-8
 refs: {project: remotedialer-proxy, artifact: wrangler-v3-8-module}
 spec:
   at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.16}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.16}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -59,7 +59,7 @@ name: rdp-holds-wrangler-3-7
 refs: {project: remotedialer-proxy, artifact: wrangler-v3-7-module}
 spec:
   at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.15, until: v2.15}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.15, until: v2.15}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -67,7 +67,7 @@ name: rdp-holds-wrangler-3-6
 refs: {project: remotedialer-proxy, artifact: wrangler-v3-6-module}
 spec:
   at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.14, until: v2.14}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.14, until: v2.14}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Holding
@@ -75,7 +75,7 @@ name: rdp-holds-wrangler-3-3
 refs: {project: remotedialer-proxy, artifact: wrangler-v3-3-module}
 spec:
   at: {file: go.mod, key: github.com/rancher/wrangler/v3, format: gomod}
-  holds: {kind: release, form: "{bareTag}", accept: all, lines: {since: v2.13, until: v2.13}}
+  holds: {kind: release, form: "<% bareTag %>", accept: all, lines: {since: v2.13, until: v2.13}}
 ---
 # go.mod is not the whole change: go mod tidy follows it, as a commit of its own. The Edit follows the one module the project has.
 apiVersion: mechanics.gero/v1alpha3
@@ -85,5 +85,5 @@ refs: {holding: [rdp-holds-wrangler-3-8, rdp-holds-wrangler-3-7, rdp-holds-wrang
 # The tidy runs with the Go toolchain the branch pins in its go.mod, whatever the engineer's own is.
 spec:
   env:
-    GOTOOLCHAIN: "{goToolchain}"
+    GOTOOLCHAIN: "<% goToolchain %>"
   action: {name: goBump}

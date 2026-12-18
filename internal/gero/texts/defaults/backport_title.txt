@@ -1,1 +1,1 @@
-[Backport {line}] {title}
+[Backport <% line %>] <% title %>

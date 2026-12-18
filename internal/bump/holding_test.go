@@ -29,7 +29,7 @@ func holdingsOfStream(t *testing.T, streamSpec string, specs ...string) []*chain
 		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "prod", "{project: prod}", streamSpec),
 		chaintest.Doc("Artifact", "img", "{stream: prod}", "  kind: image\n  name: acme/prod\n"),
-		chaintest.Doc("Artifact", "chart", "{stream: prod}", "  kind: file\n  name: prod-{version}.tgz\n"),
+		chaintest.Doc("Artifact", "chart", "{stream: prod}", "  kind: file\n  name: prod-<% version %>.tgz\n"),
 		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n  branches:\n    layout: perLine\n    stages: [dev, stable]\n    lines: [{line: v2.16, branch: {dev: dev-v2.16, stable: rel-v2.16}}, {line: v2.15, branch: {dev: dev-v2.15, stable: rel-v2.15}}]\n"),
 	}
 	for i, spec := range specs {
@@ -49,8 +49,8 @@ func refOf(spec string) string {
 }
 
 const (
-	imageHolding = "img\n  at: {file: build.yaml, key: defaultImage}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n"
-	chartHolding = "chart\n  at: {file: 'pkg/{line}/package.yaml', key: '.items[0].\"{branch}\".url'}\n  holds: {kind: release, form: \"{url}\", stage: dev}\n"
+	imageHolding = "img\n  at: {file: build.yaml, key: defaultImage}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n"
+	chartHolding = "chart\n  at: {file: 'pkg/<% line %>/package.yaml', key: '.items[0].\"<% branch %>\".url'}\n  holds: {kind: release, form: \"<% url %>\", stage: dev}\n"
 )
 
 func TestReleaseOfAnImage(t *testing.T) {
@@ -80,10 +80,10 @@ func TestReleaseOfAHelmChartIsItsPackagedFile(t *testing.T) {
 		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "prod", "{project: prod}", "  universal: true\n"),
 		chaintest.Doc("Artifact", "chart", "{stream: prod}", "  kind: helmChart\n  name: prod-chart\n"),
-		chaintest.Doc("Artifact", "odd-chart", "{stream: prod}", "  kind: helmChart\n  name: odd\n  file: \"odd-{tag}.tgz\"\n"),
+		chaintest.Doc("Artifact", "odd-chart", "{stream: prod}", "  kind: helmChart\n  name: odd\n  file: \"odd-<% tag %>.tgz\"\n"),
 		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n"),
-		chaintest.Doc("Holding", "h0", "{project: cons, artifact: chart}", "  at: {file: package.yaml, key: url}\n  holds: {kind: release, form: \"{url}\"}\n"),
-		chaintest.Doc("Holding", "h1", "{project: cons, artifact: odd-chart}", "  at: {file: odd.yaml, key: url}\n  holds: {kind: release, form: \"{url}\"}\n"),
+		chaintest.Doc("Holding", "h0", "{project: cons, artifact: chart}", "  at: {file: package.yaml, key: url}\n  holds: {kind: release, form: \"<% url %>\"}\n"),
+		chaintest.Doc("Holding", "h1", "{project: cons, artifact: odd-chart}", "  at: {file: odd.yaml, key: url}\n  holds: {kind: release, form: \"<% url %>\"}\n"),
 	)
 	byName := map[string]*chain.Holding{}
 	for _, h := range g.Holdings() {
@@ -107,7 +107,7 @@ func TestReleaseOfAPartIsThatPartsFile(t *testing.T) {
 		chaintest.Doc("Stream", "prod", "{project: prod}", "  universal: true\n"),
 		chaintest.Doc("Artifact", "charts", "{stream: prod}", "  kind: helmChart\n  parts: [{name: prod}, {name: prod-crd}]\n"),
 		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n"),
-		chaintest.Doc("Holding", "h0", "{project: cons, artifact: charts/prod-crd}", "  at: {file: package.yaml, key: crd}\n  holds: {kind: release, form: \"{url}\"}\n"),
+		chaintest.Doc("Holding", "h0", "{project: cons, artifact: charts/prod-crd}", "  at: {file: package.yaml, key: crd}\n  holds: {kind: release, form: \"<% url %>\"}\n"),
 	)
 	h := g.Holdings()[0]
 	require.NotNil(t, h.Artifact())
@@ -131,7 +131,7 @@ func wholeCharts(t *testing.T) *chain.Holding {
 		chaintest.Doc("Artifact", "charts", "{stream: prod}", "  kind: helmChart\n  parts: [{name: prod}, {name: prod-crd}]\n"),
 		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n"),
 		chaintest.Doc("Holding", "h", "{project: cons, artifact: charts}",
-			"  at:\n    - {file: package.yaml, key: url, part: prod}\n    - {file: package.yaml, key: crd, part: prod-crd}\n  holds: {kind: release, form: \"{url}\"}\n"),
+			"  at:\n    - {file: package.yaml, key: url, part: prod}\n    - {file: package.yaml, key: crd, part: prod-crd}\n  holds: {kind: release, form: \"<% url %>\"}\n"),
 	)
 	return g.Holdings()[0]
 }
@@ -220,7 +220,7 @@ func TestPlaceOfIsTheFileAndKeyRenderedForALineAndABranch(t *testing.T) {
 }
 
 func TestPlaceOfRendersTheStageOfTheHolding(t *testing.T) {
-	h := holdings(t, "img\n  at: {file: lock.yaml, key: '.refs.{stage|replace:stable=prod}.image'}\n  holds: {kind: release, stage: stable}\n")[0]
+	h := holdings(t, "img\n  at: {file: lock.yaml, key: '.refs.<% stage|replace:stable=prod %>.image'}\n  holds: {kind: release, stage: stable}\n")[0]
 
 	places, err := PlacesOf(h, "v2.16", "rel-v2.16")
 
@@ -232,7 +232,7 @@ func TestPlaceOfRendersTheStageOfTheHolding(t *testing.T) {
 func TestFormOfIsTheFormRenderedForTheRelease(t *testing.T) {
 	h := holdings(t, imageHolding, chartHolding,
 		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release}\n",
-		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"{tag|trimprefix:v}\"}\n",
+		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"<% tag|trimprefix:v %>\"}\n",
 	)
 	img, _ := ReleaseOf(h[0], "v0.5.3", "c")
 	file, _ := ReleaseOf(h[1], "v1.2.0", "c")
@@ -249,10 +249,10 @@ func TestFormOfIsTheFormRenderedForTheRelease(t *testing.T) {
 
 func TestFormOfRendersThePrefixAndTheBareTag(t *testing.T) {
 	h := holdingsOfStream(t, "  tagPattern: \"helmtools/v*\"\n  universal: true\n",
-		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"{bareTag}\"}\n",
-		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"{prefix}{bareTag}\"}\n",
-		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"{version}\"}\n",
-		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"{tag}\"}\n",
+		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n",
+		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"<% prefix %><% bareTag %>\"}\n",
+		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"<% version %>\"}\n",
+		"img\n  at: {file: a.yaml, key: .a}\n  holds: {kind: release, form: \"<% tag %>\"}\n",
 	)
 	rel, err := ReleaseOf(h[0], "helmtools/v0.1.2", "c")
 	require.NoError(t, err)
@@ -378,7 +378,7 @@ func TestApplyHoldingOfAFormatThatIsNotBuilt(t *testing.T) {
 }
 
 // twoLocations is a holding of the image at two places, in two files.
-const twoLocations = "img\n  at:\n    - {file: build.yaml, key: defaultImage}\n    - {file: pkg/build.yaml, key: .nested.image}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n"
+const twoLocations = "img\n  at:\n    - {file: build.yaml, key: defaultImage}\n    - {file: pkg/build.yaml, key: .nested.image}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n"
 
 const nestedYAML = "nested:\n  image: acme/prod:v0.5.2  # keep this too\n"
 
@@ -395,7 +395,7 @@ func TestPlacesOfEveryLocationInTheOrderTheyAreListed(t *testing.T) {
 }
 
 func TestPlacesOfLeavesOutALocationThatDoesNotExistForTheLine(t *testing.T) {
-	h := holdings(t, "img\n  at:\n    - {file: 'a/{line}.yaml', key: .a}\n    - {file: 'b/{branch}.yaml', key: .b, lines: {since: v2.16}}\n  holds: {kind: release}\n")[0]
+	h := holdings(t, "img\n  at:\n    - {file: 'a/<% line %>.yaml', key: .a}\n    - {file: 'b/<% branch %>.yaml', key: .b, lines: {since: v2.16}}\n  holds: {kind: release}\n")[0]
 
 	newer, err := PlacesOf(h, "v2.16", "main")
 	require.NoError(t, err)
@@ -499,7 +499,7 @@ func TestApplyHoldingChangesOnlyTheLocationsThatAreBehind(t *testing.T) {
 }
 
 func TestApplyHoldingTwoLocationsInOneFile(t *testing.T) {
-	h := holdings(t, "img\n  at:\n    - {file: build.yaml, key: defaultImage}\n    - {file: build.yaml, key: other.image}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n")[0]
+	h := holdings(t, "img\n  at:\n    - {file: build.yaml, key: defaultImage}\n    - {file: build.yaml, key: other.image}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n")[0]
 	rel, _ := ReleaseOf(h, "v0.5.3", "c")
 	tree := files{"build.yaml": "defaultImage: acme/prod:v0.5.2\nother:\n  image: acme/prod:v0.5.2\n"}
 
@@ -511,7 +511,7 @@ func TestApplyHoldingTwoLocationsInOneFile(t *testing.T) {
 }
 
 func TestApplyHoldingOnlyWritesTheLocationsThatExistForTheLine(t *testing.T) {
-	h := holdings(t, "img\n  at:\n    - {file: a.yaml, key: .v}\n    - {file: b.yaml, key: .v, lines: {since: v2.16}}\n  holds: {kind: release, form: \"{tag}\"}\n")[0]
+	h := holdings(t, "img\n  at:\n    - {file: a.yaml, key: .v}\n    - {file: b.yaml, key: .v, lines: {since: v2.16}}\n  holds: {kind: release, form: \"<% tag %>\"}\n")[0]
 	rel, _ := ReleaseOf(h, "v0.5.3", "c")
 	tree := files{"a.yaml": "v: v0.5.2\n", "b.yaml": "v: v0.5.2\n"}
 
@@ -523,7 +523,7 @@ func TestApplyHoldingOnlyWritesTheLocationsThatExistForTheLine(t *testing.T) {
 }
 
 func TestAHoldingWithNoLocationForTheLineIsAnErrorNotANoOp(t *testing.T) {
-	h := holdings(t, "img\n  at: {file: a.yaml, key: .v, lines: {since: v2.16}}\n  holds: {kind: release, form: \"{tag}\"}\n")[0]
+	h := holdings(t, "img\n  at: {file: a.yaml, key: .v, lines: {since: v2.16}}\n  holds: {kind: release, form: \"<% tag %>\"}\n")[0]
 	rel, _ := ReleaseOf(h, "v0.5.3", "c")
 	tree := files{"a.yaml": "v: v0.5.2\n"}
 
@@ -537,7 +537,7 @@ func TestAHoldingWithNoLocationForTheLineIsAnErrorNotANoOp(t *testing.T) {
 
 func TestAHoldingWithALocationInAFormatNotBuiltWritesNothing(t *testing.T) {
 	withoutDockerfile(t)
-	h := holdings(t, "img\n  at:\n    - {file: build.yaml, key: defaultImage}\n    - {file: Dockerfile, key: IMAGE, format: dockerfile}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n")[0]
+	h := holdings(t, "img\n  at:\n    - {file: build.yaml, key: defaultImage}\n    - {file: Dockerfile, key: IMAGE, format: dockerfile}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n")[0]
 	rel, _ := ReleaseOf(h, "v0.5.3", "c")
 	tree := files{"build.yaml": buildYAML, "Dockerfile": "ARG IMAGE=x\n"}
 
@@ -547,7 +547,7 @@ func TestAHoldingWithALocationInAFormatNotBuiltWritesNothing(t *testing.T) {
 	assert.Equal(t, buildYAML, tree["build.yaml"], "the first location is not written when the second cannot be")
 }
 
-const dockerfileHolding = "img\n  at: {file: package/Dockerfile, key: IMAGE, format: dockerfile}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n"
+const dockerfileHolding = "img\n  at: {file: package/Dockerfile, key: IMAGE, format: dockerfile}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n"
 
 const imageDockerfile = "FROM scratch\nARG IMAGE=acme/prod:v0.5.2\nARG OTHER=1\nFROM x\nARG IMAGE\n"
 
@@ -583,7 +583,7 @@ func TestApplyHoldingOfADockerfileArgChangesOnlyTheDefault(t *testing.T) {
 }
 
 func TestAHoldingInADockerfileAndAnotherFileIsWrittenInBoth(t *testing.T) {
-	h := holdings(t, "img\n  at:\n    - {file: build.yaml, key: defaultImage}\n    - {file: Dockerfile, key: IMAGE, format: dockerfile}\n  holds: {kind: release, form: \"{image}:{tag}\"}\n")[0]
+	h := holdings(t, "img\n  at:\n    - {file: build.yaml, key: defaultImage}\n    - {file: Dockerfile, key: IMAGE, format: dockerfile}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\"}\n")[0]
 	rel, _ := ReleaseOf(h, "v0.5.3", "c")
 	tree := files{"build.yaml": buildYAML, "Dockerfile": imageDockerfile}
 
@@ -607,7 +607,7 @@ func TestCheckHoldingOfADockerfileArgThatIsNotGivenAValue(t *testing.T) {
 // libMod is a go.mod that requires the library at two versions of a family.
 const libMod = "module acme.test/svc\n\ngo 1.26\n\nrequire (\n\tgithub.com/acme/lib v1.0.0 // indirect\n\tgithub.com/acme/other v0.3.0\n)\n"
 
-const goModHolding = "img\n  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n"
+const goModHolding = "img\n  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n"
 
 func TestCheckHoldingOfAGoModule(t *testing.T) {
 	h := holdings(t, goModHolding)[0]
@@ -641,7 +641,7 @@ func TestApplyHoldingChangesOnlyTheVersionOfAGoModule(t *testing.T) {
 }
 
 func TestApplyHoldingOfAGoModuleInEachOfSeveralGoMods(t *testing.T) {
-	h := holdings(t, "img\n  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: pkg/apis/go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n")[0]
+	h := holdings(t, "img\n  at:\n    - {file: go.mod, key: github.com/acme/lib, format: gomod}\n    - {file: pkg/apis/go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n")[0]
 	rel, _ := ReleaseOf(h, "v1.2.3", "c")
 	tree := files{"go.mod": libMod, "pkg/apis/go.mod": "module acme.test/svc/pkg/apis\n\nrequire github.com/acme/lib v1.1.0\n"}
 
@@ -654,7 +654,7 @@ func TestApplyHoldingOfAGoModuleInEachOfSeveralGoMods(t *testing.T) {
 }
 
 func TestAGoModuleThatIsNotRequiredIsAnErrorNamingIt(t *testing.T) {
-	h := holdings(t, "img\n  at: {file: go.mod, key: github.com/acme/missing, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\"}\n")[0]
+	h := holdings(t, "img\n  at: {file: go.mod, key: github.com/acme/missing, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\"}\n")[0]
 	rel, _ := ReleaseOf(h, "v1.2.3", "c")
 
 	_, err := CheckHolding(bg, files{"go.mod": libMod}, h, "v2.16", "main", rel)
@@ -671,7 +671,7 @@ func TestAGoModuleThatIsNotRequiredIsAnErrorNamingIt(t *testing.T) {
 // kuberlr tag under global.kubectl.
 const braValues = "image:\n  tag: %TAG%\n\nglobal:\n  kubectl:\n    repository: rancher/kuberlr-kubectl\n    tag: v8.2.0  # read by gero\n"
 
-const regexHolding = "img\n  at: {file: charts/values.yaml, key: 'kubectl:\\n(?:[ \\t]+.*\\n)*?[ \\t]+tag: (\\S+)', format: regex}\n  holds: {kind: release, form: \"{tag}\"}\n"
+const regexHolding = "img\n  at: {file: charts/values.yaml, key: 'kubectl:\\n(?:[ \\t]+.*\\n)*?[ \\t]+tag: (\\S+)', format: regex}\n  holds: {kind: release, form: \"<% tag %>\"}\n"
 
 func TestAHoldingInTheRegexFormatIsCheckedAndWritten(t *testing.T) {
 	h := holdings(t, regexHolding)[0]
@@ -695,7 +695,7 @@ func TestAHoldingInTheRegexFormatIsCheckedAndWritten(t *testing.T) {
 }
 
 func TestAHoldingInTheRegexFormatRendersItsKeyForTheLine(t *testing.T) {
-	h := holdings(t, "img\n  at: {file: Makefile, key: '^TOOL_{line|trimprefix:v}_VERSION = (.*)$', format: regex}\n  holds: {kind: release, form: \"{tag}\"}\n")[0]
+	h := holdings(t, "img\n  at: {file: Makefile, key: '^TOOL_<% line|trimprefix:v %>_VERSION = (.*)$', format: regex}\n  holds: {kind: release, form: \"<% tag %>\"}\n")[0]
 	rel, _ := ReleaseOf(h, "v0.5.3", "c")
 	tree := files{"Makefile": "TOOL_2.15_VERSION = v0.5.2\nTOOL_2.16_VERSION = v0.5.2\n"}
 
@@ -732,10 +732,10 @@ func seriesHolding(t *testing.T, form string, lines ...string) *chain.Holding {
 
 func TestSeriesFormOfIsTheFormRenderedForTheSeriesOfTheLine(t *testing.T) {
 	for _, tt := range []struct{ form, line, lines, want string }{
-		{"v{major}", "v2.16", "", "v9"},
-		{"v{major}", "v2.15", "", "v8"},
-		{"{series}", "v2.16", "", "9.x"},
-		{"v{minor}", "v2.14", ", lines: {until: v2.14}", "v7.1"},
+		{"v<% major %>", "v2.16", "", "v9"},
+		{"v<% major %>", "v2.15", "", "v8"},
+		{"<% series %>", "v2.16", "", "9.x"},
+		{"v<% minor %>", "v2.14", ", lines: {until: v2.14}", "v7.1"},
 	} {
 		got, err := SeriesFormOf(seriesHolding(t, tt.form, tt.lines), tt.line, "main")
 
@@ -745,16 +745,16 @@ func TestSeriesFormOfIsTheFormRenderedForTheSeriesOfTheLine(t *testing.T) {
 }
 
 func TestSeriesFormOfALineWithNoSeriesOrNoMinorIsAnError(t *testing.T) {
-	_, err := SeriesFormOf(seriesHolding(t, "v{major}"), "v2.13", "main")
+	_, err := SeriesFormOf(seriesHolding(t, "v<% major %>"), "v2.13", "main")
 	require.ErrorContains(t, err, "v2.13")
 
 	// the holding is for v2.14 and older, so v2.16 is a line it is asked about by mistake
-	_, err = SeriesFormOf(seriesHolding(t, "{minor}", ", lines: {until: v2.14}"), "v2.16", "main")
+	_, err = SeriesFormOf(seriesHolding(t, "<% minor %>", ", lines: {until: v2.14}"), "v2.16", "main")
 	require.ErrorContains(t, err, "minor")
 }
 
 func TestCheckHoldingOfASeriesSaysWhatIsHeldAndWhatTheLineWants(t *testing.T) {
-	h := seriesHolding(t, "v{major}")
+	h := seriesHolding(t, "v<% major %>")
 
 	got, err := CheckHolding(bg, files{"build.yaml": "kuberlrVersion: v9\n"}, h, "v2.16", "main", Release{})
 	require.NoError(t, err)
@@ -771,7 +771,7 @@ func TestCheckHoldingOfASeriesSaysWhatIsHeldAndWhatTheLineWants(t *testing.T) {
 }
 
 func TestApplyHoldingOfASeriesWritesOnlyWhenTheSeriesIsNotHeld(t *testing.T) {
-	h := seriesHolding(t, "v{major}")
+	h := seriesHolding(t, "v<% major %>")
 	tree := files{"build.yaml": "kuberlrVersion: v9 # keep\nother: 1\n"}
 
 	same, err := ApplyHolding(bg, tree, h, "v2.16", "main", Release{})
@@ -793,7 +793,7 @@ func seriesEngine(t *testing.T, extra ...string) (*Engine, *chain.Holding) {
 		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "prod", "{project: prod}", "  lines:\n    - {line: v2.16, series: \"9.x\"}\n    - {line: v2.15, series: \"8.x\"}\n"),
 		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16}, {line: v2.15, branch: rel-v2.15}]\n"),
-		chaintest.Doc("Holding", "h", "{project: cons, stream: prod}", "  at: {file: build.yaml, key: prodVersion}\n  holds: {kind: series, form: \"v{major}\"}\n"),
+		chaintest.Doc("Holding", "h", "{project: cons, stream: prod}", "  at: {file: build.yaml, key: prodVersion}\n  holds: {kind: series, form: \"v<% major %>\"}\n"),
 	}, extra...)
 	g := chaintest.Load(t, docs...)
 	e, err := NewEngine(Builtin(), g)
@@ -842,7 +842,7 @@ func TestAPullRouteOfHoldingsOfTwoProducersWritesBothAndRunsEachEditOnce(t *test
 	e, h := seriesEngine(t,
 		chaintest.Doc("Project", "other", "", "  repo: {name: acme/other, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "other", "{project: other}", "  lines:\n    - {line: v2.16, series: \"4.x\"}\n    - {line: v2.15, series: \"3.x\"}\n"),
-		chaintest.Doc("Holding", "h2", "{project: cons, stream: other}", "  at: {file: build.yaml, key: otherVersion}\n  holds: {kind: series, form: \"r{major}\"}\n"),
+		chaintest.Doc("Holding", "h2", "{project: cons, stream: other}", "  at: {file: build.yaml, key: otherVersion}\n  holds: {kind: series, form: \"r<% major %>\"}\n"),
 		chaintest.Doc("Edit", "regen", "{holding: [h, h2]}", "  postEdit:\n    - {run: [make, generate]}\n"),
 	)
 	g := e.graph

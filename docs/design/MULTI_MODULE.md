@@ -13,7 +13,7 @@ A repo can hold several modules, each with its own `go.mod`, its own `go` and `t
 | A **Holding**'s `at` list | One location for each module file that requires the module, each with its own `lines`. Rancher's wrangler Holding lists `go.mod`, `pkg/apis/go.mod`, `pkg/client/go.mod` and `pkg/plan/go.mod`. All are written together and must agree (`locations-differ` warns when they do not). | yes |
 | A **virtual Holding** (a pin) | Takes the pinning Holding's files, and skips a file that does not require the pinned module, as a read finds no such module. | yes |
 | **goBump** | Runs `go mod tidy` once in the directory of each `go.mod` the Holdings wrote, root first. | yes |
-| **`{goToolchain}`** | Reads the **root** `go.mod` only. | root only |
+| **`<% goToolchain %>`** | Reads the **root** `go.mod` only. | root only |
 | A pin's **`spec.pins.file`** | One file of the pinning release, `go.mod` by default. | one file |
 | A **step**'s directory | Always the repo root. | root only |
 | `replace` and `go.work` | Not modelled. | no |
@@ -32,7 +32,7 @@ Do not add a list. The modules gero acts on are the `go.mod` files that Holdings
 
 An Edit's `env` is worked out once for a target. Two ways to name another module:
 
-* **A step has a directory** (recommended): `{run: [go, generate], dir: cmd/tool}`. `{goToolchain}` is then read from the `go.mod` **in the step's directory**, and falls back to the root's when that directory has none. A step with no `dir` is as today. The strategy runner has no directory of its own, so goBump passes the directory of each module it tidies and gets that module's toolchain.
+* **A step has a directory** (recommended): `{run: [go, generate], dir: cmd/tool}`. `<% goToolchain %>` is then read from the `go.mod` **in the step's directory**, and falls back to the root's when that directory has none. A step with no `dir` is as today. The strategy runner has no directory of its own, so goBump passes the directory of each module it tidies and gets that module's toolchain.
 * **A variable with a file**: `GOTOOLCHAIN: "{goToolchain|file:cmd/tool/go.mod}"`. Explicit, and it repeats the path in the env and again in the step.
 
 The first fits how people think ("generate in `cmd/tool`") and needs one new field on a step. The cost is that `EnvOf` becomes per step and per directory, not once per target: it caches by directory, so each `go.mod` is still read once.
@@ -59,7 +59,7 @@ The check reads files from the host at the branch head. Each module file costs o
 
 ## Order, if it is built
 
-1. The step's `dir`, with `{goToolchain}` read in it (section 2): the one piece the BRO case already points at.
+1. The step's `dir`, with `<% goToolchain %>` read in it (section 2): the one piece the BRO case already points at.
 2. The derived pin file for a prefixed stream (section 3).
 3. The `replace` warning (section 5).
 4. The status check for a module no Holding names (section 1).

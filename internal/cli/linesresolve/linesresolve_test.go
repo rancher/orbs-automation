@@ -55,7 +55,7 @@ func producer(name, image, stream string) []string {
 
 func holding(consumer, producer, key string) string {
 	return chaintest.Doc("Holding", consumer+"-holds-"+producer, "{project: "+consumer+", artifact: "+producer+"-image}",
-		"  at: {file: build.yaml, key: "+key+"}\n  holds: {kind: release, form: \"{image}:{tag}\", accept: all}\n")
+		"  at: {file: build.yaml, key: "+key+"}\n  holds: {kind: release, form: \"<% image %>:<% tag %>\", accept: all}\n")
 }
 
 // fixtureDocs is the config of the tests: rancher is the hub, a branch for each of
@@ -530,7 +530,7 @@ func moduleDocs() *docSet {
 	d.put("svc", project("svc", "  repo: {name: acme/svc}\n  branches:\n    layout: perLine\n    lines:\n      - {line: v2.16}\n      - {line: v2.15, branch: release/v2.15}\n"))
 	hold := func(name, artifact, lines string) string {
 		return chaintest.Doc("Holding", name, "{project: svc, artifact: "+artifact+"}",
-			"  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", lines: "+lines+"}\n")
+			"  at: {file: go.mod, key: github.com/acme/lib, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", lines: "+lines+"}\n")
 	}
 	d.put("svc-holds-lib-1", hold("svc-holds-lib-1", "lib-1-module", "{since: v2.16}"))
 	d.put("svc-holds-lib-2", hold("svc-holds-lib-2", "lib-2-module", "{until: v2.15}"))

@@ -34,7 +34,7 @@ func pinDocs(edit bool) []string {
 		chaintest.Doc("Artifact", "la-mod", "{stream: la}", "  kind: gomod\n  name: github.com/acme/la\n"),
 		chaintest.Doc("Artifact", "wr-mod", "{stream: wr, pins: la-mod}", "  kind: gomod\n  name: github.com/acme/wr\n"),
 		chaintest.Doc("Project", "cons", "", "  repo: {name: acme/cons}\n  branches:\n    layout: perLine\n    lines: [{line: v2.16}, {line: v2.15, branch: release/v7.x}]\n"),
-		chaintest.Doc("Holding", "cons-holds-wr", "{project: cons, artifact: wr-mod}", "  at: {file: go.mod, key: github.com/acme/wr, format: gomod}\n  holds: {kind: release, form: \"{bareTag}\", accept: all}\n"),
+		chaintest.Doc("Holding", "cons-holds-wr", "{project: cons, artifact: wr-mod}", "  at: {file: go.mod, key: github.com/acme/wr, format: gomod}\n  holds: {kind: release, form: \"<% bareTag %>\", accept: all}\n"),
 	}
 	if edit {
 		docs = append(docs, chaintest.Doc("Edit", "regen", "{holding: [cons-holds-wr]}", "  postEdit:\n    - {run: ./scripts/gen.sh}\n"))

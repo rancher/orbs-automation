@@ -35,7 +35,7 @@ func DefaultTitle() string { return text("title.txt") }
 
 // DefaultTitleWith is the PR title when the bump also takes releases that go with
 // the one asked for, such as the lasso a wrangler release requires, and
-// pullRequests.title is not set. It may use {companions}, as "lasso to v0.2.10".
+// pullRequests.title is not set. It may use <% companions %>, as "lasso to v0.2.10".
 func DefaultTitleWith() string { return text("title_with.txt") }
 
 // DefaultBranchPrefix is the start of the branch name when neither the user nor
@@ -87,6 +87,20 @@ func SyncStrategyCommitMessage() string { return text("sync_strategy_commit.txt"
 
 // SyncVars are the variables the texts of a sync may use.
 var SyncVars = templates.Join(templates.TargetNames, templates.SyncNames)
+
+// WorkflowsSyncTitle is the PR title of gero workflows sync: the rendered
+// workflows of one target branch. It may use WorkflowsSyncVars.
+func WorkflowsSyncTitle() string { return text("workflows_sync_title.txt") }
+
+// WorkflowsSyncCommitMessage is the commit message of gero workflows sync, with
+// the trailers.
+func WorkflowsSyncCommitMessage() string { return text("workflows_sync_commit.txt") + "\n" }
+
+// WorkflowsSyncBody is the PR body of gero workflows sync.
+func WorkflowsSyncBody() string { return text("workflows_sync_body.md") + "\n" }
+
+// WorkflowsSyncVars are the variables the texts of gero workflows sync may use.
+var WorkflowsSyncVars = templates.Join(templates.TargetNames, templates.WorkflowsSyncNames)
 
 // StrategyCommitMessage is the commit message of a strategy that changed files:
 // which strategy ran, what it changed, where it fits in the bump, and the

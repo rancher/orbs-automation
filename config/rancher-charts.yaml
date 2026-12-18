@@ -9,7 +9,7 @@ name: rancher-charts
 spec:
   aliases: ["charts"]
   repo: {name: rancher/charts, managedBy: release}
-  pullRequests: {title: "[{branch}] {chart} {chartBase}+up{version} {releaseType|replace:prerelease=bump|replace:stable=UnRC}"}
+  pullRequests: {title: "[<% branch %>] <% chart %> <% chartBase %>+up<% version %> <% releaseType|replace:prerelease=bump|replace:stable=UnRC %>"}
   branches:
     # dev-v2.16 and release-v2.16 exist from the early phase of v2.16 and mirror staging and production.
     - id: charts-v2
@@ -26,7 +26,7 @@ spec:
         - {line: v2.13, branch: {dev: dev-v2.13, stable: release-v2.13}}
         - {line: v2.12, branch: {dev: dev-v2.12, stable: release-v2.12}}
       # A chart's base (MAJOR.MINOR.PATCH, of its MAJOR.MINOR.PATCH+upUPSTREAM) is the version in its package file.
-      intake: {helmChart: {version: {file: "packages/{chart}/package.yaml", key: version}}}
+      intake: {helmChart: {version: {file: "packages/<% chart %>/package.yaml", key: version}}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Stream
@@ -54,7 +54,7 @@ spec:
   at:
     - {file: packages/rancher-backup/package.yaml, key: url, format: yaml, part: rancher-backup}
     - {file: packages/rancher-backup/package.yaml, key: '.additionalCharts[0].upstreamOptions.url', format: yaml, part: rancher-backup-crd}
-  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
+  holds: {kind: release, form: "<% url %>", stage: dev, accept: all, lines: {until: v2.15}}
   landing: {pattern: followUpstream}
 ---
 # Shipping a BRO release into a charts v1 branch, in the order and with the commits of the team's push to charts: take
@@ -68,10 +68,10 @@ spec:
   preEdit:
     - strategy:
         name: chartsRemovePreviousRC
-        with: {charts: ["{chart}", "{chart}-crd"], base: "{heldChartBase}", upstream: "{heldUpstream}"}
-        commitTitle: "chore(charts): Remove previous RC {chart} {heldChartBase}+up{heldUpstream}"
+        with: {charts: ["<% chart %>", "<% chart %>-crd"], base: "<% heldChartBase %>", upstream: "<% heldUpstream %>"}
+        commitTitle: "chore(charts): Remove previous RC <% chart %> <% heldChartBase %>+up<% heldUpstream %>"
   action:  # the Holding writes the chart URLs and its landing the base, in the package file
-    commitTitle: "chore(charts): Update {chart} package.yaml for {tag}"
+    commitTitle: "chore(charts): Update <% chart %> package.yaml for <% tag %>"
   postEdit:
     - uses: {name: charts-v1-orbs-update}
 ---
@@ -85,16 +85,16 @@ spec:
     # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
     - strategy:
         name: setValue
-        with: {file: "packages/{chart}/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "{tag}"}
+        with: {file: "packages/<% chart %>/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "<% tag %>"}
       joinNext: true
-    - {run: [make, prepare, "PACKAGE={chart}", USE_CACHE=true], joinNext: true}
-    - {run: [make, patch, "PACKAGE={chart}", USE_CACHE=true], joinNext: true}
-    - {run: [make, clean], commitTitle: "chore(charts): Refresh {chart} chart patches"}
-    - {run: [make, charts, "PACKAGE={chart}", USE_CACHE=true], commitTitle: "chore(charts): Generate {chart} chart assets"}
+    - {run: [make, prepare, "PACKAGE=<% chart %>", USE_CACHE=true], joinNext: true}
+    - {run: [make, patch, "PACKAGE=<% chart %>", USE_CACHE=true], joinNext: true}
+    - {run: [make, clean], commitTitle: "chore(charts): Refresh <% chart %> chart patches"}
+    - {run: [make, charts, "PACKAGE=<% chart %>", USE_CACHE=true], commitTitle: "chore(charts): Generate <% chart %> chart assets"}
     - strategy:
         name: chartsReleaseEntry
-        with: {charts: ["{chart}", "{chart}-crd"], chartBase: "{chartBase}"}
-        commitTitle: "chore(charts): Update release.yaml for {chart} {chartBase}+up{version}"
+        with: {charts: ["<% chart %>", "<% chart %>-crd"], chartBase: "<% chartBase %>"}
+        commitTitle: "chore(charts): Update release.yaml for <% chart %> <% chartBase %>+up<% version %>"
 ---
 # The Frameworks team's charts v1 update after a chart's write (webhook, remotedialer-proxy): regenerate the chart and
 # list its new version. Likely the generic charts v1 update other teams take too, and to be renamed so once tested.
@@ -103,11 +103,11 @@ kind: Step
 name: charts-v1-frameworks-update
 spec:
   steps:
-    - {run: [make, charts, "PACKAGE={chart}"], commitTitle: "chore(charts): Generate {chart} chart assets"}
+    - {run: [make, charts, "PACKAGE=<% chart %>"], commitTitle: "chore(charts): Generate <% chart %> chart assets"}
     - strategy:
         name: chartsReleaseEntry
-        with: {charts: ["{chart}"], chartBase: "{chartBase}"}
-        commitTitle: "chore(charts): Update release.yaml for {chart} {chartBase}+up{version}"
+        with: {charts: ["<% chart %>"], chartBase: "<% chartBase %>"}
+        commitTitle: "chore(charts): Update release.yaml for <% chart %> <% chartBase %>+up<% version %>"
 ---
 # What charts holds of webhook and remotedialer-proxy: the chart URL in each package file, on the dev branch, until v2.15.
 # The charts path from v2.16 is a different process and is not modelled. Each landing makes its chart version, by its
@@ -119,7 +119,7 @@ name: charts-holds-webhook-chart
 refs: {project: rancher-charts, artifact: webhook-chart}
 spec:
   at: {file: packages/rancher-webhook/package.yaml, key: url, format: yaml}
-  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
+  holds: {kind: release, form: "<% url %>", stage: dev, accept: all, lines: {until: v2.15}}
   landing: {pattern: upstreamPatch}
 ---
 apiVersion: graph.gero/v1alpha3
@@ -128,7 +128,7 @@ name: charts-holds-remotedialer-proxy-chart
 refs: {project: rancher-charts, artifact: remotedialer-proxy-chart}
 spec:
   at: {file: packages/remotedialer-proxy/package.yaml, key: url, format: yaml}
-  holds: {kind: release, form: "{url}", stage: dev, accept: all, lines: {until: v2.15}}
+  holds: {kind: release, form: "<% url %>", stage: dev, accept: all, lines: {until: v2.15}}
   landing: {pattern: upstreamPatch}
 ---
 apiVersion: mechanics.gero/v1alpha3
@@ -136,7 +136,7 @@ kind: Edit
 name: charts-bump-webhook
 refs: {holding: charts-holds-webhook-chart}
 spec:
-  action: {commitTitle: "chore(charts): Update {chart} package.yaml for {tag}"}
+  action: {commitTitle: "chore(charts): Update <% chart %> package.yaml for <% tag %>"}
   postEdit:
     - uses: {name: charts-v1-frameworks-update}
 ---
@@ -145,6 +145,6 @@ kind: Edit
 name: charts-bump-remotedialer-proxy
 refs: {holding: charts-holds-remotedialer-proxy-chart}
 spec:
-  action: {commitTitle: "chore(charts): Update {chart} package.yaml for {tag}"}
+  action: {commitTitle: "chore(charts): Update <% chart %> package.yaml for <% tag %>"}
   postEdit:
     - uses: {name: charts-v1-frameworks-update}

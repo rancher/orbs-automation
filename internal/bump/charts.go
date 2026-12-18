@@ -24,7 +24,7 @@ const releaseList = "release.yaml"
 //
 // `with`: charts, the charts to remove the RC of, a chart or a list of them; base
 // and upstream, the chart's base version and the upstream's version the branch
-// holds before the edit (the names of load steps, such as "{oldBase}").
+// holds before the edit (the names of load steps, such as "<% oldBase %>").
 type chartsRemovePreviousRC struct{}
 
 // Name is how config refers to the strategy.

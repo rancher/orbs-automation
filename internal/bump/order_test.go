@@ -89,7 +89,7 @@ func TestAStrategyStepRunsInItsPlaceAfterTheWrite(t *testing.T) {
 	var order []string
 	route := orderRoute(t, &order, []string{"after"},
 		d("Edit", "bump", "{holding: cons-image}",
-			"  postEdit:\n    - {run: before}\n    - {strategy: {name: after, with: {tag: \"{tag}\"}}}\n    - {run: last}\n"),
+			"  postEdit:\n    - {run: before}\n    - {strategy: {name: after, with: {tag: \"<% tag %>\"}}}\n    - {run: last}\n"),
 	)
 	var units []Unit
 

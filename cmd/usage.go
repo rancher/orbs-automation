@@ -97,15 +97,25 @@ func wrapUsageErrors(root *cobra.Command) {
 				c.Args = unknownSubcommand
 			}
 		}
-		if args := c.Args; args != nil {
-			c.Args = func(cmd *cobra.Command, a []string) error {
-				err := args(cmd, a)
-				// A parent's error is about a subcommand, not an argument.
-				if err != nil && cmd.Annotations[groupAnnotation] == "" {
-					err = nameArguments(cmd, a, err)
-				}
-				return newUsageError(cmd, err)
+		args := c.Args
+		if args == nil {
+			args = cobra.ArbitraryArgs // what cobra checks a command with none against
+		}
+		c.Args = func(cmd *cobra.Command, a []string) error {
+			err := args(cmd, a)
+			// A parent's error is about a subcommand, not an argument.
+			if err != nil && cmd.Annotations[groupAnnotation] == "" {
+				err = nameArguments(cmd, a, err)
 			}
+			if err == nil {
+				// cobra checks these itself only after the pre-run hooks, and
+				// returns what they say as it is, outside the flag errors.
+				err = cmd.ValidateRequiredFlags()
+			}
+			if err == nil {
+				err = cmd.ValidateFlagGroups()
+			}
+			return newUsageError(cmd, err)
 		}
 		for _, sub := range c.Commands() {
 			walk(sub)

@@ -44,7 +44,8 @@ Probable bugs found by the review (not re-verified):
 Other: hand-maintained map and Renovate lists, heavy bash in `create-prs.sh` (repeated skip/cleanup blocks, `eval`, dead `$?` check), `updatecli` only on `main`, about 80 stale branches.
 
 ## Implications for the tool
-* Thin stubs plus reusable workflows work well for tests, head builds and FOSSA, but not for release, which needs rendering.
+* Thin stubs plus reusable workflows work well for tests, head builds and FOSSA, but not for release, which needs rendering. `release.yml` is the first template Shell needs ([WORKFLOWS](../design/WORKFLOWS.md)).
+* `port-pr`, `port-issue` and `renovate-vault` are copied onto every branch, though they start on a comment or a schedule and so run only from the default branch; the copies differ between branches.
 * Version shared workflows by tag or SHA, not a floating branch.
 * Tag classification as one library function; gate prod promotion on it.
 * The image-exists check before opening downstream PRs is worth keeping.

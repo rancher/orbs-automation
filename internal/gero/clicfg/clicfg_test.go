@@ -952,14 +952,32 @@ func TestLoadRejectsATeamThatIsNotASlug(t *testing.T) {
 }
 
 func TestAUserPrefixThatRepeatsTheKeyIsAWarning(t *testing.T) {
-	s, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{branch}-\n"), UserFileName: "config.yaml"})
+	s, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: \"dan/<% branch %>-\"\n"), UserFileName: "config.yaml"})
 
 	require.NoError(t, err)
-	assert.Equal(t, "dan/{branch}-", s.BranchPrefix, "it still renders")
+	assert.Equal(t, "dan/<% branch %>-", s.BranchPrefix, "it still renders")
 	require.Len(t, s.Warnings, 1)
 	assert.Contains(t, s.Warnings[0], "branchPrefix")
-	assert.Contains(t, s.Warnings[0], "{branch}")
+	assert.Contains(t, s.Warnings[0], "<% branch %>")
 	assert.Contains(t, s.Warnings[0], "[branch-prefix-redundant-var]")
+}
+
+func TestAUserPrefixInBracesIsReadAndRewrittenWithAWarning(t *testing.T) {
+	s, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{consumer}-\n"), UserFileName: "config.yaml"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "dan/<% consumer %>-", s.BranchPrefix)
+	require.Len(t, s.Warnings, 1)
+	assert.Contains(t, s.Warnings[0], `write "dan/<% consumer %>-"`)
+	assert.Contains(t, s.Warnings[0], "[branch-prefix-braces]")
+}
+
+func TestAUserPrefixInTagsHasNoBracesWarning(t *testing.T) {
+	s, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: \"dan/<% consumer %>-\"\n"), UserFileName: "config.yaml"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "dan/<% consumer %>-", s.BranchPrefix)
+	assert.Empty(t, s.Warnings)
 }
 
 func TestAUserPrefixThatSaysNothingTwiceHasNoWarning(t *testing.T) {
@@ -1026,12 +1044,15 @@ func TestLoadRefreshRejectsAnythingElseNamingWhereItCameFrom(t *testing.T) {
 }
 
 func TestTheUserFilesBranchPrefixReadsOnlyTheTargetsNames(t *testing.T) {
-	_, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{source}-\n"), UserFileName: "config.yaml"})
+	_, err := Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: \"dan/<% source %>-\"\n"), UserFileName: "config.yaml"})
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "branchPrefix")
 	assert.Contains(t, err.Error(), "source")
 
-	_, err = Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{consumer}-\n"), UserFileName: "config.yaml"})
+	_, err = Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: \"dan/<% consumer %>-\"\n"), UserFileName: "config.yaml"})
 	assert.NoError(t, err)
+
+	_, err = Load(Inputs{Getenv: env(nil), UserFile: strings.NewReader("branchPrefix: dan/{source}-\n"), UserFileName: "config.yaml"})
+	assert.Error(t, err, "a prefix in braces is checked as it is rewritten")
 }
