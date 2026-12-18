@@ -420,9 +420,9 @@ func TestANoteGoesByTheFieldItsValueIsWrittenIn(t *testing.T) {
       - uses: actions/checkout@v6
         with:
           ref: '`+coreCommit+`' # tracking automation-core
-      # `+coreCommit+`: tracking automation-core
-      # actions/checkout@`+checkout+`: v6.0.2
       - name: fetch
+        # `+coreCommit+`: tracking automation-core
+        # actions/checkout@`+checkout+`: v6.0.2
         run: |
           git fetch origin `+coreCommit+`
           echo 'actions/checkout@`+checkout+`'

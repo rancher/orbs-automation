@@ -147,7 +147,7 @@ func TestAResolverCannotBeReadBack(t *testing.T) {
 }
 
 func TestRenderWithWritesValuesBareAndReturnsTheirNotes(t *testing.T) {
-	resolvers := Resolvers{ResolverAction: func(_ context.Context, c Call) (Value, error) {
+	resolvers := Resolvers{ResolverAction: func(context.Context, Call) (Value, error) {
 		return Value{Text: "actions/checkout@abc", Note: "v7.0.1"}, nil
 	}}
 	text := "a: '<% core %>'\nb: <% line %>\nc: <% action:actions/checkout@v7 %> <% core|upper %>\n"

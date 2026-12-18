@@ -61,8 +61,7 @@ func ValidateWith(text string, allowed, resolvers []string) error {
 // the notes of names, by name. A value is written bare, its modifiers respelling
 // it and not its note, and each note is returned with the line it is on.
 func RenderWith(ctx context.Context, text string, vars, notes map[string]string, resolvers Resolvers) (string, []Note, error) {
-	out, err := tags.renderWith(ctx, text, vars, resolvers)
-	return out, nil, err
+	return tags.renderWith(ctx, text, vars, notes, resolvers)
 }
 
 // resolverNames are the resolvers there are.

@@ -203,11 +203,8 @@ func (v *values) render(ctx context.Context, template string) (data, out []byte,
 			return nil, nil, err
 		}
 		v.names[name] = vars[name]
-		if name == "automationCore" {
-			vars[name] = v.tracking(vars[name])
-		}
 	}
-	rendered, notes, err := templates.RenderWith(ctx, text, vars, nil, templates.Resolvers{
+	rendered, notes, err := templates.RenderWith(ctx, text, vars, v.notes(), templates.Resolvers{
 		templates.ResolverK3s:    v.k3s,
 		templates.ResolverAction: v.action,
 	})
@@ -262,15 +259,15 @@ func (v *values) value(ctx context.Context, name string) (string, error) {
 	return "", fmt.Errorf("<%% %s %%> is not a name a workflow template reads", name)
 }
 
-// tracking is automationCore as a file writes it: a commit with the branch it
-// tracks as a comment, so a reader sees where the commit comes from, and the
-// branch's name, the fallback, as it is.
-func (v *values) tracking(core string) string {
-	branch := v.in.AutomationCoreBranch
+// notes are the notes of names: automationCore, when it is a commit, notes the
+// branch it tracks, so a reader sees where the commit comes from; the branch's
+// name, the fallback, has none.
+func (v *values) notes() map[string]string {
+	core, branch := v.in.AutomationCore, v.in.AutomationCoreBranch
 	if branch == "" || core == branch {
-		return core
+		return nil
 	}
-	return core + " # tracking " + branch
+	return map[string]string{"automationCore": "tracking " + branch}
 }
 
 // series is the series the project's stream has for the line, or its major or
@@ -366,10 +363,14 @@ func (v *values) action(ctx context.Context, c templates.Call) (templates.Value,
 		return templates.Value{}, err
 	}
 	v.calls[c.Resolver+":"+c.Written] = resolved{call: c, pin: pin}
-	return templates.Value{Text: action + "@" + pin.Commit + " # " + pin.Version}, nil
+	return templates.Value{Text: action + "@" + pin.Commit, Note: pin.Version}, nil
 }
 
 // annotations are the notes of a render as yamledit places them.
 func annotations(notes []templates.Note) []yamledit.Note {
-	return nil
+	out := make([]yamledit.Note, 0, len(notes))
+	for _, n := range notes {
+		out = append(out, yamledit.Note{Line: n.Line, Value: n.Value, Text: n.Text})
+	}
+	return out
 }

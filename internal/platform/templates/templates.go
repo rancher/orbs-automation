@@ -228,62 +228,74 @@ func oneOf(resolvers []string) string {
 // malformed text or a placeholder that vars does not have; a variable whose
 // value is empty is filled with nothing.
 func (s syntax) Render(text string, vars map[string]string) (string, error) {
-	return s.renderWith(context.Background(), text, vars, nil)
+	out, _, err := s.renderWith(context.Background(), text, vars, nil, nil)
+	return out, err
 }
 
 // renderWith is Render for a text that may use resolvers, each resolved by its
-// function in resolvers before the modifiers after it.
-func (s syntax) renderWith(ctx context.Context, text string, vars map[string]string, resolvers Resolvers) (string, error) {
+// function in resolvers before the modifiers after it, and the notes of the
+// values written, a name's from notes, by the line each is on.
+func (s syntax) renderWith(ctx context.Context, text string, vars, notes map[string]string, resolvers Resolvers) (string, []Note, error) {
 	parts, err := s.parse(text)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	var out strings.Builder
+	var written []Note
+	line := 1
 	for _, p := range parts {
 		if !p.isPlaceholder {
 			out.WriteString(p.text)
+			line += strings.Count(p.text, "\n")
 			continue
 		}
 		v, err := s.headValue(ctx, p, vars, resolvers)
 		if err != nil {
-			return "", err
+			return "", nil, err
+		}
+		if p.resolver == "" {
+			v.Note = notes[p.text]
 		}
 		for _, m := range p.mods {
-			v = m.apply(v)
+			v.Text = m.apply(v.Text)
 		}
-		out.WriteString(v)
+		if v.Note != "" {
+			written = append(written, Note{Line: line, Value: v.Text, Text: v.Note})
+		}
+		out.WriteString(v.Text)
+		line += strings.Count(v.Text, "\n")
 	}
-	return out.String(), nil
+	return out.String(), written, nil
 }
 
 // headValue is the value of a placeholder's head: its name's, or what its
 // resolver resolves its input to.
-func (s syntax) headValue(ctx context.Context, p part, vars map[string]string, resolvers Resolvers) (string, error) {
+func (s syntax) headValue(ctx context.Context, p part, vars map[string]string, resolvers Resolvers) (Value, error) {
 	if p.resolver == "" {
 		v, ok := vars[p.text]
 		if !ok {
-			return "", fmt.Errorf("unknown placeholder %s", s.show(p.text))
+			return Value{}, fmt.Errorf("unknown placeholder %s", s.show(p.text))
 		}
-		return v, nil
+		return Value{Text: v}, nil
 	}
 	value := p.input
 	if in, ok := p.inputName(); ok {
 		if value, ok = vars[in]; !ok {
-			return "", fmt.Errorf("unknown placeholder %s", s.show(in))
+			return Value{}, fmt.Errorf("unknown placeholder %s", s.show(in))
 		}
 	}
 	if err := checkInput(p, value); err != nil {
-		return "", fmt.Errorf("%s: %w", s.show(p.head()), err)
+		return Value{}, fmt.Errorf("%s: %w", s.show(p.head()), err)
 	}
 	resolve, ok := resolvers[p.resolver]
 	if !ok {
-		return "", fmt.Errorf("resolver %s of %s cannot be used in this text", p.resolver, s.show(p.head()))
+		return Value{}, fmt.Errorf("resolver %s of %s cannot be used in this text", p.resolver, s.show(p.head()))
 	}
 	v, err := resolve(ctx, Call{Resolver: p.resolver, Written: p.input, Value: value})
 	if err != nil {
-		return "", fmt.Errorf("resolver %s of %s: %w", p.resolver, s.show(p.head()), err)
+		return Value{}, fmt.Errorf("resolver %s of %s: %w", p.resolver, s.show(p.head()), err)
 	}
-	return v.Text, nil
+	return v, nil
 }
 
 // CheckReversible returns an error when the text uses a modifier that loses

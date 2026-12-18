@@ -422,18 +422,3 @@ func Valid(src []byte) error {
 		}
 	}
 }
-
-// Note explains a value written on a line of a file, counted from 1.
-type Note struct {
-	Line        int
-	Value, Text string
-}
-
-// Annotate writes each note as a comment by the field its line is in: at the
-// end of a line in a one-line field, joined with "; " when a line has two, and,
-// in a block scalar, where a comment would be part of the text, as a line
-// "# <value>: <text>" above the line that opens the block, at its indent, once
-// for each note in order.
-func Annotate(src []byte, notes []Note) ([]byte, error) {
-	return src, nil
-}
