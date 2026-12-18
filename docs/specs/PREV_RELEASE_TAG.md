@@ -1,6 +1,6 @@
 # prev-release-tag
 
-**Status:** agreed.
+**Status:** implemented.
 
 The command is `gero repo prev-release-tag [NEXT_TAG]`. It names the release a new SemVer tag follows, so a release tool such as goreleaser starts its changelog from the right tag (`GORELEASER_PREVIOUS_TAG`). goreleaser picks the previous tag from the commit graph, and when several tags point at one commit (an RC and the stable cut from it) it can pick the RC: after `v0.0.12-rc.5` and `v0.0.12` on the same commit, it names `v0.0.12-rc.5` as the start of `v0.0.13-rc.1`. This command reads only tag names and SemVer precedence, so tags that share a commit are no special case.
 

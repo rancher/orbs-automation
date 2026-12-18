@@ -5,8 +5,11 @@ package prevreleasetag
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/rancher/orbs-automation/internal/gero/clicfg"
+	"github.com/rancher/orbs-automation/internal/platform/semver"
+	"github.com/rancher/orbs-automation/internal/workspace"
 )
 
 // ErrNotSemver is returned when the next tag given is not SemVer.
@@ -25,15 +28,52 @@ type Repository interface {
 // Resolve returns the previous release for next, or with next empty the
 // highest SemVer tag of the nearest tagged commit, reading the repository found
 // from cwd upward. No previous release is "" and no error.
-func Resolve(_ clicfg.Settings, _, next string) (string, error) {
-	return resolve(next, nil)
+func Resolve(s clicfg.Settings, cwd, next string) (string, error) {
+	ws := workspace.Open(s, cwd)
+	return resolve(next, func() (Repository, error) {
+		r, err := ws.Current()
+		if err != nil {
+			return nil, err
+		}
+		return r, nil
+	})
 }
 
-func resolve(_ string, _ func() (Repository, error)) (string, error) {
-	return "", nil
+func resolve(next string, open func() (Repository, error)) (string, error) {
+	var nextV semver.Version
+	if next != "" {
+		v, ok := semver.Parse(next)
+		if !ok {
+			return "", fmt.Errorf("%w: %q", ErrNotSemver, next)
+		}
+		nextV = v
+	}
+	r, err := open()
+	if err != nil {
+		return "", err
+	}
+	if next == "" {
+		names, err := r.NearestTagged(isSemver)
+		if err != nil {
+			return "", err
+		}
+		prev, _ := semver.Highest(names)
+		return prev, nil
+	}
+	names, err := r.NewestFirst()
+	if err != nil {
+		return "", err
+	}
+	prev, _ := semver.PreviousRelease(nextV, names)
+	return prev, nil
+}
+
+func isSemver(name string) bool {
+	_, ok := semver.Parse(name)
+	return ok
 }
 
 // Render formats prev as the one prev_release_tag line.
-func Render(_ string) string {
-	return ""
+func Render(prev string) string {
+	return "prev_release_tag=" + prev + "\n"
 }
