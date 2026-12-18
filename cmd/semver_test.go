@@ -15,7 +15,7 @@ func TestSemverCheckWiring(t *testing.T) {
 		stdout, _, err := execRoot(t, "semver", "check", "v1.2.3-rc.1", "ignored")
 
 		require.NoError(t, err)
-		assert.Equal(t, "HAS_PRERELEASE=true\nHAS_BUILD_META=false\n", stdout)
+		assert.Equal(t, "IS_SEMVER=true\nHAS_PRERELEASE=true\nHAS_BUILD_META=false\n", stdout)
 	})
 
 	t.Run("GITHUB_REF_NAME when no argument", func(t *testing.T) {
@@ -24,7 +24,7 @@ func TestSemverCheckWiring(t *testing.T) {
 		stdout, _, err := execRoot(t, "semver", "check")
 
 		require.NoError(t, err)
-		assert.Equal(t, "HAS_PRERELEASE=false\nHAS_BUILD_META=true\n", stdout)
+		assert.Equal(t, "IS_SEMVER=true\nHAS_PRERELEASE=false\nHAS_BUILD_META=true\n", stdout)
 	})
 
 	t.Run("no tag is an error with empty stdout", func(t *testing.T) {
