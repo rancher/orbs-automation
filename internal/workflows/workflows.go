@@ -203,6 +203,9 @@ func (v *values) render(ctx context.Context, template string) (data, out []byte,
 			return nil, nil, err
 		}
 		v.names[name] = vars[name]
+		if name == "automationCore" {
+			vars[name] = v.tracking(vars[name])
+		}
 	}
 	rendered, err := templates.RenderWith(ctx, text, vars, templates.Resolvers{
 		templates.ResolverK3s:    v.k3s,
@@ -253,6 +256,17 @@ func (v *values) value(ctx context.Context, name string) (string, error) {
 		return v.res.Gero(ctx)
 	}
 	return "", fmt.Errorf("<%% %s %%> is not a name a workflow template reads", name)
+}
+
+// tracking is automationCore as a file writes it: a commit with the branch it
+// tracks as a comment, so a reader sees where the commit comes from, and the
+// branch's name, the fallback, as it is.
+func (v *values) tracking(core string) string {
+	branch := v.in.AutomationCoreBranch
+	if branch == "" || core == branch {
+		return core
+	}
+	return core + " # tracking " + branch
 }
 
 // series is the series the project's stream has for the line, or its major or
