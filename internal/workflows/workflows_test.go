@@ -137,7 +137,7 @@ func input(t *testing.T, entries ...chain.Workflow) Input {
 		Line:         g.Line,
 		Workflows:    chain.Workflows{Name: "bro", Entries: entries},
 		ConfigRev:    "upstream/automation-core",
-		ConfigCommit: coreCommit, AutomationCore: coreCommit,
+		ConfigCommit: coreCommit, AutomationCore: coreCommit, AutomationCoreBranch: "automation-core",
 		BranchRev: func(branch string) string { return "upstream/" + branch },
 	}
 }
@@ -366,7 +366,7 @@ series: '9.x'
 major: '9'
 k8s: '1.31-1.33'
 go: 'go1.25.3 1.25'
-core: `+coreCommit+`
+core: `+coreCommit+` # tracking automation-core
 gero: v0.4.1
 k3s: '["v1.31.14+k3s1", "v1.33.9+k3s2"]'
 `, body(t, files[0]))
@@ -381,6 +381,19 @@ func TestAutomationCoreIsTheInputsNotTheConfigCommit(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "core: automation-core\n", body(t, files[0]))
+}
+
+func TestAutomationCoreAsACommitNamesTheBranchItTracks(t *testing.T) {
+	c := clone(map[string]string{"t.tmpl": "- uses: rancher/backup-restore-operator/actions/test-deps@<% automationCore %>\n"}, nil)
+	in := manifestInput(t, chain.Workflow{Template: "t.tmpl", Path: "w.yaml"})
+	in.AutomationCoreBranch = "main"
+
+	files, err := Render(ctx, c, newResolver(), in, v9)
+
+	require.NoError(t, err)
+	require.Len(t, files, 2)
+	assert.Equal(t, "- uses: rancher/backup-restore-operator/actions/test-deps@"+coreCommit+" # tracking main\n", body(t, files[0]), "the upstream with no automation-core branch is tracked at its default branch")
+	assert.Contains(t, string(files[1].Content), "| `automationCore` | `"+coreCommit+"` |\n", "the manifest records the commit alone")
 }
 
 func TestGoComesFromTheTargetBranchGoMod(t *testing.T) {
@@ -440,7 +453,7 @@ func TestOnlyTheActionResolverPinsAUsesLine(t *testing.T) {
 	require.Len(t, files, 1)
 	assert.Equal(t, `jobs:
   ci:
-    uses: rancher/backup-restore-operator/.github/workflows/ci.yaml@`+coreCommit+`
+    uses: rancher/backup-restore-operator/.github/workflows/ci.yaml@`+coreCommit+` # tracking automation-core
   build:
     runs-on: ubuntu-latest
     steps:
