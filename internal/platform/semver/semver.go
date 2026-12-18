@@ -11,15 +11,11 @@ import (
 // the SemVer grammar: "1.2.3-" and "01.2.3-rc" match.
 var prereleaseRe = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+-`)
 
-// semverRe is the three-key script's exact IS_SEMVER check. It is close to the
-// SemVer grammar but is not Parse: "1.2.3-01" matches and numbers are unbounded.
-var semverRe = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$`)
-
 // Info is the result of classifying a tag.
 type Info struct {
 	Input         string
 	Version       string // Input with one leading "v" stripped
-	IsSemver      bool   // the three-key script's regex, not Parse
+	IsSemver      bool   // Parse(Input) succeeded
 	HasPrerelease bool
 	HasBuildMeta  bool
 
@@ -30,15 +26,17 @@ type Info struct {
 	BuildMeta           string
 }
 
-// Classify reports whether tag is SemVer and carries a prerelease or build
-// metadata, each by the script's own check, so they can disagree. Any
+// Classify reports whether tag is SemVer, by Parse, and carries a prerelease or
+// build metadata, by the script's own checks, so they can disagree. Any
 // text is accepted: non-SemVer input is a result, not a failure.
 func Classify(tag string) Info {
 	version := strings.TrimPrefix(tag, "v")
+	// Parse strips the "v" itself, so it takes tag: version would lose two.
+	_, isSemver := Parse(tag)
 	return Info{
 		Input:         tag,
 		Version:       version,
-		IsSemver:      semverRe.MatchString(version),
+		IsSemver:      isSemver,
 		HasPrerelease: prereleaseRe.MatchString(version),
 		HasBuildMeta:  strings.Contains(version, "+"),
 	}

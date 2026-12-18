@@ -9,7 +9,7 @@ inputs:
 
 outputs:
   IS_SEMVER:
-    description: Whether the tag matches the SemVer regex of check-semver; when false, the other outputs are unreliable
+    description: Whether the tag, with one leading v, is SemVer 2.0.0; when false, the other outputs are unreliable
     value: ${{ steps.classify.outputs.IS_SEMVER }}
   HAS_PRERELEASE:
     description: Whether the tag has a prerelease identifier
