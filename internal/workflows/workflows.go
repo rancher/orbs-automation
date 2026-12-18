@@ -89,6 +89,9 @@ type Input struct {
 	// shared workflows at: ConfigCommit when the upstream holds it, else the
 	// upstream branch's name, so it resolves on the host.
 	AutomationCore string
+	// AutomationCoreBranch is the upstream branch AutomationCore is a commit
+	// of, which a rendered commit names in a comment.
+	AutomationCoreBranch string
 	// BranchRev is the revision a target branch's files are read at.
 	BranchRev func(branch string) string
 	// ConfigSource is where gero.yaml and the templates came from, as the

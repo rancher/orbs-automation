@@ -86,7 +86,7 @@ func Open(ctx context.Context, ws Workspace, dir string, goReleases workflows.Go
 		return nil, err
 	}
 	remote := ws.UpstreamFor(p.Slug())
-	configBranch, configCommit, automationCore, err := configSource(ctx, ws, dir, remote, p, req.ConfigRef)
+	configBranch, configCommit, automationCore, upstreamBranch, err := configSource(ctx, ws, dir, remote, p, req.ConfigRef)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func Open(ctx context.Context, ws Workspace, dir string, goReleases workflows.Go
 	}
 	c.input = workflows.Input{
 		Project: p, Line: g.Line, Workflows: wf,
-		ConfigRev: configCommit, ConfigCommit: configCommit, AutomationCore: automationCore,
+		ConfigRev: configCommit, ConfigCommit: configCommit, AutomationCore: automationCore, AutomationCoreBranch: upstreamBranch,
 		BranchRev:    c.Head,
 		ConfigSource: configBranch, Gero: releaseOf(req.Gero), CentralConfig: centralConfig(src),
 	}
@@ -204,37 +204,38 @@ func centralConfig(src workspace.ConfigSource) string {
 // upstream's automation-core branch, or its default branch, fetched.
 // automationCore is the commit when that upstream branch holds it, and else the
 // branch's name, so the files never call a commit the host may not have.
-func configSource(ctx context.Context, ws Workspace, dir, remote string, p *chain.Project, ref string) (branch, commit, automationCore string, err error) {
+// upstreamBranch is that branch.
+func configSource(ctx context.Context, ws Workspace, dir, remote string, p *chain.Project, ref string) (branch, commit, automationCore, upstreamBranch string, err error) {
 	refs, err := ws.UpstreamRefs(ctx, p.Slug())
 	if err != nil {
-		return "", "", "", fmt.Errorf("read the branches of %s: %w", p.Slug(), err)
+		return "", "", "", "", fmt.Errorf("read the branches of %s: %w", p.Slug(), err)
 	}
-	upstreamBranch := p.DefaultBranch()
+	upstreamBranch = p.DefaultBranch()
 	if _, ok := refs.Branch(ConfigBranch); ok {
 		upstreamBranch = ConfigBranch
 	}
 	tip, err := gitcli.Fetch(ctx, dir, remote, upstreamBranch)
 	if err != nil {
-		return "", "", "", fmt.Errorf("fetch %s of %s: %w", upstreamBranch, remote, err)
+		return "", "", "", "", fmt.Errorf("fetch %s of %s: %w", upstreamBranch, remote, err)
 	}
 	if ref == "" {
-		return upstreamBranch, tip, tip, nil
+		return upstreamBranch, tip, tip, upstreamBranch, nil
 	}
 	commit, ok, err := gitcli.RevCommit(ctx, dir, ref)
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", "", err
 	}
 	if !ok {
-		return "", "", "", fmt.Errorf("--config-ref %q is not a commit of the clone in %s", ref, dir)
+		return "", "", "", "", fmt.Errorf("--config-ref %q is not a commit of the clone in %s", ref, dir)
 	}
 	held, err := gitcli.IsAncestor(ctx, dir, commit, tip)
 	if err != nil {
-		return "", "", "", fmt.Errorf("is %s on %s of %s: %w", Short(commit), upstreamBranch, remote, err)
+		return "", "", "", "", fmt.Errorf("is %s on %s of %s: %w", Short(commit), upstreamBranch, remote, err)
 	}
 	if held {
-		return ref, commit, commit, nil
+		return ref, commit, commit, upstreamBranch, nil
 	}
-	return ref, commit, upstreamBranch, nil
+	return ref, commit, upstreamBranch, upstreamBranch, nil
 }
 
 // reader is the clone in a directory, read at a revision.
