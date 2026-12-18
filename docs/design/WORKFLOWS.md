@@ -15,7 +15,7 @@ A workflow and its logic live in one of three places:
 | **The default branch only** | Workflows that GitHub runs only from the default branch: those started by a schedule or a comment (Renovate, port PRs, stale issues) | Not managed |
 
 * **The release workflow is rendered onto the branch it releases.** Keyless signing and attestation take the workflow's source from the OIDC token, so the workflow that signs has to be on the tagged branch ([APP_CONFIG](../specs/APP_CONFIG.md#placement)).
-* **The rest are rendered in full too,** not kept as reusable workflows on `automation-core` called from a rendered stub. In a template `gero` pins every `uses:` line, the repo's own actions at the commit it renders from; a reusable workflow's own pins would be kept by hand, and the actions it calls would roll with `@automation-core`. Values a branch differs by are read directly, with no inputs to pass through, and the file on the branch is what runs.
+* **The rest are rendered in full too,** not kept as reusable workflows on `automation-core` called from a rendered stub. In a template every action can be pinned by a resolver, and the repo's own actions at `automationCore`; a reusable workflow's own pins would be kept by hand, and the actions it calls would roll with `@automation-core`. Values a branch differs by are read directly, with no inputs to pass through, and the file on the branch is what runs.
 * **Jobs two workflows of a branch share** are written once, in the workflow rendered for them, which takes `workflow_call`; the other calls it as `./.github/workflows/<file>`, the copy on the same commit. BRO's release workflow runs its CI this way.
 * **Default-branch workflows are outside `gero`.** A copy of one on a release branch never runs.
 
