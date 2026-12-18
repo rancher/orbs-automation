@@ -17,15 +17,15 @@ var resolverCtx = context.WithValue(context.Background(), ctxKey{}, "the caller'
 // check the context they are given.
 func fakeResolvers(calls *[]Call) Resolvers {
 	record := func(answers map[string]string) Resolver {
-		return func(ctx context.Context, c Call) (string, error) {
+		return func(ctx context.Context, c Call) (Value, error) {
 			*calls = append(*calls, c)
 			if ctx.Value(ctxKey{}) != "the caller's" {
-				return "", errors.New("not the caller's context")
+				return Value{}, errors.New("not the caller's context")
 			}
 			if v, ok := answers[c.Value]; ok {
-				return v, nil
+				return Value{Text: v}, nil
 			}
-			return "", errors.New("no release for " + c.Value)
+			return Value{}, errors.New("no release for " + c.Value)
 		}
 	}
 	return Resolvers{
@@ -54,7 +54,7 @@ func TestRenderWithResolvesEachCall(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var calls []Call
 
-			got, err := RenderWith(resolverCtx, tt.text, resolverVars, fakeResolvers(&calls))
+			got, _, err := RenderWith(resolverCtx, tt.text, resolverVars, nil, fakeResolvers(&calls))
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -88,7 +88,7 @@ func TestRenderWithErrors(t *testing.T) {
 				resolvers = nil
 			}
 
-			_, err := RenderWith(resolverCtx, tt.text, resolverVars, resolvers)
+			_, _, err := RenderWith(resolverCtx, tt.text, resolverVars, nil, resolvers)
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tt.want)

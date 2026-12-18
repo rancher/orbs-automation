@@ -283,7 +283,7 @@ func (s syntax) headValue(ctx context.Context, p part, vars map[string]string, r
 	if err != nil {
 		return "", fmt.Errorf("resolver %s of %s: %w", p.resolver, s.show(p.head()), err)
 	}
-	return v, nil
+	return v.Text, nil
 }
 
 // CheckReversible returns an error when the text uses a modifier that loses

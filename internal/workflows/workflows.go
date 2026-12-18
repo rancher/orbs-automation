@@ -207,7 +207,7 @@ func (v *values) render(ctx context.Context, template string) (data, out []byte,
 			vars[name] = v.tracking(vars[name])
 		}
 	}
-	rendered, err := templates.RenderWith(ctx, text, vars, templates.Resolvers{
+	rendered, notes, err := templates.RenderWith(ctx, text, vars, nil, templates.Resolvers{
 		templates.ResolverK3s:    v.k3s,
 		templates.ResolverAction: v.action,
 	})
@@ -217,7 +217,11 @@ func (v *values) render(ctx context.Context, template string) (data, out []byte,
 	if err := yamledit.Valid([]byte(rendered)); err != nil {
 		return nil, nil, fmt.Errorf("the rendered file: %w", err)
 	}
-	return data, []byte(rendered), nil
+	annotated, err := yamledit.Annotate([]byte(rendered), annotations(notes))
+	if err != nil {
+		return nil, nil, fmt.Errorf("the rendered file: %w", err)
+	}
+	return data, annotated, nil
 }
 
 // value is the value of one name for the target.
@@ -341,26 +345,31 @@ func (v *values) readGo(ctx context.Context) (toolchain, minor string, err error
 }
 
 // k3s resolves <% k3s:minor %>: the newest stable k3s release of the minor.
-func (v *values) k3s(ctx context.Context, c templates.Call) (string, error) {
+func (v *values) k3s(ctx context.Context, c templates.Call) (templates.Value, error) {
 	release, err := v.res.K3s(ctx, c.Value)
 	if err != nil {
-		return "", err
+		return templates.Value{}, err
 	}
 	v.calls[c.Resolver+":"+c.Written] = resolved{call: c, release: release}
-	return release, nil
+	return templates.Value{Text: release}, nil
 }
 
 // action resolves <% action:owner/repo[/path]@accepts %>: the action at the commit
 // of the newest stable release accepts takes, with the release as a comment, the
 // form Renovate reads.
-func (v *values) action(ctx context.Context, c templates.Call) (string, error) {
+func (v *values) action(ctx context.Context, c templates.Call) (templates.Value, error) {
 	at := strings.LastIndex(c.Value, "@")
 	action, accepts := c.Value[:at], c.Value[at+1:]
 	parts := strings.SplitN(action, "/", 3)
 	pin, err := v.res.Action(ctx, parts[0]+"/"+parts[1], accepts)
 	if err != nil {
-		return "", err
+		return templates.Value{}, err
 	}
 	v.calls[c.Resolver+":"+c.Written] = resolved{call: c, pin: pin}
-	return action + "@" + pin.Commit + " # " + pin.Version, nil
+	return templates.Value{Text: action + "@" + pin.Commit + " # " + pin.Version}, nil
+}
+
+// annotations are the notes of a render as yamledit places them.
+func annotations(notes []templates.Note) []yamledit.Note {
+	return nil
 }
