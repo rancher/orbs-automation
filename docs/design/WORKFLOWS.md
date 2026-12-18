@@ -97,7 +97,7 @@ jobs:
   * `action:<owner>/<repo>[/path]@<accepts>` is the action pinned to the newest stable release `accepts` takes, with the release as a comment: `<% action:actions/checkout@v7 %>` writes `actions/checkout@<sha> # v7.0.1`, the form Renovate reads.
   * `k3s:<minor>` is the newest stable k3s release of a Kubernetes minor, such as `v1.35.12+k3s1`. k3s publishes it as the image `v1.35.12-k3s1`, which `<% k3s:$k8sMin|replaceall:+=- %>` writes; `imagetag` writes the OCI convention, `v1.35.12_k3s1`.
 * **A resolver's input is a literal, unless it is a `$name`:** `k3s:1.34` asks for 1.34, and `k3s:$k8sMin` for the line's lowest minor. The input is a whole literal or one name, never a mix of the two. Each resolver checks the value it gets, wherever it came from, and an input that is a name without its `$` is an error that says to write it.
-* **The repo's own actions are written as the repo wants them:** `@<% automationCore %>` pins them to the commit the render is made from, when the upstream has it, and `@automation-core` rolls with the branch.
+* **The repo's own actions are written as the repo wants them:** `@<% automationCore %>` pins them to the commit the render is made from, when the upstream has it, with the branch it tracks as a comment, and `@automation-core` rolls with the branch. `uses: rancher/backup-restore-operator/actions/sync-bin-deps@<% automationCore %>` writes `rancher/backup-restore-operator/actions/sync-bin-deps@<sha> # tracking automation-core`, so a reader of the file sees where the commit comes from.
 * **A template is checked when the config is validated:** its placeholders parse, and it reads only the names below.
 * **The rendered file is parsed as YAML** before it is written.
 * **Every value is safe as a bare YAML value,** so a forgotten quote cannot turn the version `1.20` into the number `1.2`.
@@ -113,7 +113,7 @@ The names a template may read are a closed set, kept with the other places' name
 | `series`, `major`, `minor` | The series the project's Stream has for the line | `Stream` |
 | `k8sMin`, `k8sMax` | The line's Kubernetes range, such as `1.35` | `RancherLines` |
 | `goToolchain`, `goMinor` | The toolchain the target branch pins, such as `go1.25.3`, and its minor, `1.25` | The branch's `go.mod` |
-| `automationCore` | The commit of `automation-core` the render is made from, when the upstream's branch holds it; else the branch's name, `automation-core`, so a rendered ref always resolves | The branch that holds `gero.yaml` |
+| `automationCore` | The commit of `automation-core` the render is made from, when the upstream's branch holds it, with `# tracking <branch>` after it naming that branch; else the branch's name, `automation-core`, with no comment, so a rendered ref always resolves | The branch that holds `gero.yaml` |
 | `geroVersion` | The newest stable release of `gero`, for a workflow that installs it | Resolved when rendering |
 
 | Resolver | Input | Value |
