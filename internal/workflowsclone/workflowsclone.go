@@ -81,7 +81,7 @@ func Open(ctx context.Context, ws Workspace, dir string, goReleases workflows.Go
 	if err != nil {
 		return nil, err
 	}
-	targets, err := workflows.Targets(p, g.Line, time.Now())
+	targets, err := TargetsOf(g, p)
 	if err != nil {
 		return nil, err
 	}
@@ -131,21 +131,41 @@ func (c *Clone) ReadFile(ctx context.Context, rev, path string) ([]byte, error) 
 	return gitcli.ReadFileAt(ctx, c.Dir, rev, path)
 }
 
+// TargetsOf is the branches of a Project that its workflows are rendered for.
+func TargetsOf(g *chain.Graph, p *chain.Project) ([]workflows.Target, error) {
+	return workflows.Targets(p, g.Line, time.Now())
+}
+
+// Match is the target of targets that target names: a line, written with or
+// without its v, or one of its branches.
+func Match(targets []workflows.Target, target string) (workflows.Target, bool) {
+	for _, t := range targets {
+		if target != "" && (t.Branch == target || lines.Normalize(t.Line) == lines.Normalize(target)) {
+			return t, true
+		}
+	}
+	return workflows.Target{}, false
+}
+
+// Names lists targets as an error shows them: main (v2.14), release/v9.x (v2.13).
+func Names(targets []workflows.Target) string {
+	names := make([]string, 0, len(targets))
+	for _, t := range targets {
+		names = append(names, t.Branch+" ("+t.Line+")")
+	}
+	return strings.Join(names, ", ")
+}
+
 // Pick is the one target that target names: a line, written with or without
 // its v, or one of its branches.
 func (c *Clone) Pick(target string) (workflows.Target, error) {
-	var names []string
-	for _, t := range c.Targets {
-		names = append(names, t.Branch+" ("+t.Line+")")
-		if target != "" && (t.Branch == target || lines.Normalize(t.Line) == lines.Normalize(target)) {
-			return t, nil
-		}
+	if t, ok := Match(c.Targets, target); ok {
+		return t, nil
 	}
-	list := strings.Join(names, ", ")
 	if target == "" {
-		return workflows.Target{}, fmt.Errorf("name the target as <line>, a line or its branch: the targets are %s", list)
+		return workflows.Target{}, fmt.Errorf("name the target as <line>, a line or its branch: the targets are %s", Names(c.Targets))
 	}
-	return workflows.Target{}, fmt.Errorf("%s is not a target line or branch: the targets are %s", target, list)
+	return workflows.Target{}, fmt.Errorf("%s is not a target line or branch: the targets are %s", target, Names(c.Targets))
 }
 
 // Short is a commit as a report shows it.

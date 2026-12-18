@@ -94,19 +94,22 @@ not for committing, and the report says so.`,
 func workflowsSyncCommand() *cobra.Command {
 	var opts workflowssync.Options
 	cmd := &cobra.Command{
-		Use:   "sync [project]",
+		Use:   "sync [project] [line]",
 		Short: "Render a repo's workflows for each of its branches and open a pull request where they differ",
 		Long: `Render the workflow templates a repo's gero.yaml names for each of its target
-branches, as gero workflows render does, compare them with what the upstream's
-branch holds, and open one pull request for each branch whose files differ. It
-writes every rendered file and GERO.md in one commit.
+branches, or one, as gero workflows render does, compare them with what the
+upstream's branch holds, and open one pull request for each branch whose files
+differ. It writes every rendered file and GERO.md in one commit.
 
 A file that the branch's GERO.md lists and that no entry renders for it any more
 is left in place, and named in the pull request for a reviewer to remove.
 
-<project> is the Project, by its config name or owner/name slug; leave it out for
-the repository you are in. --line limits the run to the targets named, each a
-release line (v2.15, or 2.15) or a branch of it (release/v2.15, main).
+The target is one of the Project's release lines (v2.15, or 2.15), or a branch
+of it (release/v2.15, main), as gero workflows render takes it; leave it out to
+sync every target. With two arguments the first is the Project, by its config
+name or owner/name slug; otherwise it is the repository of the working directory.
+A lone argument that is no target of that repository, or given outside one, is
+the Project, and every target of it is synced.
 
 --config-ref reads gero.yaml and the templates from a revision of the clone, as
 gero workflows render does. When the upstream's automation-core branch lacks
@@ -125,12 +128,18 @@ conflict, stale or always; --refresh alone is always.`,
 		Example: `  # What a sync of the repo you are in would do, with the pull request texts
   gero workflows sync --dry-run --preview
 
+  # The main branch of the repo you are in
+  gero workflows sync main
+
+  # Every branch of a named project
+  gero workflows sync backup-restore-operator
+
   # One line of a named project
-  gero workflows sync backup-restore-operator --line v2.15
+  gero workflows sync backup-restore-operator v2.15
 
   # Pull requests from a template change beside its automation-core pull request
   gero workflows sync --config-ref my-change`,
-		Args: cobra.MaximumNArgs(1),
+		Args: cobra.MaximumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := os.Getwd()
 			if err != nil {
@@ -140,8 +149,11 @@ conflict, stale or always; --refresh alone is always.`,
 			if ctx == nil {
 				ctx = context.Background()
 			}
-			if len(args) > 0 {
-				opts.Project = args[0]
+			if len(args) == 2 {
+				opts.Project, args = args[0], args[1:]
+			}
+			if len(args) == 1 {
+				opts.Target = args[0]
 			}
 			s := settingsFrom(cmd)
 			opts.Yes = opts.Yes || s.NonInteractive

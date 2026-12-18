@@ -25,6 +25,7 @@ import (
 	"github.com/rancher/orbs-automation/internal/proposal"
 	"github.com/rancher/orbs-automation/internal/workflows"
 	"github.com/rancher/orbs-automation/internal/workflowsclone"
+	"github.com/rancher/orbs-automation/internal/workspace"
 )
 
 // ErrNotOwned is returned for a Project the active team does not own and that
@@ -130,7 +131,14 @@ const (
 // --dry-run, pushes it and opens its pull request after asking once. With ex
 // nil it only checks. A branch that fails is reported and the others go on.
 func Run(ctx context.Context, ws Workspace, goReleases workflows.GoReleases, in Input, ex *proposal.Executor) (Plan, error) {
-	p, err := ws.Project(in.Project)
+	project, target := in.Project, in.Target
+	if project == "" && target != "" {
+		var err error
+		if project, target, err = lone(ws, target); err != nil {
+			return Plan{}, err
+		}
+	}
+	p, err := ws.Project(project)
 	if err != nil {
 		return Plan{}, err
 	}
@@ -146,6 +154,13 @@ func Run(ctx context.Context, ws Workspace, goReleases workflows.GoReleases, in 
 		return Plan{}, err
 	}
 	targets := c.Targets
+	if target != "" {
+		t, err := c.Pick(target)
+		if err != nil {
+			return Plan{}, err
+		}
+		targets = []workflows.Target{t}
+	}
 	plan := Plan{
 		Project: p.Slug(), ConfigBranch: c.ConfigBranch, ConfigCommit: c.ConfigCommit,
 		ConfigRef: c.ConfigRef, AutomationCore: c.AutomationCore,
@@ -157,6 +172,33 @@ func Run(ctx context.Context, ws Workspace, goReleases workflows.GoReleases, in 
 		return plan, nil
 	}
 	return plan, runSync(ctx, ws, in, ex, p, &plan)
+}
+
+// lone reads an argument given alone, with no Project: a target of the
+// working directory's repository, else the Project it names.
+func lone(ws Workspace, arg string) (project, target string, err error) {
+	here, err := ws.Project("")
+	if errors.Is(err, workspace.ErrNotProject) {
+		return arg, "", nil
+	}
+	if err != nil {
+		return "", "", err
+	}
+	g, err := ws.Chain()
+	if err != nil {
+		return "", "", err
+	}
+	targets, err := workflowsclone.TargetsOf(g, here)
+	if err != nil {
+		return "", "", err
+	}
+	if _, ok := workflowsclone.Match(targets, arg); ok {
+		return "", arg, nil
+	}
+	if _, err := ws.Project(arg); errors.Is(err, workspace.ErrUnknownProject) {
+		return "", "", fmt.Errorf("%s is not a target line or branch of %s, nor a project: the targets are %s", arg, here.Name(), workflowsclone.Names(targets))
+	}
+	return arg, "", nil
 }
 
 // notOwned says why gero opens no pull request to a Project.
