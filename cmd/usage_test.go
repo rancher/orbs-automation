@@ -256,11 +256,13 @@ func TestWorkflowsSyncTakesTheFlagsOfAProposalAndTheConfigRef(t *testing.T) {
 	sync, _, err := newRootCmd().Find([]string{"workflows", "sync"})
 	require.NoError(t, err)
 
-	assert.Equal(t, "sync [project]", sync.Use)
-	for _, name := range []string{"line", "config-ref", "preview", "push-to", "yes", "non-interactive", "no-push", "refresh"} {
+	assert.Equal(t, "sync [project] [line]", sync.Use)
+	assert.Nil(t, sync.Flags().Lookup("line"), "the target is an argument, as render takes it")
+	for _, name := range []string{"config-ref", "preview", "push-to", "yes", "non-interactive", "no-push", "refresh"} {
 		assert.NotNil(t, sync.Flags().Lookup(name), name)
 	}
-	assert.Error(t, sync.Args(sync, []string{"a", "b"}), "one project at most")
+	assert.NoError(t, sync.Args(sync, []string{"bro", "v2.15"}), "a project and its line")
+	assert.Error(t, sync.Args(sync, []string{"a", "b", "c"}), "one line at most")
 }
 
 // cobra checks required flags and flag groups after a command's Args and outside

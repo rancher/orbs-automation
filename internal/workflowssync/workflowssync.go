@@ -16,7 +16,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/rancher/orbs-automation/internal/chain"
@@ -56,8 +55,11 @@ type Workspace interface {
 
 // Input is what the user asked to sync.
 type Input struct {
-	Project string   // by config name or slug; "" for the repository of the working directory
-	Lines   []string // limit the run to these targets, each a line or its branch; none for every target
+	Project string // by config name or slug; "" for the repository of the working directory
+	// Target limits the run to one target: a line, written with or without its
+	// v, or one of its branches; "" for every target. With no Project, one that
+	// is no target of the working directory's repository is the Project.
+	Target string
 	// ConfigRef is a revision of the clone to read gero.yaml and the templates
 	// from instead of the upstream's branch; "" for the upstream's.
 	ConfigRef string
@@ -144,18 +146,6 @@ func Run(ctx context.Context, ws Workspace, goReleases workflows.GoReleases, in 
 		return Plan{}, err
 	}
 	targets := c.Targets
-	if len(in.Lines) > 0 {
-		targets = nil
-		for _, line := range in.Lines {
-			t, err := c.Pick(line)
-			if err != nil {
-				return Plan{}, err
-			}
-			if !slices.ContainsFunc(targets, func(o workflows.Target) bool { return o.Branch == t.Branch }) {
-				targets = append(targets, t)
-			}
-		}
-	}
 	plan := Plan{
 		Project: p.Slug(), ConfigBranch: c.ConfigBranch, ConfigCommit: c.ConfigCommit,
 		ConfigRef: c.ConfigRef, AutomationCore: c.AutomationCore,

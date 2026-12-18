@@ -152,7 +152,6 @@ conflict, stale or always; --refresh alone is always.`,
 		},
 	}
 	flags := cmd.Flags()
-	flags.StringSliceVarP(&opts.Lines, "line", "l", nil, "sync only this target, a line (v2.15) or its branch; repeat it or separate them with commas for several")
 	flags.StringVar(&opts.ConfigRef, "config-ref", "", "read gero.yaml and the templates from this revision of the clone, such as HEAD or a branch, instead of the upstream's")
 	flags.BoolVarP(&opts.Preview, "preview", "p", false, "print the commit message and the PR body too")
 	flags.StringVarP(&opts.PushTo, "push-to", "T", "", "push the branches to the fork or the upstream, instead of what your settings say")
