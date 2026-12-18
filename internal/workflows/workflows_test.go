@@ -396,6 +396,39 @@ func TestAutomationCoreAsACommitNamesTheBranchItTracks(t *testing.T) {
 	assert.Contains(t, string(files[1].Content), "| `automationCore` | `"+coreCommit+"` |\n", "the manifest records the commit alone")
 }
 
+func TestANoteGoesByTheFieldItsValueIsWrittenIn(t *testing.T) {
+	tmpl := `jobs:
+  build:
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: '<% automationCore %>'
+      - name: fetch
+        run: |
+          git fetch origin <% automationCore %>
+          echo '<% action:actions/checkout@v6 %>'
+`
+	c := clone(map[string]string{"t.tmpl": tmpl}, nil)
+
+	files, err := Render(ctx, c, newResolver(), input(t, chain.Workflow{Template: "t.tmpl", Path: "w.yaml"}), v9)
+
+	require.NoError(t, err)
+	require.Len(t, files, 1)
+	assert.Equal(t, `jobs:
+  build:
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: '`+coreCommit+`' # tracking automation-core
+      # `+coreCommit+`: tracking automation-core
+      # actions/checkout@`+checkout+`: v6.0.2
+      - name: fetch
+        run: |
+          git fetch origin `+coreCommit+`
+          echo 'actions/checkout@`+checkout+`'
+`, body(t, files[0]))
+}
+
 func TestGoComesFromTheTargetBranchGoMod(t *testing.T) {
 	tests := map[string]struct{ goMod, toolchain, minor string }{
 		"a go line with a patch":            {"module x\n\ngo 1.25.3\n", "go1.25.3", "1.25"},

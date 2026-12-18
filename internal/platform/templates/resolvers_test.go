@@ -145,3 +145,20 @@ func TestAResolverCannotBeReadBack(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "resolver k3s of <% k3s:1.34 %> cannot be read back")
 }
+
+func TestRenderWithWritesValuesBareAndReturnsTheirNotes(t *testing.T) {
+	resolvers := Resolvers{ResolverAction: func(_ context.Context, c Call) (Value, error) {
+		return Value{Text: "actions/checkout@abc", Note: "v7.0.1"}, nil
+	}}
+	text := "a: '<% core %>'\nb: <% line %>\nc: <% action:actions/checkout@v7 %> <% core|upper %>\n"
+
+	got, notes, err := RenderWith(resolverCtx, text, map[string]string{"core": "c0ffee", "line": "v2.16"}, map[string]string{"core": "tracking automation-core"}, resolvers)
+
+	require.NoError(t, err)
+	assert.Equal(t, "a: 'c0ffee'\nb: v2.16\nc: actions/checkout@abc C0FFEE\n", got, "the value bare, modifiers respelling it alone")
+	assert.Equal(t, []Note{
+		{Line: 1, Value: "c0ffee", Text: "tracking automation-core"},
+		{Line: 3, Value: "actions/checkout@abc", Text: "v7.0.1"},
+		{Line: 3, Value: "C0FFEE", Text: "tracking automation-core"},
+	}, notes)
+}
