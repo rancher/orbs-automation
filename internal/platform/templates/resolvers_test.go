@@ -17,15 +17,15 @@ var resolverCtx = context.WithValue(context.Background(), ctxKey{}, "the caller'
 // check the context they are given.
 func fakeResolvers(calls *[]Call) Resolvers {
 	record := func(answers map[string]string) Resolver {
-		return func(ctx context.Context, c Call) (string, error) {
+		return func(ctx context.Context, c Call) (Value, error) {
 			*calls = append(*calls, c)
 			if ctx.Value(ctxKey{}) != "the caller's" {
-				return "", errors.New("not the caller's context")
+				return Value{}, errors.New("not the caller's context")
 			}
 			if v, ok := answers[c.Value]; ok {
-				return v, nil
+				return Value{Text: v}, nil
 			}
-			return "", errors.New("no release for " + c.Value)
+			return Value{}, errors.New("no release for " + c.Value)
 		}
 	}
 	return Resolvers{
@@ -54,7 +54,7 @@ func TestRenderWithResolvesEachCall(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var calls []Call
 
-			got, err := RenderWith(resolverCtx, tt.text, resolverVars, fakeResolvers(&calls))
+			got, _, err := RenderWith(resolverCtx, tt.text, resolverVars, nil, fakeResolvers(&calls))
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -88,7 +88,7 @@ func TestRenderWithErrors(t *testing.T) {
 				resolvers = nil
 			}
 
-			_, err := RenderWith(resolverCtx, tt.text, resolverVars, resolvers)
+			_, _, err := RenderWith(resolverCtx, tt.text, resolverVars, nil, resolvers)
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tt.want)
@@ -144,4 +144,21 @@ func TestAResolverCannotBeReadBack(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "resolver k3s of <% k3s:1.34 %> cannot be read back")
+}
+
+func TestRenderWithWritesValuesBareAndReturnsTheirNotes(t *testing.T) {
+	resolvers := Resolvers{ResolverAction: func(context.Context, Call) (Value, error) {
+		return Value{Text: "actions/checkout@abc", Note: "v7.0.1"}, nil
+	}}
+	text := "a: '<% core %>'\nb: <% line %>\nc: <% action:actions/checkout@v7 %> <% core|upper %>\n"
+
+	got, notes, err := RenderWith(resolverCtx, text, map[string]string{"core": "c0ffee", "line": "v2.16"}, map[string]string{"core": "tracking automation-core"}, resolvers)
+
+	require.NoError(t, err)
+	assert.Equal(t, "a: 'c0ffee'\nb: v2.16\nc: actions/checkout@abc C0FFEE\n", got, "the value bare, modifiers respelling it alone")
+	assert.Equal(t, []Note{
+		{Line: 1, Value: "c0ffee", Text: "tracking automation-core"},
+		{Line: 3, Value: "actions/checkout@abc", Text: "v7.0.1"},
+		{Line: 3, Value: "C0FFEE", Text: "tracking automation-core"},
+	}, notes)
 }

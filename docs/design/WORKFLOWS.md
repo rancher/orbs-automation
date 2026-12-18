@@ -94,10 +94,14 @@ jobs:
 * **`gero` transforms only placeholders.** Everything outside `<% %>` is written as it is, `uses:` lines included: `uses: actions/checkout@v7` stays `@v7`. `gero` may read the workflow to refuse one, as it does a default-branch workflow that would not reach the default branch, but it never rewrites what the template says in GitHub's own syntax.
 * **Modifiers are pure:** each respells the value before it from that value alone, with nothing asked of the host ([CONFIG_SCHEMA](CONFIG_SCHEMA.md)).
 * **A resolver asks the host,** written `resolver:input`, and the modifiers after it respell what it resolved. Resolvers are a closed set, and only workflow templates have them:
-  * `action:<owner>/<repo>[/path]@<accepts>` is the action pinned to the newest stable release `accepts` takes, with the release as a comment: `<% action:actions/checkout@v7 %>` writes `actions/checkout@<sha> # v7.0.1`, the form Renovate reads.
+  * `action:<owner>/<repo>[/path]@<accepts>` is the action pinned to the newest stable release `accepts` takes, with the release as a note: `uses: <% action:actions/checkout@v7 %>` writes `uses: actions/checkout@<sha> # v7.0.1`, the form Renovate reads.
   * `k3s:<minor>` is the newest stable k3s release of a Kubernetes minor, such as `v1.35.12+k3s1`. k3s publishes it as the image `v1.35.12-k3s1`, which `<% k3s:$k8sMin|replaceall:+=- %>` writes; `imagetag` writes the OCI convention, `v1.35.12_k3s1`.
 * **A resolver's input is a literal, unless it is a `$name`:** `k3s:1.34` asks for 1.34, and `k3s:$k8sMin` for the line's lowest minor. The input is a whole literal or one name, never a mix of the two. Each resolver checks the value it gets, wherever it came from, and an input that is a name without its `$` is an error that says to write it.
-* **The repo's own actions are written as the repo wants them:** `@<% automationCore %>` pins them to the commit the render is made from, when the upstream has it, and `@automation-core` rolls with the branch.
+* **The repo's own actions are written as the repo wants them:** `@<% automationCore %>` pins them to the commit the render is made from, when the upstream has it, with the branch it tracks as a note, and `@automation-core` rolls with the branch. `uses: rancher/backup-restore-operator/actions/sync-bin-deps@<% automationCore %>` writes `uses: rancher/backup-restore-operator/actions/sync-bin-deps@<sha> # tracking automation-core`, so a reader of the file sees where the commit comes from.
+* **A value that turns a version or a branch into a commit carries a note,** and the value itself is written bare, so a note never lands inside a quoted string. Where it goes depends on the field the value is written in:
+  * **In a field on one line,** the note is a comment at the end of that line, after any quote: `ref: '<% automationCore %>'` writes `ref: '<sha>' # tracking automation-core`. Two notes on one line are joined with `; `.
+  * **In a block scalar,** such as a `run: |` script, an end-of-line comment would be part of the script. The note is a comment line above the line that opens the block, at its indent, naming the value it explains: `# <sha>: tracking automation-core` above `run: |`. A block with several notes gets a line for each, in order, once.
+  * Modifiers respell the value, not its note.
 * **A template is checked when the config is validated:** its placeholders parse, and it reads only the names below.
 * **The rendered file is parsed as YAML** before it is written.
 * **Every value is safe as a bare YAML value,** so a forgotten quote cannot turn the version `1.20` into the number `1.2`.
@@ -113,12 +117,12 @@ The names a template may read are a closed set, kept with the other places' name
 | `series`, `major`, `minor` | The series the project's Stream has for the line | `Stream` |
 | `k8sMin`, `k8sMax` | The line's Kubernetes range, such as `1.35` | `RancherLines` |
 | `goToolchain`, `goMinor` | The toolchain the target branch pins, such as `go1.25.3`, and its minor, `1.25` | The branch's `go.mod` |
-| `automationCore` | The commit of `automation-core` the render is made from, when the upstream's branch holds it; else the branch's name, `automation-core`, so a rendered ref always resolves | The branch that holds `gero.yaml` |
+| `automationCore` | The commit of `automation-core` the render is made from, when the upstream's branch holds it, noted `tracking <branch>` with that branch; else the branch's name, `automation-core`, with no note, so a rendered ref always resolves | The branch that holds `gero.yaml` |
 | `geroVersion` | The newest stable release of `gero`, for a workflow that installs it | Resolved when rendering |
 
 | Resolver | Input | Value |
 |---|---|---|
-| `action` | An action and the version it accepts, such as `actions/checkout@v7` | The action at the commit of its newest stable release that the version takes, with the release as a comment |
+| `action` | An action and the version it accepts, such as `actions/checkout@v7` | The action at the commit of its newest stable release that the version takes, noted with the release |
 | `k3s` | A Kubernetes minor, such as `1.34` or `$k8sMin` | The newest stable k3s release of that minor, from the k3s Streams |
 
 * **A value that can fall behind is resolved when a pull request is built,** never stored: what is newest then is what is written. That is every resolver, `automationCore` and `geroVersion`.

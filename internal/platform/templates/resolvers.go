@@ -30,8 +30,23 @@ type Call struct {
 	Resolver, Written, Value string
 }
 
+// Value is what a resolver resolves a call to: the text written in place of
+// the placeholder, and a note that explains it, such as the release a commit
+// is of, or "" for none.
+type Value struct {
+	Text, Note string
+}
+
+// Note is a value's note on the line of the filled text it was written on,
+// counted from 1, with the value as written. Where the note goes is the
+// caller's: the text alone does not say what field a line is in.
+type Note struct {
+	Line        int
+	Value, Text string
+}
+
 // Resolver resolves a call.
-type Resolver func(ctx context.Context, c Call) (string, error)
+type Resolver func(ctx context.Context, c Call) (Value, error)
 
 // Resolvers are the functions of the resolvers a text may use, by name.
 type Resolvers map[string]Resolver
@@ -42,9 +57,11 @@ func ValidateWith(text string, allowed, resolvers []string) error {
 }
 
 // RenderWith is Render for a text that may use resolvers: each is resolved by its
-// function in resolvers, and one with no function there is an error.
-func RenderWith(ctx context.Context, text string, vars map[string]string, resolvers Resolvers) (string, error) {
-	return tags.renderWith(ctx, text, vars, resolvers)
+// function in resolvers, and one with no function there is an error. notes are
+// the notes of names, by name. A value is written bare, its modifiers respelling
+// it and not its note, and each note is returned with the line it is on.
+func RenderWith(ctx context.Context, text string, vars, notes map[string]string, resolvers Resolvers) (string, []Note, error) {
+	return tags.renderWith(ctx, text, vars, notes, resolvers)
 }
 
 // resolverNames are the resolvers there are.
