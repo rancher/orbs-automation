@@ -17,7 +17,7 @@ func addSemver(root *cobra.Command) {
 	semverCmd.AddCommand(&cobra.Command{
 		Use:   "check [tag]",
 		Short: "Derive version facts from a semver string",
-		Long: `Report whether a tag has a prerelease or build metadata.
+		Long: `Report whether a tag is SemVer and has a prerelease or build metadata.
 
 The tag is the first argument, else GITHUB_REF_NAME. One leading "v" is
 stripped. Any text is accepted, SemVer or not: this is the lenient check the
