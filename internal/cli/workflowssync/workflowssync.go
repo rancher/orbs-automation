@@ -29,8 +29,8 @@ var ErrFailed = errors.New("some branches failed")
 // Options is what the user asked to sync; the command fills it from its
 // arguments and flags.
 type Options struct {
-	Project   string   // by config name or slug; "" for the repository of the working directory
-	Lines     []string // limit the run to these targets, each a line or its branch
+	Project   string // by config name or slug; "" for the repository of the working directory
+	Target    string // limit the run to this target, a line or its branch; "" for every target
 	ConfigRef string
 	Gero      string // the version of this gero, as it was built
 	Preview   bool   // print the commit message and PR body too
@@ -63,7 +63,7 @@ func Run(ctx context.Context, w io.Writer, log *slog.Logger, s clicfg.Settings, 
 	defer cleanup()
 	home, _ := os.UserHomeDir()
 	in := domain.Input{
-		Project: opts.Project, Lines: opts.Lines, ConfigRef: opts.ConfigRef, Gero: opts.Gero, Team: s.Team,
+		Project: opts.Project, Target: opts.Target, ConfigRef: opts.ConfigRef, Gero: opts.Gero, Team: s.Team,
 		BranchPrefix: s.BranchPrefix, DefaultBranchPrefix: s.DefaultBranchPrefix(),
 		DryRun: s.DryRun, NoPush: opts.NoPush, PushTo: opts.PushTo, CI: s.CI, Refresh: refresh,
 	}
