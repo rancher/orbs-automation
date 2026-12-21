@@ -503,3 +503,54 @@ func TestNearestTagged(t *testing.T) {
 		})
 	}
 }
+
+func TestNearestTaggedShallowClone(t *testing.T) {
+	requireGit(t)
+	versionish := func(name string) bool { return strings.HasPrefix(name, "v") }
+	src := newRepo(t)
+	a := src.commit("a", 0)
+	b := src.commit("b", time.Hour)
+	src.commit("c", 2*time.Hour)
+	src.lightweight("v1.0.0", a)
+	src.annotated("v1.1.0", b, 90*time.Minute)
+
+	// clone runs git with args in a fresh directory, then each of then in it, and
+	// opens the result.
+	clone := func(t *testing.T, args []string, then ...[]string) *Repo {
+		t.Helper()
+		dst := filepath.Join(t.TempDir(), "clone")
+		args = append(append([]string{"clone", "--quiet"}, args...), "file://"+src.dir, dst)
+		out, err := exec.Command("git", args...).CombinedOutput()
+		require.NoError(t, err, "git %v\n%s", args, out)
+		for _, more := range then {
+			out, err := exec.Command("git", append([]string{"-C", dst}, more...)...).CombinedOutput()
+			require.NoError(t, err, "git %v\n%s", more, out)
+		}
+		repo, err := Open(dst)
+		require.NoError(t, err)
+		return repo
+	}
+
+	t.Run("the tag inside the clone is found, on the commit at its edge", func(t *testing.T) {
+		got, err := clone(t, []string{"--depth", "2"}).NearestTagged(versionish)
+
+		require.NoError(t, err)
+		assert.Equal(t, []string{"v1.1.0"}, got)
+	})
+
+	t.Run("tags only past the edge are not an answer", func(t *testing.T) {
+		repo := clone(t, []string{"--depth", "1"}, []string{"fetch", "--quiet", "--depth", "1", "--tags", "origin"})
+
+		got, err := repo.NearestTagged(versionish)
+
+		require.ErrorIs(t, err, ErrShallowHistory)
+		assert.Empty(t, got)
+	})
+
+	t.Run("no tags fetched is not an answer", func(t *testing.T) {
+		got, err := clone(t, []string{"--depth", "1", "--no-tags"}).NearestTagged(versionish)
+
+		require.ErrorIs(t, err, ErrShallowHistory)
+		assert.Empty(t, got)
+	})
+}
