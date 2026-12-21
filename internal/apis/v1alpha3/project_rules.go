@@ -57,7 +57,7 @@ func (p *Project) SetDefaults() {
 }
 
 // validateIntake checks a block's intake: where a helmChart's base is kept, a file
-// and a key over <% chart %> in a listed format.
+// and a key over <% chartPackage %> and <% chart %> in a listed format.
 func validateIntake(r *config.Report, path string, in *Intake) {
 	if in == nil || in.HelmChart == nil {
 		return

@@ -228,3 +228,9 @@ func TestAnIntakesFormatIsYAMLUnlessWritten(t *testing.T) {
 	require.Empty(t, rep.Findings)
 	assert.Equal(t, "yaml", p.Spec.Branches[0].Intake.HelmChart.Version.Format)
 }
+
+func TestAnIntakeReadsTheLandingsPackageAndTheChartsName(t *testing.T) {
+	_, rep := loadProject(t, "  repo: {name: a/b}\n  branches: {layout: perLine, lines: [{line: v2.15}], intake: {helmChart: {version: {file: \"packages/<% chartPackage %>/package.yaml\", key: \"<% chart %>.version\"}}}}\n")
+
+	assert.Empty(t, rep.Findings)
+}

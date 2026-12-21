@@ -57,7 +57,7 @@ func (r Route) landingOf(ctx context.Context, tree Tree, t Target, holdings []*c
 		return fail(err)
 	}
 	chart := h.Artifact().Ref()
-	base, err := r.intakePlace(t, chart)
+	base, err := r.intakePlace(t, chart, h.ChartPackage())
 	if err != nil {
 		return fail(err)
 	}
@@ -82,20 +82,21 @@ func (r Route) landingOf(ctx context.Context, tree Tree, t Target, holdings []*c
 		return fail(err)
 	}
 	return &landing{holding: h, base: base, values: map[string]string{
-		nameChart: chart, nameChartBase: chartBase, nameChartVersion: chartBase + "+up" + rel.Version,
+		nameChart: chart, templates.ChartPackageName: h.ChartPackage(), nameChartBase: chartBase, nameChartVersion: chartBase + "+up" + rel.Version,
 		nameHeldChartBase: heldBase, nameHeldUpstream: heldUpstream,
 	}}, nil
 }
 
 // intakePlace is where the consumer keeps the base of a chart on a target's
-// branch: its block's intake of a helmChart, rendered with the chart's name.
-func (r Route) intakePlace(t Target, chart string) (Place, error) {
+// branch: its block's intake of a helmChart, rendered with the chart's name and
+// its package.
+func (r Route) intakePlace(t Target, chart, pkg string) (Place, error) {
 	file, key, format, ok := r.Consumer.HelmChartIntake(t.Line)
 	if !ok {
 		return Place{}, fmt.Errorf("Project %q gives no intake.helmChart for line %s", r.Consumer.Name(), t.Line)
 	}
 	vars := targetVars(r.Consumer, t.Line, t.Branch)
-	vars["chart"] = chart
+	vars[nameChart], vars[templates.ChartPackageName] = chart, pkg
 	f, err := templates.Render(file, vars)
 	if err != nil {
 		return Place{}, fmt.Errorf("intake file %q: %w", file, err)

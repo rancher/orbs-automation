@@ -21,7 +21,10 @@ var (
 	// SeriesNames are known for the series a stream has for a line.
 	SeriesNames = []string{"series", "major", "minor"}
 	// LandingNames are a landing's, worked out on the read side before the plan.
-	LandingNames = []string{"chart", "chartBase", "chartVersion", "heldChartBase", "heldUpstream"}
+	LandingNames = []string{"chart", ChartPackageName, "chartBase", "chartVersion", "heldChartBase", "heldUpstream"}
+	// ChartPackageName is a landing's package, known from its Holding, so a
+	// landing's locations and its intake read it too.
+	ChartPackageName = "chartPackage"
 	// ChangeNames are ship's: known once its change is planned.
 	ChangeNames = []string{"changedFiles", "changedFrom", "changedTo", "changes", "companions", "key", "marker"}
 	// SyncNames are repo sync's own, of no one release.
@@ -41,8 +44,10 @@ var (
 	ArtifactFileVars = Join(ReleaseNames)
 	// AtVars: a Holding's at.file and at.key.
 	AtVars = Join(TargetNames, LocationNames)
+	// LandingAtVars: the at.file and at.key of a Holding with a landing.
+	LandingAtVars = Join(AtVars, []string{ChartPackageName})
 	// IntakeVars: a branch block's intake file and key.
-	IntakeVars = Join(TargetNames, []string{"chart"})
+	IntakeVars = Join(TargetNames, []string{"chart", ChartPackageName})
 	// FormVars: a Holding's holds.form, for a release.
 	FormVars = Join(ReleaseNames, TargetNames, ArtifactNames)
 	// SeriesFormVars: a Holding's holds.form, for a series, which is written with
