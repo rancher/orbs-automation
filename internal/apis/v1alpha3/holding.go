@@ -19,9 +19,14 @@ type HoldingSpec struct {
 	Landing *Landing `yaml:"landing"`
 }
 
-// Landing is what varies for one landing: how its team forms the version it makes.
+// Landing is what varies for one landing: how its team forms the version it makes,
+// and the receiving repo's package of the chart.
 type Landing struct {
 	Pattern string `yaml:"pattern"` // followUpstream or upstreamPatch
+	// Package is the receiving repo's package of the chart, where it is filed and
+	// what its tooling is given (rancher-monitoring/prometheus-federator); the
+	// chart's name when not written.
+	Package string `yaml:"package"`
 }
 
 // The patterns of a landing: how a chart's team forms its minor and patch.

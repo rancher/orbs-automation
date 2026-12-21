@@ -184,11 +184,15 @@
             "upstreamPatch"
           ],
           "description": "followUpstream or upstreamPatch"
+        },
+        "package": {
+          "type": "string",
+          "description": "Package is the receiving repo's package of the chart, where it is filed and\nwhat its tooling is given (rancher-monitoring/prometheus-federator); the\nchart's name when not written."
         }
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "Landing is what varies for one landing: how its team forms the version it makes."
+      "description": "Landing is what varies for one landing: how its team forms the version it makes, and the receiving repo's package of the chart."
     },
     "Range": {
       "properties": {

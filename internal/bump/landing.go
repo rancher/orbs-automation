@@ -82,7 +82,7 @@ func (r Route) landingOf(ctx context.Context, tree Tree, t Target, holdings []*c
 		return fail(err)
 	}
 	return &landing{holding: h, base: base, values: map[string]string{
-		nameChart: chart, nameChartBase: chartBase, nameChartVersion: chartBase + "+up" + rel.Version,
+		nameChart: chart, templates.ChartPackageName: h.ChartPackage(), nameChartBase: chartBase, nameChartVersion: chartBase + "+up" + rel.Version,
 		nameHeldChartBase: heldBase, nameHeldUpstream: heldUpstream,
 	}}, nil
 }

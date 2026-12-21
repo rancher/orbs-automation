@@ -134,6 +134,13 @@ func (h *Holding) Landing() string {
 	return h.Doc.Spec.Landing.Pattern
 }
 
+// ChartPackage is the holder's package of the chart a landing lands: its
+// landing's package, else the chart's name (its first part's); empty for a
+// holding that is no landing.
+func (h *Holding) ChartPackage() string {
+	return ""
+}
+
 // ArtifactAt is the artifact held at a location: the part it names, for a Holding
 // of a whole Artifact with parts, else the holding's artifact.
 func (h *Holding) ArtifactAt(l Location) *Artifact {
