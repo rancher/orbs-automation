@@ -41,7 +41,7 @@ A block of `branches`:
 | `branch` | a map of stage to string | none | for `stageBranches` only, and required there: the branch of each stage; the keys are the block's `stages` |
 | `lines[]` | for `perLine`, `{line, branch}`; for `stageBranches`, a line id | required but for `single` | each line must be in `RancherLines`, and is in exactly one block of the Project |
 | `lines[].branch` | see below | omitted | `perLine` only |
-| `intake.helmChart.version` | `{file, key, format}` | none | the receiving repo's rule for a `helmChart` landing on the block's branches: where the chart's base version (`MAJOR.MINOR.PATCH`) is read and written. `file` and `key` are templates over `chart`; `format` as a Holding's |
+| `intake.helmChart.version` | `{file, key, format}` | none | the receiving repo's rule for a `helmChart` landing on the block's branches: where the chart's base version (`MAJOR.MINOR.PATCH`) is read and written. `file` and `key` are templates over `chartPackage`, the landing's package (`packages/<% chartPackage %>/package.yaml`); `format` as a Holding's |
 | `pullRequests.title`, `.labels`, `.botLabels` | as on the Project | the Project's | override the Project's for the lines of the block |
 
 `branch` has four forms:
@@ -112,7 +112,7 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 
 | Field | Type | Default | Rules |
 |---|---|---|---|
-| `file` | template | required | variables `line`, `stage`, `branch` |
+| `file` | template | required | variables `line`, `stage`, `branch`, and `chartPackage` for a Holding with a `landing`, so its package's path is written once |
 | `key` | template | required | rendered first, then read in the format's own style (below) |
 | `lines` | `{since, until}` | every line of the holding | a location only: the lines the file exists for. A location's lines and `holds.lines` overlap; where they do not, the location is not read. The two ranges work on different layers (`holds.lines` is the lines the tie covers; a location's `lines` is where a file exists), and validation warns where they leave a line with no location |
 | `format` | name | `yaml` | `yaml`, `dockerfile`, `gomod` or `regex` now; others documented below. `gomod` needs a `release` holding of a `gomod` Artifact **(provisional)** |
@@ -134,8 +134,9 @@ Exactly one of `artifact`, `from` and `stream`, matching `holds.kind`.
 | Field | Type | Default | Rules |
 |---|---|---|---|
 | `pattern` | `followUpstream` or `upstreamPatch` | required | how the chart's team forms its minor and patch. `followUpstream` (BRO's): kept when the upstream's version less its prerelease is unchanged, else the part that matches the part of the upstream that moved goes up by one and the parts after it go to 0. `upstreamPatch` (webhook's, remotedialer-proxy's): `0.<upstream patch>`. Both go to the floor's major and start over when it moves |
+| `package` | path | the chart's name | the receiving repo's package of the chart, `chartPackage`: where its package is filed (`packages/<package>/`) and what its tooling is given (`PACKAGE=<package>`), which is not always the chart's name (`rancher-monitoring/prometheus-federator`, of the chart `prometheus-federator`). The Holding gives it because it is the receiving repo's, not the producer's. Relative, segments of lowercase letters, digits and dashes joined by `/` |
 
-A landing's chart version is worked out on the read side, before the plan: its major is the release's floor, the minimum of the `catalog.cattle.io/rancher-version` annotation in the release's chart archive, through the receiving stream's `floor` of that line; its minor and patch are the pattern's, from the base the branch holds now at `intake.helmChart.version` and the upstream the Holding holds now. The names it gives a target's templates: `chart` (the chart's name, its first part's), `chartBase`, `chartVersion` (`<% chartBase %>+up<% version %>`), `heldChartBase` and `heldUpstream` (what the branch holds now). The write sets the base at `intake.helmChart.version` with the Holding's own.
+A landing's chart version is worked out on the read side, before the plan: its major is the release's floor, the minimum of the `catalog.cattle.io/rancher-version` annotation in the release's chart archive, through the receiving stream's `floor` of that line; its minor and patch are the pattern's, from the base the branch holds now at `intake.helmChart.version` and the upstream the Holding holds now. The names it gives a target's templates: `chart` (the chart's name, its first part's), `chartPackage` (`landing.package`), `chartBase`, `chartVersion` (`<% chartBase %>+up<% version %>`), `heldChartBase` and `heldUpstream` (what the branch holds now). The write sets the base at `intake.helmChart.version` with the Holding's own.
 
 ## Edit
 
@@ -152,7 +153,7 @@ A step:
 
 | Kind | Written | Does |
 |---|---|---|
-| `run` | `{run, since, until, from, commitTitle, joinNext}` | runs a program, or a list of arguments, each a template over the context (`PACKAGE=<% chart %>`; a literal `<%` is written `<%%`); `since` and `until` select lines, `from` where the program comes from |
+| `run` | `{run, since, until, from, commitTitle, joinNext}` | runs a program, or a list of arguments, each a template over the context (`PACKAGE=<% chartPackage %>`; a literal `<%` is written `<%%`); `since` and `until` select lines, `from` where the program comes from |
 | `strategy` | `{strategy: {name, with, commitTitle}, joinNext}` | runs a rule in code at that point, with its `with` values. `name` is a strategy gero has (`chartsReleaseEntry`, `chartsRemovePreviousRC`, `setValue`) |
 | `uses` | `{uses: {name, with}, since, until}` | runs a composite [Step](#step) at that point: its steps, in order, as if written here, each committing as it says. `with` gives each of the Step's `inputs` a value, a template over the context |
 
@@ -162,7 +163,7 @@ A step that changes files makes a commit after it. **`commitTitle`** (a template
 
 **The order is fixed:** `preEdit` in the order written; then the action, which writes every Holding of the Edit (a release Holding from the release through its `form`, and a landing's base at its intake), then the strategy of `action`, which adds to that write, all one commit; then `postEdit` in the order written. Nothing runs outside these, and only the action writes a Holding: a file no Holding holds is changed by a step.
 
-**The context** is the release's variables (the variables of `holds.form`) and, for an Edit that follows a landing, the landing's names (`chart`, `chartBase`, `chartVersion`, `heldChartBase`, `heldUpstream`). They are there from the first step, for a step's `run` arguments, a `with` value and a `commitTitle`; the pull request title of a project that holds a landing may use the landing's names too.
+**The context** is the release's variables (the variables of `holds.form`) and, for an Edit that follows a landing, the landing's names (`chart`, `chartPackage`, `chartBase`, `chartVersion`, `heldChartBase`, `heldUpstream`). They are there from the first step, for a step's `run` arguments, a `with` value and a `commitTitle`; the pull request title of a project that holds a landing may use the landing's names too.
 
 Rules: `goBump` needs a holding with a `gomod` location. A strategy declares the `with` values it takes.
 
@@ -209,7 +210,7 @@ A composite step: a sequence of steps that several Edits share, written once ([G
   | | `<% url %>` | a file artifact's download URL | `https://github.com/…/rancher-backup-12.0.0.tgz` |
   | | `<% file %>` | a file artifact's name | `rancher-backup-12.0.0.tgz` |
   | series | `<% series %>`, `<% major %>`, `<% minor %>` | for `holds.kind: series`: the stream's series for the line, its major, and its major and minor (`9.1.x` is `9.1`; a series with no minor has none, which is an error where `<% minor %>` is used) | `9.x`, `9`, `9.1` |
-  | landing | `<% chart %>`, `<% chartBase %>`, `<% chartVersion %>`, `<% heldChartBase %>`, `<% heldUpstream %>` | a landing's names ([Holding](#holding)) | `rancher-backup`, `110.0.6` |
+  | landing | `<% chart %>`, `<% chartPackage %>`, `<% chartBase %>`, `<% chartVersion %>`, `<% heldChartBase %>`, `<% heldUpstream %>` | a landing's names ([Holding](#holding)) | `prometheus-federator`, `rancher-monitoring/prometheus-federator`, `110.0.6` |
   | `ship`'s change | `<% changedFiles %>`, `<% changedFrom %>`, `<% changedTo %>` | what the change wrote: its files, their old and their new values | `build.yaml` |
   | | `<% changes %>` | a list of what was changed | |
   | | `<% companions %>` | the releases that go with this one, empty when none | `lasso to v0.2.10` |
@@ -224,8 +225,8 @@ A composite step: a sequence of steps that several Edits share, written once ([G
   | Place | Reads |
   |---|---|
   | an Artifact's `name` and `file` | the release's names |
-  | a Holding's `at.file` and `at.key` | the target's names, but `<% goToolchain %>`, and `<% stage %>` |
-  | a branch block's `intake` `file` and `key` | the target's names, but `<% goToolchain %>`, and `<% chart %>` |
+  | a Holding's `at.file` and `at.key` | the target's names, but `<% goToolchain %>`, `<% stage %>`, and `<% chartPackage %>` for a Holding with a `landing` |
+  | a branch block's `intake` `file` and `key` | the target's names, but `<% goToolchain %>`, and `<% chartPackage %>` |
   | a Holding's `holds.form` | the release's, the target's but `<% goToolchain %>`, and the artifact's; for a series, which is written with no release, the target's but `<% goToolchain %>` and the series' |
   | an Edit's `env` | the release's and the target's |
   | an Edit's `run`, `with` and `commitTitle` | the release's, the target's but `<% goToolchain %>`, the artifact's (its first holding's), and its landing's when it follows one |
