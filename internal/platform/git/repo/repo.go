@@ -143,7 +143,9 @@ func (r *Repo) NewestFirst() ([]string, error) {
 
 // NearestTagged walks first parents from HEAD and returns the names of the tags
 // of the first commit that has a tag keep accepts, only those keep accepts. A
-// repository with no commit, or no such tag, gives none and no error.
+// repository with no commit, or no such tag, gives none and no error. A walk
+// that reaches the edge of a shallow clone first (a commit recorded as shallow,
+// or a missing parent) returns ErrShallowHistory: the tag may be past the edge.
 func (r *Repo) NearestTagged(keep func(name string) bool) ([]string, error) {
 	head, err := r.repo.Head()
 	if errors.Is(err, plumbing.ErrReferenceNotFound) {
@@ -153,8 +155,15 @@ func (r *Repo) NearestTagged(keep func(name string) bool) ([]string, error) {
 		return nil, fmt.Errorf("read HEAD: %w", err)
 	}
 	byCommit, err := r.tagsByCommit(keep)
-	if err != nil || len(byCommit) == 0 {
+	if err != nil {
 		return nil, err
+	}
+	shallow, err := r.repo.Storer.Shallow()
+	if err != nil {
+		return nil, fmt.Errorf("read shallow commits: %w", err)
+	}
+	if len(byCommit) == 0 && len(shallow) == 0 {
+		return nil, nil
 	}
 	c, err := r.repo.CommitObject(head.Hash())
 	if err != nil {
@@ -164,12 +173,15 @@ func (r *Repo) NearestTagged(keep func(name string) bool) ([]string, error) {
 		if names := byCommit[c.Hash]; len(names) > 0 {
 			return names, nil
 		}
+		if slices.Contains(shallow, c.Hash) {
+			return nil, ErrShallowHistory
+		}
 		if c.NumParents() == 0 {
 			return nil, nil
 		}
 		c, err = c.Parent(0)
 		if errors.Is(err, plumbing.ErrObjectNotFound) {
-			return nil, nil // a shallow clone ends here
+			return nil, ErrShallowHistory
 		}
 		if err != nil {
 			return nil, fmt.Errorf("walk first parents: %w", err)
