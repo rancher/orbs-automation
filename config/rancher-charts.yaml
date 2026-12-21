@@ -26,7 +26,7 @@ spec:
         - {line: v2.13, branch: {dev: dev-v2.13, stable: release-v2.13}}
         - {line: v2.12, branch: {dev: dev-v2.12, stable: release-v2.12}}
       # A chart's base (MAJOR.MINOR.PATCH, of its MAJOR.MINOR.PATCH+upUPSTREAM) is the version in its package file.
-      intake: {helmChart: {version: {file: "packages/<% chart %>/package.yaml", key: version}}}
+      intake: {helmChart: {version: {file: "packages/<% chartPackage %>/package.yaml", key: version}}}
 ---
 apiVersion: graph.gero/v1alpha3
 kind: Stream
@@ -85,12 +85,12 @@ spec:
     # The app version in the chart's patch is no Holding: nothing depends on it, it is kept so the patch applies.
     - strategy:
         name: setValue
-        with: {file: "packages/<% chart %>/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "<% tag %>"}
+        with: {file: "packages/<% chartPackage %>/generated-changes/patch/Chart.yaml.patch", format: regex, key: 'appVersion: (v\S+)', value: "<% tag %>"}
       joinNext: true
-    - {run: [make, prepare, "PACKAGE=<% chart %>", USE_CACHE=true], joinNext: true}
-    - {run: [make, patch, "PACKAGE=<% chart %>", USE_CACHE=true], joinNext: true}
+    - {run: [make, prepare, "PACKAGE=<% chartPackage %>", USE_CACHE=true], joinNext: true}
+    - {run: [make, patch, "PACKAGE=<% chartPackage %>", USE_CACHE=true], joinNext: true}
     - {run: [make, clean], commitTitle: "chore(charts): Refresh <% chart %> chart patches"}
-    - {run: [make, charts, "PACKAGE=<% chart %>", USE_CACHE=true], commitTitle: "chore(charts): Generate <% chart %> chart assets"}
+    - {run: [make, charts, "PACKAGE=<% chartPackage %>", USE_CACHE=true], commitTitle: "chore(charts): Generate <% chart %> chart assets"}
     - strategy:
         name: chartsReleaseEntry
         with: {charts: ["<% chart %>", "<% chart %>-crd"], chartBase: "<% chartBase %>"}
@@ -103,7 +103,7 @@ kind: Step
 name: charts-v1-frameworks-update
 spec:
   steps:
-    - {run: [make, charts, "PACKAGE=<% chart %>"], commitTitle: "chore(charts): Generate <% chart %> chart assets"}
+    - {run: [make, charts, "PACKAGE=<% chartPackage %>"], commitTitle: "chore(charts): Generate <% chart %> chart assets"}
     - strategy:
         name: chartsReleaseEntry
         with: {charts: ["<% chart %>"], chartBase: "<% chartBase %>"}
