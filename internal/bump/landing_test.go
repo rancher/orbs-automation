@@ -49,18 +49,32 @@ const (
 // landingRoute is prod's chart and CRD chart landing in charts' v2.15 dev branch,
 // whose branches keep a chart's base in its package file and whose v2.15 floor is
 // 110, by the pattern given; files reads the release's files when it is not nil.
+// Its package is the chart's name, and its locations and charts' intake spell the
+// package file out, the intake by <% chart %>.
 func landingRoute(t *testing.T, pattern string, files ReleaseFiles) (Route, Target) {
 	t.Helper()
+	return landingRouteIn(t, pattern, "", files)
+}
+
+// landingRouteIn is landingRoute with the Holding's landing filing the chart in
+// the package given, when it is not empty; then the Holding's locations and
+// charts' intake name the package file by <% chartPackage %>.
+func landingRouteIn(t *testing.T, pattern, pkg string, files ReleaseFiles) (Route, Target) {
+	t.Helper()
+	landing, intake, file := "{pattern: "+pattern+"}", "packages/<% chart %>/package.yaml", "packages/prod/package.yaml"
+	if pkg != "" {
+		landing, intake, file = "{pattern: "+pattern+", package: "+pkg+"}", "packages/<% chartPackage %>/package.yaml", "packages/<% chartPackage %>/package.yaml"
+	}
 	g := chaintest.Load(t,
 		chaintest.Lines("v2.16", "v2.15"),
 		chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
 		chaintest.Doc("Stream", "prod", "{project: prod}", "  lines: [{line: v2.15, series: \"1.x\"}]\n"),
 		chaintest.Doc("Artifact", "charts", "{stream: prod}", "  kind: helmChart\n  parts: [{name: prod}, {name: prod-crd}]\n"),
-		chaintest.Doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    stages: [dev]\n    lines: [{line: v2.15, branch: {dev: dev-v2.15}}]\n    intake: {helmChart: {version: {file: \"packages/<% chart %>/package.yaml\", key: version}}}\n"),
+		chaintest.Doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    stages: [dev]\n    lines: [{line: v2.15, branch: {dev: dev-v2.15}}]\n    intake: {helmChart: {version: {file: \""+intake+"\", key: version}}}\n"),
 		chaintest.Doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.15, floor: 110}]\n"),
 		chaintest.Doc("Holding", "charts-holds-prod", "{project: charts, artifact: charts}",
-			"  at:\n    - {file: packages/prod/package.yaml, key: url, part: prod}\n    - {file: packages/prod/package.yaml, key: crd, part: prod-crd}\n"+
-				"  holds: {kind: release, form: \"<% url %>\", stage: dev, accept: all}\n  landing: {pattern: "+pattern+"}\n"),
+			"  at:\n    - {file: '"+file+"', key: url, part: prod}\n    - {file: '"+file+"', key: crd, part: prod-crd}\n"+
+				"  holds: {kind: release, form: \"<% url %>\", stage: dev, accept: all}\n  landing: "+landing+"\n"),
 	)
 	e, err := NewEngine(Builtin(), g)
 	require.NoError(t, err)
@@ -82,6 +96,7 @@ func TestALandingsChartVersionIsAValueOfTheTarget(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "prod", got["chart"], "its first part's name")
+	assert.Equal(t, "prod", got["chartPackage"], "the chart's name, when the landing gives no package")
 	assert.Equal(t, "110.0.5", got["chartBase"])
 	assert.Equal(t, "110.0.5+up1.0.1", got["chartVersion"])
 	assert.Equal(t, "110.0.4", got["heldChartBase"])
@@ -114,6 +129,23 @@ func TestALandingWritesItsBaseAtTheIntakeWithItsHolding(t *testing.T) {
 		"version: 110.0.5\n", tree["packages/prod/package.yaml"])
 	require.Len(t, units, 1)
 	assert.Len(t, units[0].Changes, 3, "the write is both URLs and the base, in one unit")
+}
+
+func TestALandingFiledInAPackageReadsAndWritesItsPackageFile(t *testing.T) {
+	route, target := landingRouteIn(t, "followUpstream", "suite/prod", releaseFiles{prodArchiveURL: chartArchive(t, ">= 2.15.0-0 < 2.16.0-0")})
+	tree := files{"packages/suite/prod/package.yaml": landedPackage}
+
+	got, err := route.Values(bg, tree, target, "v1.0.1", "abc")
+	require.NoError(t, err)
+	assert.Equal(t, "prod", got["chart"], "still the chart's name")
+	assert.Equal(t, "suite/prod", got["chartPackage"])
+	assert.Equal(t, "110.0.4", got["heldChartBase"], "read at the intake in the package")
+
+	_, err = route.Run(bg, tree, &recorder{order: &[]string{}}, target, "v1.0.1", "abc", "/work", func(context.Context, Unit) error { return nil })
+	require.NoError(t, err)
+	assert.Equal(t, "url: https://github.com/acme/prod/releases/download/v1.0.1/prod-1.0.1.tgz\n"+
+		"crd: https://github.com/acme/prod/releases/download/v1.0.1/prod-crd-1.0.1.tgz\n"+
+		"version: 110.0.5\n", tree["packages/suite/prod/package.yaml"])
 }
 
 func TestALandingsFloorIsReadFromTheReleasesChart(t *testing.T) {

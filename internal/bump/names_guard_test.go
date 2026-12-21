@@ -25,7 +25,11 @@ func everyName(names ...[]string) string {
 // render each place with every name it allows, through the engine's own renderers,
 // so a name that validation accepts and a renderer does not supply fails here.
 func TestEachPlaceOfTheEngineRendersEveryNameTheAccountLetsItRead(t *testing.T) {
-	t.Run("an Edit's steps and env, of a landing", func(t *testing.T) {
+	t.Run("an Edit's steps and env, of a landing, its location and its intake", func(t *testing.T) {
+		location, err := templates.Render(everyName(templates.LandingAtVars)+".yaml", map[string]string{
+			"consumer": "charts", "consumerRepo": "acme/charts", "line": "v2.15", "branch": "dev-v2.15", "stage": "dev", templates.ChartPackageName: "prod",
+		})
+		require.NoError(t, err)
 		g := chaintest.Load(t,
 			chaintest.Lines("v2.16", "v2.15"),
 			chaintest.Doc("Project", "prod", "", "  repo: {name: acme/prod, managedBy: orbs}\n"),
@@ -34,7 +38,7 @@ func TestEachPlaceOfTheEngineRendersEveryNameTheAccountLetsItRead(t *testing.T) 
 			chaintest.Doc("Project", "charts", "", "  repo: {name: acme/charts}\n  branches:\n    layout: perLine\n    stages: [dev]\n    lines: [{line: v2.15, branch: {dev: dev-v2.15}}]\n"+
 				"    intake: {helmChart: {version: {file: \""+everyName(templates.IntakeVars)+".yaml\", key: version}}}\n"),
 			chaintest.Doc("Stream", "chart", "{project: charts}", "  scheme: chartVersion\n  lines: [{line: v2.15, floor: 110}]\n"),
-			chaintest.Doc("Holding", "lands", "{project: charts, artifact: chart}", "  at: {file: package.yaml, key: url}\n  holds: {kind: release, form: \"<% url %>\", stage: dev, accept: all}\n  landing: {pattern: upstreamPatch}\n"),
+			chaintest.Doc("Holding", "lands", "{project: charts, artifact: chart}", "  at: {file: '"+everyName(templates.LandingAtVars)+".yaml', key: url}\n  holds: {kind: release, form: \"<% url %>\", stage: dev, accept: all}\n  landing: {pattern: upstreamPatch}\n"),
 			chaintest.Doc("Edit", "e", "{holding: lands}", "  env: {NOTE: \""+everyName(templates.EnvVars)+"\"}\n"+
 				"  postEdit:\n    - {run: [echo, \""+everyName(templates.EditVars, v1alpha3.LandingNames)+"\"], commitTitle: \""+everyName(templates.EditVars, v1alpha3.LandingNames)+"\"}\n"),
 		)
@@ -44,9 +48,12 @@ func TestEachPlaceOfTheEngineRendersEveryNameTheAccountLetsItRead(t *testing.T) 
 		route := e.RoutesFrom(g.Project("prod"))[0]
 		targets, err := route.TargetsFor("v2.15")
 		require.NoError(t, err)
-		intake := "charts_acme/charts_v2.15_dev-v2.15_prod.yaml"
+		intake, err := templates.Render(everyName(templates.IntakeVars)+".yaml", map[string]string{
+			"consumer": "charts", "consumerRepo": "acme/charts", "line": "v2.15", "branch": "dev-v2.15", "chart": "prod", templates.ChartPackageName: "prod",
+		})
+		require.NoError(t, err)
 		tree := files{
-			"package.yaml": "url: https://github.com/acme/prod/releases/download/v1.0.0/prod-1.0.0.tgz\n",
+			location: "url: https://github.com/acme/prod/releases/download/v1.0.0/prod-1.0.0.tgz\n",
 			intake:         "version: 110.0.0\n",
 			"go.mod":       "module m\n\ngo 1.26.3\n",
 		}
