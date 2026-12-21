@@ -23,6 +23,9 @@ var (
 	ErrNotRepository = errors.New("not a git repository: no .git directory here")
 	// ErrDetachedHead is returned when HEAD is not a symbolic ref to a branch.
 	ErrDetachedHead = errors.New("HEAD is detached")
+	// ErrShallowHistory is returned when a walk reaches the edge of a shallow
+	// clone before it finds what it looks for, so the answer is not known.
+	ErrShallowHistory = errors.New("history ends at the edge of this shallow clone: it needs more history (a checkout with fetch-depth: 0)")
 )
 
 // Repo is a repository opened in a directory.
