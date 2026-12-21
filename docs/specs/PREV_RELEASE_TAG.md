@@ -19,6 +19,9 @@ The previous release is the newest tag on the branch: walking back from HEAD alo
 | `v0.0.13-rc.1` | `v0.0.13-rc.1` |
 | `main-abc1234` only | skipped, the walk goes on to an older commit |
 | no SemVer tag reachable | empty |
+| the walk reaches the edge of a shallow clone first | error |
+
+A shallow clone (a workflow checkout's default `fetch-depth: 1`) leaves out the commits past its edge, so a walk that reaches the edge without a SemVer tag cannot tell "no previous release" from "not fetched". That is an error saying the checkout needs more history, never an empty answer. A shallow clone whose walk finds a tag before the edge is answered as any other.
 
 HEAD itself counts: run after tagging, the tag just made is the answer. Run it before tagging, or pass the new tag.
 
@@ -51,14 +54,14 @@ gero repo prev-release-tag [NEXT_TAG]
 
 1. **Input.** The argument only; an empty one is the same as none. gero reads no environment for it: a workflow on a tag push passes `${{ github.ref_name }}` itself.
 2. **Not SemVer.** A `NEXT_TAG` that `Parse` rejects is an error, exit 1.
-3. **Tags.** Read from the repository found from the current directory upward. The checkout must have fetched history and tags (`fetch-depth: 0`). No repository is an error.
+3. **Tags.** Read from the repository found from the current directory upward. The checkout must have fetched history and tags (`fetch-depth: 0`). No repository is an error. Without `NEXT_TAG`, a walk that reaches the edge of a shallow clone before a SemVer tag is an error, exit 1, naming `fetch-depth: 0`.
 4. **Output.** One line on stdout, `prev_release_tag=<tag or empty>`, so a workflow appends it to `$GITHUB_OUTPUT`. No previous release is not an error: `prev_release_tag=` and exit 0.
 5. **Context:** either (read-only, no credentials).
 
 ## 3. Library
 
 * `internal/platform/semver` gets both rules as pure functions over tag names, no I/O: the highest SemVer tag of a set (the tags of one commit), and, given the parsed next version and every tag, the previous release.
-* The git adapter (`internal/platform/git/repo`) gets `NearestTagged(keep func(name string) bool) ([]string, error)`: walking first parents from HEAD, the tag names of the first commit that has a tag `keep` accepts, only those it accepts. Which tags count is the caller's rule, not git's. No commit at all is no tags, not an error.
+* The git adapter (`internal/platform/git/repo`) gets `NearestTagged(keep func(name string) bool) ([]string, error)`: walking first parents from HEAD, the tag names of the first commit that has a tag `keep` accepts, only those it accepts. Which tags count is the caller's rule, not git's. No commit at all is no tags, not an error. A walk that reaches a shallow commit (one the clone records as shallow, its parents not fetched) or a parent that is missing, before an accepted tag, returns `ErrShallowHistory`.
 * `internal/cli/prevreleasetag` picks the mode by the argument, reads tags through an interface it defines, calls the library and renders the line. It is tested with a fake.
 * `cmd/repo.go` holds the cobra command and a short `RunE`.
 
@@ -67,7 +70,7 @@ gero repo prev-release-tag [NEXT_TAG]
 Test first, per [TESTING](TESTING.md) and [`contributing/red-green-commits.md`](../contributing/red-green-commits.md).
 
 * **Library, highest of a set:** the rows of the first table in section 1, and a set with no SemVer tag (none).
-* **Git adapter, against temporary repositories:** the nearest tagged commit when HEAD is untagged, HEAD's own tags when it is tagged, several tags on one commit, lightweight and annotated, non-SemVer tags on a nearer commit than a SemVer one, a merge whose second parent is tagged nearer (not counted), no tags, no commits.
+* **Git adapter, against temporary repositories:** the nearest tagged commit when HEAD is untagged, HEAD's own tags when it is tagged, several tags on one commit, lightweight and annotated, non-SemVer tags on a nearer commit than a SemVer one, a merge whose second parent is tagged nearer (not counted), no tags, no commits. Against shallow clones: the tag inside the clone found, a tag only past the edge (`ErrShallowHistory`), no tags fetched (`ErrShallowHistory`).
 * **Library, with `NEXT_TAG`, table test:** every row of the second table in section 1, plus: a stable `NEXT_TAG` with only prereleases below it (empty), a prerelease `NEXT_TAG` whose own version has higher prereleases only (the previous stable), `NEXT_TAG` present in the tags, tags without `v` mixed with tags with it, non-SemVer tags skipped.
 * **CLI, with a fake repository:** no argument (nearest tagged commit), empty argument (same), argument (version rule), non-SemVer argument (error), listing failure returned, empty result rendered as `prev_release_tag=`.
 * **`cmd`, wiring only:** the line on stdout for a temporary repository's tags.
