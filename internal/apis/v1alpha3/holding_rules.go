@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/rancher/orbs-automation/internal/platform/config"
 	"github.com/rancher/orbs-automation/internal/platform/templates"
@@ -65,6 +66,9 @@ func (h *Holding) Validate(_ config.Context, r *config.Report) {
 		} else {
 			oneOf(r, "spec.landing.pattern", l.Pattern, PatternFollowUpstream, PatternUpstreamPatch)
 		}
+		if l.Package != "" && !isPackage(l.Package) {
+			r.Errorf("spec.landing.package", "%q must be a package: parts of lowercase letters, digits and dashes, joined by /", l.Package)
+		}
 	}
 
 	kindOK := oneOf(r, "spec.holds.kind", holds.Kind, HoldsRelease, HoldsCommit, HoldsBranch, HoldsSeries)
@@ -100,6 +104,17 @@ func atPath(i, n int) string {
 	return fmt.Sprintf("spec.at[%d]", i)
 }
 
+// isPackage reports whether a landing's package is one: relative, its parts each a
+// slug, joined by /.
+func isPackage(pkg string) bool {
+	for part := range strings.SplitSeq(pkg, "/") {
+		if !slug.MatchString(part) {
+			return false
+		}
+	}
+	return true
+}
+
 func (h *Holding) validateLocation(r *config.Report, base string, at At) {
 	holds := h.Spec.Holds
 	for path, text := range map[string]string{base + ".file": at.File, base + ".key": at.Key} {
@@ -107,12 +122,16 @@ func (h *Holding) validateLocation(r *config.Report, base string, at At) {
 			r.Errorf(path, "is required")
 			continue
 		}
-		if err := templates.Validate(text, templates.AtVars); err != nil {
+		if err := templates.Validate(text, templates.LandingAtVars); err != nil {
 			r.Errorf(path, "%v", err)
 			continue
 		}
-		if uses, _ := templates.Placeholders(text); slices.Contains(uses, "stage") && holds.Stage == "" && len(holds.Stages) == 0 {
+		uses, _ := templates.Placeholders(text)
+		if slices.Contains(uses, "stage") && holds.Stage == "" && len(holds.Stages) == 0 {
 			r.Errorf(path, "reads <%% stage %%>, so holds.stage or holds.stages must say which stage")
+		}
+		if slices.Contains(uses, templates.ChartPackageName) && h.Spec.Landing == nil {
+			r.Errorf(path, "reads <%% %s %%>, which only a Holding with a landing gives", templates.ChartPackageName)
 		}
 	}
 	oneOf(r, base+".format", at.Format, FormatYAML, FormatDockerfile, FormatGoMod, FormatRegex)
@@ -142,10 +161,10 @@ func (h *Holding) validateOverlap(r *config.Report) {
 // one capture group. The key is a template, so it is rendered with sample values
 // first, as the engine renders it with the real ones.
 func checkPattern(r *config.Report, path, key string) {
-	if key == "" || templates.Validate(key, templates.AtVars) != nil {
+	if key == "" || templates.Validate(key, templates.LandingAtVars) != nil {
 		return // said already
 	}
-	rendered, err := templates.Render(key, map[string]string{"line": "v0.0", "stage": "stage", "branch": "branch"})
+	rendered, err := templates.Render(key, map[string]string{"line": "v0.0", "stage": "stage", "branch": "branch", templates.ChartPackageName: "package"})
 	if err != nil {
 		return
 	}

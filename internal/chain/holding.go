@@ -138,6 +138,15 @@ func (h *Holding) Landing() string {
 // landing's package, else the chart's name (its first part's); empty for a
 // holding that is no landing.
 func (h *Holding) ChartPackage() string {
+	l := h.Doc.Spec.Landing
+	switch {
+	case l == nil:
+		return ""
+	case l.Package != "":
+		return l.Package
+	case h.artifact != nil:
+		return h.artifact.Ref()
+	}
 	return ""
 }
 

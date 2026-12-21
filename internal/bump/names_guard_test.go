@@ -54,8 +54,8 @@ func TestEachPlaceOfTheEngineRendersEveryNameTheAccountLetsItRead(t *testing.T) 
 		require.NoError(t, err)
 		tree := files{
 			location: "url: https://github.com/acme/prod/releases/download/v1.0.0/prod-1.0.0.tgz\n",
-			intake:         "version: 110.0.0\n",
-			"go.mod":       "module m\n\ngo 1.26.3\n",
+			intake:   "version: 110.0.0\n",
+			"go.mod": "module m\n\ngo 1.26.3\n",
 		}
 
 		_, err = route.EnvOf(bg, tree, targets[0], "v1.0.1")

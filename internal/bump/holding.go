@@ -111,11 +111,15 @@ type Place struct {
 
 // PlacesOf renders where a holding is found for a line and a branch of the
 // consumer, one place for each of its locations that exists for the line: the
-// file and key with the line, the holding's stage and the branch. A location
-// limited to other lines is left out, so a holding can have none for a line.
+// file and key with the line, the holding's stage and the branch, and a landing's
+// package. A location limited to other lines is left out, so a holding can have
+// none for a line.
 func PlacesOf(h *chain.Holding, line, branch string) ([]Place, error) {
 	vars := targetVars(h.Holder(), line, branch)
 	vars["stage"] = h.Stage()
+	if pkg := h.ChartPackage(); pkg != "" {
+		vars[templates.ChartPackageName] = pkg
+	}
 	var places []Place
 	for _, at := range h.Locations() {
 		if !at.AppliesTo(line) {

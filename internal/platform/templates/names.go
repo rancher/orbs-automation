@@ -45,9 +45,9 @@ var (
 	// AtVars: a Holding's at.file and at.key.
 	AtVars = Join(TargetNames, LocationNames)
 	// LandingAtVars: the at.file and at.key of a Holding with a landing.
-	LandingAtVars = Join(AtVars)
+	LandingAtVars = Join(AtVars, []string{ChartPackageName})
 	// IntakeVars: a branch block's intake file and key.
-	IntakeVars = Join(TargetNames, []string{"chart"})
+	IntakeVars = Join(TargetNames, []string{"chart", ChartPackageName})
 	// FormVars: a Holding's holds.form, for a release.
 	FormVars = Join(ReleaseNames, TargetNames, ArtifactNames)
 	// SeriesFormVars: a Holding's holds.form, for a series, which is written with
