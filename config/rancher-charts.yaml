@@ -59,7 +59,7 @@ spec:
 ---
 # Shipping a BRO release into a charts v1 branch, in the order and with the commits of the team's push to charts: take
 # out the previous RC, write the URLs and the base, set the app version in the chart's patch so it still applies and
-# refresh the patches, regenerate the chart, and list the new version.
+# refresh the patches, regenerate the chart, and list the new version of the chart and its CRD chart.
 apiVersion: mechanics.gero/v1alpha3
 kind: Edit
 name: charts-bump-rancher-backup
@@ -74,9 +74,14 @@ spec:
     commitTitle: "chore(charts): Update <% chart %> package.yaml for <% tag %>"
   postEdit:
     - uses: {name: charts-v1-orbs-update}
+    - strategy:
+        name: chartsReleaseEntry
+        with: {charts: ["<% chart %>", "<% chart %>-crd"], chartBase: "<% chartBase %>"}
+        commitTitle: "chore(charts): Update release.yaml for <% chart %> <% chartBase %>+up<% version %>"
 ---
-# The ORBS team's charts v1 update after a chart's write (BRO): set the app version in the chart's patch so it still
-# applies and refresh the patches, regenerate the chart, and list the new version of the chart and its CRD chart.
+# The ORBS team's charts v1 update after a chart's write (BRO, PromFed): set the app version in the chart's patch so it
+# still applies and refresh the patches, and regenerate the chart, in its package. Which charts release.yaml lists is
+# each Edit's, after it.
 apiVersion: mechanics.gero/v1alpha3
 kind: Step
 name: charts-v1-orbs-update
@@ -91,9 +96,33 @@ spec:
     - {run: [make, patch, "PACKAGE=<% chartPackage %>", USE_CACHE=true], joinNext: true}
     - {run: [make, clean], commitTitle: "chore(charts): Refresh <% chart %> chart patches"}
     - {run: [make, charts, "PACKAGE=<% chartPackage %>", USE_CACHE=true], commitTitle: "chore(charts): Generate <% chart %> chart assets"}
+---
+apiVersion: graph.gero/v1alpha3
+kind: Holding
+name: charts-holds-promfed-chart
+refs: {project: rancher-charts, artifact: promfed-chart}
+spec:
+  at: {file: "packages/<% chartPackage %>/package.yaml", key: url, format: yaml}
+  holds: {kind: release, form: "<% url %>", stage: dev, accept: all, lines: {until: v2.15}}
+  landing: {pattern: followUpstream, package: rancher-monitoring/prometheus-federator}
+---
+apiVersion: mechanics.gero/v1alpha3
+kind: Edit
+name: charts-bump-prometheus-federator
+refs: {holding: charts-holds-promfed-chart}
+spec:
+  preEdit:
+    - strategy:
+        name: chartsRemovePreviousRC
+        with: {charts: ["<% chart %>"], base: "<% heldChartBase %>", upstream: "<% heldUpstream %>"}
+        commitTitle: "chore(charts): Remove previous RC <% chart %> <% heldChartBase %>+up<% heldUpstream %>"
+  action:
+    commitTitle: "chore(charts): Update <% chart %> package.yaml for <% tag %>"
+  postEdit:
+    - uses: {name: charts-v1-orbs-update}
     - strategy:
         name: chartsReleaseEntry
-        with: {charts: ["<% chart %>", "<% chart %>-crd"], chartBase: "<% chartBase %>"}
+        with: {charts: ["<% chart %>"], chartBase: "<% chartBase %>"}
         commitTitle: "chore(charts): Update release.yaml for <% chart %> <% chartBase %>+up<% version %>"
 ---
 # The Frameworks team's charts v1 update after a chart's write (webhook, remotedialer-proxy): regenerate the chart and
