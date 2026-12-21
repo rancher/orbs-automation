@@ -41,7 +41,7 @@ A block of `branches`:
 | `branch` | a map of stage to string | none | for `stageBranches` only, and required there: the branch of each stage; the keys are the block's `stages` |
 | `lines[]` | for `perLine`, `{line, branch}`; for `stageBranches`, a line id | required but for `single` | each line must be in `RancherLines`, and is in exactly one block of the Project |
 | `lines[].branch` | see below | omitted | `perLine` only |
-| `intake.helmChart.version` | `{file, key, format}` | none | the receiving repo's rule for a `helmChart` landing on the block's branches: where the chart's base version (`MAJOR.MINOR.PATCH`) is read and written. `file` and `key` are templates over `chartPackage`, the landing's package (`packages/<% chartPackage %>/package.yaml`); `format` as a Holding's |
+| `intake.helmChart.version` | `{file, key, format}` | none | the receiving repo's rule for a `helmChart` landing on the block's branches: where the chart's base version (`MAJOR.MINOR.PATCH`) is read and written. `file` and `key` are templates over `chartPackage`, the landing's package (`packages/<% chartPackage %>/package.yaml`), and `chart`, the chart's name; `format` as a Holding's |
 | `pullRequests.title`, `.labels`, `.botLabels` | as on the Project | the Project's | override the Project's for the lines of the block |
 
 `branch` has four forms:
@@ -226,7 +226,7 @@ A composite step: a sequence of steps that several Edits share, written once ([G
   |---|---|
   | an Artifact's `name` and `file` | the release's names |
   | a Holding's `at.file` and `at.key` | the target's names, but `<% goToolchain %>`, `<% stage %>`, and `<% chartPackage %>` for a Holding with a `landing` |
-  | a branch block's `intake` `file` and `key` | the target's names, but `<% goToolchain %>`, and `<% chartPackage %>` |
+  | a branch block's `intake` `file` and `key` | the target's names, but `<% goToolchain %>`, `<% chart %>` and `<% chartPackage %>` |
   | a Holding's `holds.form` | the release's, the target's but `<% goToolchain %>`, and the artifact's; for a series, which is written with no release, the target's but `<% goToolchain %>` and the series' |
   | an Edit's `env` | the release's and the target's |
   | an Edit's `run`, `with` and `commitTitle` | the release's, the target's but `<% goToolchain %>`, the artifact's (its first holding's), and its landing's when it follows one |
