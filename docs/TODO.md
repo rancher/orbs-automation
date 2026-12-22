@@ -367,20 +367,19 @@ A repo owns its workflow templates, its `gero.yaml` says which go to which lines
     - [ ] A `push`, `pull_request` or tag workflow limited to release lines passes.
     - [ ] BRO's two push-to-charts flavours at one path, only one of which reaches main, pass.
 
-- [ ] **[CHORE] Merge BRO's `workflows sync` PRs and remove the prototype's files** `#P2`
+- [ ] **[CHORE] Remove the prototype's workflow files from BRO's branches** `#P2`
   - **Effort:** S
-  - **Context:** BRO's templates and `gero.yaml` are on `automation-core`; its branches hold the prototype's files. `sync` leaves a file no `GERO.md` lists, so `deploy-workflows.yml` and `stage-charts.yaml` are removed by hand. Run after the BRO check in [VERIFY](VERIFY.md).
-  - **Target Files:** the BRO repo
+  - **Context:** Every live branch holds the rendered workflows and their `GERO.md`. `sync` leaves a file no `GERO.md` lists, so the prototype's are removed by hand: `deploy-workflows.yml` on `main` and `release/v11.x`, and `stage-charts.yaml` on `main`.
+  - **Target Files:** the BRO repo's `.github/workflows/`
   - **Dependencies:** None
   - **Acceptance Criteria:**
-    - [ ] Each live branch holds the rendered workflows and their `GERO.md`.
     - [ ] No live branch holds `deploy-workflows.yml` or `stage-charts.yaml`.
 
 - [ ] **[FEAT] Run `gero workflows sync` on a schedule in CI** `#P2`
   - **Effort:** M
   - **Context:** How often, and how long to wait after an action's release (`minimumReleaseAge`), is an open question in WORKFLOWS.
   - **Target Files:** a workflow template on BRO's `automation-core`, `docs/design/WORKFLOWS.md`
-  - **Dependencies:** Make `gero workflows sync` never move a value back; Merge BRO's `workflows sync` PRs and remove the prototype's files
+  - **Dependencies:** Make `gero workflows sync` never move a value back; Remove the prototype's workflow files from BRO's branches
   - **Subtasks:**
     - [ ] Settle the cadence and the release-age wait, and remove the open question.
   - **Acceptance Criteria:**
