@@ -1,6 +1,6 @@
 # Doctor
 
-**Status:** implemented, except the exit code 2 for a usage error (see [Not built yet](#not-built-yet)).
+**Status:** implemented, except the exit code 2 for an unknown check name (see [Not built yet](#not-built-yet)).
 
 `gero doctor` checks that a developer's workstation is set up to use `gero`, and says how to fix what is not. It is the first thing to run when something is off, and the output is meant to be pasted into an issue. Flags and the command tree are in [CLI_FRAMEWORK](CLI_FRAMEWORK.md); output rules are in [CLI_OUTPUT](CLI_OUTPUT.md).
 
@@ -127,7 +127,7 @@ Follows [TESTING](TESTING.md).
 
 ## Not built yet
 
-* The exit-code helper: until it exists a usage error, such as an unknown check name, exits 1, not 2.
+* An unknown check name exits 1, not 2: it is returned as a plain error, not a usage error.
 * Checks for what later features need: token permissions for opening pull requests, access to the tracker repo, push access to each fork, and clones far behind upstream.
 * A check that builds the update engine and reports its errors, so a strategy that cannot run is reported by `gero doctor` as it is by `gero config validate`.
 * A warning under `--online` when a newer `gero` release exists.

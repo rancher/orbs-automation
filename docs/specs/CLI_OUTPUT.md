@@ -54,9 +54,9 @@ Styling is lipgloss v2, behind `internal/ui/style`. The line editor is `ergochat
 
 ## Not built yet
 
-* A shared yes/no confirmation in `internal/ui`: `ship`, `repo tag`, `shell install` and `doctor self-update` each ask their own.
+* A shared yes/no confirmation in `internal/ui`: the conveyor's prompt (`internal/cli/proposer`, used by `ship`, `ci:ship`, `repo sync`, `repo backport` and `workflows sync`), `repo tag`, `shell install` and `doctor self-update` each ask their own.
 * The final report of `ship` appended to `$GITHUB_STEP_SUMMARY` in CI, which belongs to `ci:ship`.
-* The logger handed to every command: `ship` gets one built in `cmd/`, and the others do not log yet.
+* One logger built once and handed to every command through the context: the settings loader, `ship`, `ci:ship`, `repo sync`, `repo backport` and `workflows sync` each build their own in `cmd/`.
 * A pty harness that tests the REPL and the prompts in a terminal. They are verified by hand on a real terminal today, since tests run without one. It needs a dependency decision in [DEPENDENCY_POLICY](DEPENDENCY_POLICY.md).
 
 ## Open questions

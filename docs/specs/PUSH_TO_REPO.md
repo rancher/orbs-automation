@@ -43,7 +43,7 @@ An Artifact can pin others: a wrangler release goes with the lasso its `go.mod` 
 * **The files** are the ones of the wrangler Holding for the line, and a file that does not require the module is skipped.
 * **The ownership gate** is the one for the producer named. With `--to` naming a consumer the team owns or one that is shared, the companion, though another team's, ships with it.
 * **The pinned Artifact alone** is shipped as any release: `gero ship lasso v0.2.7 --to bro` writes that tag in the files the pins make in the consumer, and as a floor, so it never lowers a version. It does not yet check the tag against what the consumer's wrangler requires.
-* **Not here yet:** a warning for a lasso below what the consumer's wrangler requires, and `gero repo status` saying so, which are open ([TOOLING_GOALS](../design/TOOLING_GOALS.md)).
+* **Not here yet:** a warning in `gero ship` for a lasso below what the consumer's wrangler requires. `gero repo status` reports it from the go.mod of the wrangler the consumer holds ([TOOLING_GOALS](../design/TOOLING_GOALS.md)).
 
 ## Shipping another team's release
 
@@ -239,7 +239,7 @@ Creating, finding and closing PRs, and commenting and labelling them, is one ser
 
 ## Errors and exit codes
 
-Outcomes are typed, with a closed status and the step they happened in, so wording is generic and carries config values and no project's own phrasing. The command exits 0 when every branch is `opened`, `refreshed`, `committed`, `already up to date` or `already open`, and 1 when any branch is blocked or failed, or the preconditions stopped the run. A usage or config error should be 2, which waits for the exit-code helper ([CLI_FRAMEWORK](CLI_FRAMEWORK.md#4-exit-codes)).
+Outcomes are typed, with a closed status and the step they happened in, so wording is generic and carries config values and no project's own phrasing. The command exits 0 when every branch is `opened`, `refreshed`, `committed`, `already up to date` or `already open`, and 1 when any branch is blocked or failed, or the preconditions stopped the run. A usage error exits 2, and so should a config error, which has no type of its own yet and exits 1 ([CLI_FRAMEWORK](CLI_FRAMEWORK.md#4-exit-codes)).
 
 ## Testing
 
@@ -249,10 +249,11 @@ Table tests with a fake GitHub client, a local bare repository as the remote, an
 
 * A way to name a step's commit, or fold it into the previous one, which is the first knob to add if a project needs it; built only if someone asks.
 * `gero ci:ship` ([CI_SHIP](CI_SHIP.md)).
-* Closing superseded PRs, the plan and the publish steps as tasks. Making the branch is the `createbranch` task, the edit and its commits are `bumpcommit`, pushing is `pushbranch` and opening and labelling the PR is `createpr`; the other steps work today inside `internal/proposal`, the conveyor that `ship` shares with `repo sync` ([PROPOSAL](PROPOSAL.md)), and moving each to `internal/task/` changes no behavior and none of this spec, apart from this list ([PROJECT_LAYOUT](PROJECT_LAYOUT.md#tasks-single-actions-that-compose)).
+* Closing superseded PRs, the plan and the publish steps as tasks. Making the branch is the `createbranch` task, the edit and its commits are `bumpcommit`, pushing is `pushbranch` and opening and labelling the PR is `createpr`; the other steps work today inside `internal/proposal`, the conveyor that `ship` shares with `repo sync`, `repo backport` and `workflows sync` ([PROPOSAL](PROPOSAL.md)), and moving each to `internal/task/` changes no behavior and none of this spec, apart from this list ([PROJECT_LAYOUT](PROJECT_LAYOUT.md#tasks-single-actions-that-compose)).
 * `from: producer` and `from: central` for steps, which need the producer's checkout and the bundle.
 * `--line` across lines that are held on different streams (`--line v2.15,v2.16` for wrangler into BRO): it is refused today, since one run ships one release, and fanning out needs a resolution of each route of its own.
-* A warning on `gero ship lasso` when its tag is below what the consumer's wrangler requires, which needs the go.mod of the wrangler the consumer holds.
+* A warning on `gero ship lasso` when its tag is below what the consumer's wrangler requires, from the read `gero repo status` makes of the go.mod of the wrangler the consumer holds.
+* The run record line in the PR body; its CI form, the workflow run URL, is in [CI_SHIP](CI_SHIP.md).
 * Finding an existing bump PR by its marker without listing the newest 100 open PRs of the base (`pulls.DefaultMax`): on a busy base an older PR of the bump is missed.
 
 ## Open questions
