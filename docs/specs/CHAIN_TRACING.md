@@ -23,7 +23,7 @@ Our own hop is the first one. The others are the release team's, and `gero` read
 The chain is traced from its far end back, one stretch at a time:
 
 1. **Assets and Rancher.** What Rancher holds in `defaultAssetsImage`, which Assets tag that is, and the reverse: which Rancher branches hold a given Assets tag. It establishes the shared release scheme, observed edges and stewardship.
-2. **Charts to Assets.** Which charts commit an Assets tag was built from, the dev and stable tiers of `rancher/charts`, and the walk through several hops.
+2. **Charts to Assets.** Which charts commit an Assets tag was built from, and the dev and stable tiers of `rancher/charts`.
 3. **Our projects to charts.** BRO's tag into a charts bump, one Edit ([UPDATE_ENGINE](../design/UPDATE_ENGINE.md)).
 
 ## What the config says
@@ -115,20 +115,21 @@ The landing's `<% chart %>` names the chart (`rancher-backup`), and the strategi
 * **`gero repo status`** of a project shows what each consumer branch holds of its releases, and what it takes from each source. For Assets and Rancher that is the Assets tag held on each listed line, whether it is behind the newest release or dev tag (by date), and the stage held in `--json`. The same read gives both directions. A project whose lines are in its tags has a row for each line it lists, with its newest release tag as latest stable and a newer dev tag as latest pre-release, and no state or next tag ([REPO_STATUS](REPO_STATUS.md)). A hop that cannot be read is reported on its own and the rest is still shown.
 * **A line with only a prerelease** is shown in Sources and Consumers: it is held against the newest release, and the latest stable column is empty, since no stable exists to compare with.
 * **`gero lines resolve`** shows Assets as a source of Rancher on the lines Assets lists and says nothing of it on the others ([LINES_RESOLVE](LINES_RESOLVE.md)). It reads the config and never the network.
-* **Planned:** `lines resolve` shows a line's chain as a tree from the hub back through every hop, with a hop that does not fit the line reported as a gap where it breaks, and `repo status` follows the chain to a depth that `--depth` caps. An observed hop is marked as observed.
+* **Two readings of one network.** `lines resolve` is the coarse reading: projects joined on the line, from the config alone, for every line. `repo status` is the refined one: rooted at a project, for each of its lines, what each branch holds on the host, one hop out. The refined reading shows no edge the coarse one lacks; a hop it cannot read is reported as unreadable.
+* **Planned:** `lines resolve` shows a line's slice of the network from the hub through every hop, with a hop that does not fit the line reported as a gap where it breaks, and an observed hop marked as observed.
 
 ## Where it lives
 
 * `internal/apis/v1alpha3` holds `managedBy`, the scheme of a stream, the stages and a holding's stage, and validates them. `internal/chain` answers the branch of a line, the stream and line of a tag, and who holds what ([CHAIN_MODEL](../design/CHAIN_MODEL.md)).
 * `internal/calver` and `internal/tagscheme` are above. `internal/ship` refuses a producer the active team does not own, unless `--to` names a consumer it owns or one that is `shared` and asks the scheme for releases, lines and order; `internal/cli/repostatus` asks it for a project's latest tags.
-* **The walk (planned):** a pure, cycle-safe walk over the chain's graph that returns a tree and follows each project's own holdings by line. It asks the graph for holdings and a small reader interface for what a hop holds, with fakes in tests, and `internal/cli/linesresolve` and `internal/cli/repostatus` use it.
+* **The walk (planned):** a pure, cycle-safe query that returns the slice of the network a node reaches for a line, as a subgraph, through the `holds` edges whose Holding applies to the line and the `pins` edges ([CHAIN_MODEL](../design/CHAIN_MODEL.md#the-graph-as-nodes-and-edges)). The subgraph query is `internal/platform/graph`'s, and `internal/chain` gives it the line. `internal/cli/linesresolve` uses it, and reads no host.
 
 ## Not built yet
 
 * Reading a commit holding at a ref (`assets-pins-charts`): it needs the charts v2 branches, which the `stageBranches` block will say ([O14](../design/CONFIG_UNITS.md#o14-how-does-a-repos-branch-layout-change-for-some-lines-only)). A branch holding is read (`rancher-follows-charts-branch`, for the lines it is for), and the commit behind the branch it names, as an estimate, is not built.
 * Reading the commit pinned in `lock.yaml` at a ref and comparing it with the head of the stage's branch.
 * Confirming where Rancher holds the charts branch for each line, with a test that reads it.
-* The walk through several hops, the tree in `lines resolve` and `--depth`.
+* The walk through several hops, and the slice it returns in `lines resolve`.
 * Checking a held tag's stage against the release team's rule.
 * The `chartVersion` scheme in `internal/tagscheme` and the read of a chart's index: the `rancher-charts` stream names it and `tagscheme.ForStream` answers that it is not built. The branch heads of a project whose scheme is not built are shown all the same.
 * A line's release picked by its `floor`, which waits for the `chartVersion` scheme.
