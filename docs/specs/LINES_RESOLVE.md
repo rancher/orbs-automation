@@ -32,7 +32,7 @@ No gaps.
 
 ## Not built yet
 
-* Following the chain beyond one hop, such as `ob-team-charts` into `charts` into `rancher` (`also` lists the project and its own links today; it does not connect them back to the hub). The walk follows each project's own holdings by line and assumes no fixed path, is safe on cycles, prints a tree and takes `--depth`; it is the walk of [CHAIN_TRACING](CHAIN_TRACING.md).
+* Following the chain beyond one hop. `also` lists a project and its own links, and follows only release holdings, so on v2.15 `rancher-charts` takes from BRO but does not connect to `rancher`, whose link to it is a branch holding (`rancher-follows-charts-branch`), and on v2.16 it does not connect to `rancher-assets`, whose link to it is a commit holding (`assets-pins-charts`). The walk takes the slice of the network the hub reaches through the Holdings of every kind that apply to the line and through the pins. The slice is a subgraph, not a tree: it is shown from the hub with a node met again named and not expanded, `--depth` bounds it, and `--json` carries its nodes and edges. It is the walk of [CHAIN_TRACING](CHAIN_TRACING.md).
 
 ## Open questions
 

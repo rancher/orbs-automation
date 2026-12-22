@@ -120,7 +120,7 @@ Package names beyond these are decided with the code that needs them. A package 
 
 **Pipes between commands.** Chaining in Go is the pipe. Chaining at the shell, one `gero` run reading what the last printed, needs nothing new in the layout: a task's `--json` output is its `Output`, and a later flag that reads an `Input` from a file or stdin would complete it. That flag is not designed. `gero repl` has no pipes ([REPL](REPL.md#boundaries)), and gadgets reach it as commands in the same tree.
 
-**Why.** `ship` already does these steps, but through an unexported `resolution` and a `Publisher` and `Executor` that carry the whole configuration, and through `ship.Git` and `ship.Remote`, which are wide interfaces for a test to fake. Only `Prepare`, `Apply.Run` and the `Work` lifecycle in `internal/ship` are exported and usable on their own today, and `Apply.Run` still needs a `*Work` and the update dispatcher's invocation. Splitting by action keeps each interface to what one action calls, lets an engineer run a part of a process without the whole of it, and keeps testing and coverage per action.
+**Why.** `ship` already does these steps, but through an unexported `resolution` and a `Publisher` and `Executor` that carry the whole configuration, and through `proposal.Git` and `proposal.Remote`, which are wide interfaces for a test to fake. Only `Prepare`, `Apply.Run` and the `Work` lifecycle in `internal/ship` are exported and usable on their own today, and `Apply.Run` still needs a `*Work` and the update dispatcher's invocation. Splitting by action keeps each interface to what one action calls, lets an engineer run a part of a process without the whole of it, and keeps testing and coverage per action.
 
 ## 3. Dependency direction
 
@@ -172,7 +172,7 @@ Package names beyond these are decided with the code that needs them. A package 
 * A shared yes/no confirmation in `internal/ui`: `ship`, `repo tag`, `shell install` and `doctor self-update` each ask their own `[y/N]` through the style renderer ([CLI_OUTPUT](CLI_OUTPUT.md)).
 * A task for closing superseded PRs, with the plan and the publish steps, moved out of `internal/ship`.
 * Commands for `pushbranch`, `createpr` and `bumpcommit`, which are use cases without names ([TASK_COMMANDS](TASK_COMMANDS.md#use-cases-not-yet-commands)): built only if someone asks. `gero repo branch` and `gero repo tag` run `createbranch` and `createtag` alone.
-* Narrowing `ship.Git` and `ship.Remote` now that the tasks define what they call: both still carry every method any task needs.
+* Narrowing `proposal.Git` and `proposal.Remote` to what the conveyor itself calls, once closing superseded PRs, the plan and the publish steps are tasks: each task package already declares the narrow interface it calls, and these two still carry every method the conveyor hands to them.
 
 ## Open questions
 

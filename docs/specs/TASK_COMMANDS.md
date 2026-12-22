@@ -90,7 +90,7 @@ Each is built only if someone asks.
 
 * The use cases above as commands, under names not chosen, when a second caller needs one.
 * `gero repo branch --from <ref>`, for cutting the branch off something other than the head of the line, a branch or a tag.
-* A branch shorthand with `@`, sharing `resolvePushTarget` between the push and PR use cases, and a config setting for a step's commit.
+* A branch shorthand with `@`, sharing `proposal.ResolvePushTarget` between the push and PR use cases, and a config setting for a step's commit.
 
 ## Open questions
 

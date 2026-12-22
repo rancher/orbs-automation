@@ -59,7 +59,7 @@ v1.0.0 is about **automation we trust**: `gero` does real work in place of scrip
 
 The chain `kuberlr-kubectl` to BRO to `rancher/charts` to `rancher/rancher`, one `gero ship` for each hop, with the tag step between hops by hand ([CHAIN_TRACING](specs/CHAIN_TRACING.md)).
 
-* Reading what a commit or branch holding holds, the charts hop through the Assets image, the walk through several hops in `lines resolve` and `repo status`, and the check of a held tag's stage.
+* Reading what a commit or branch holding holds, the charts hop through the Assets image, and the check of a held tag's stage.
 
 ### Confidence in the foundation
 
@@ -79,7 +79,7 @@ The chain `kuberlr-kubectl` to BRO to `rancher/charts` to `rancher/rancher`, one
 
 ### Decides before v1.0.0
 
-Final kind and field names; how the path through `rancher/charts` into `rancher/rancher` is walked; how producers align on consumer PR conventions.
+Final kind and field names; how producers align on consumer PR conventions.
 
 ---
 
@@ -88,7 +88,7 @@ Final kind and field names; how the path through `rancher/charts` into `rancher/
 Themes in rough dependency order, not promises. Only stable tags are released.
 
 * **More repos off their scripts.** The same `ci:ship` for other producers, and `gero repo tag` as a workflow step behind a sign-off.
-* **Checks over the chain** ([TOOLING_GOALS](design/TOOLING_GOALS.md)): stable readiness and line consistency, read-only, on the walk.
+* **Checks over the chain** ([TOOLING_GOALS](design/TOOLING_GOALS.md)): the walk through several hops in `lines resolve`, then stable readiness and line consistency, read-only, on it.
 * **Tracking issues:** a versioned state block, a read-only rendered view and labels including stale, with fixture-driven tests ([METADATA](specs/METADATA.md)).
 * **The reconciler:** `gero ci:reconcile` on a cron and on `repository_dispatch`, per-operation locks and backoff, observing human-pushed tags first.
 * **The chain in CI**, tracked end to end, beside and then replacing today's scripts.

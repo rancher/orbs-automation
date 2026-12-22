@@ -43,7 +43,7 @@ type ConsumerHoldings struct {
 //     git.LatestReleases).
 //  2. The open PR that bumps the branch, so "behind" can say a bump is proposed.
 //     gero ship finds it with pulls.Service (OpenForBase and OpenForHead) and the
-//     marker (ParseMarker, decidePublish in publish.go); reuse those, as a tier of
+//     marker (proposal.ParseMarker, proposal.DecidePublish); reuse those, as a tier of
 //     its own behind a flag, since it costs a request for each branch and needs
 //     the token a private repository needs.
 type Holding struct {

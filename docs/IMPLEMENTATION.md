@@ -74,7 +74,7 @@ Evidence: [scc-operator](projects/scc-operator.md), [rancher-charts](projects/ra
   4. **Steps around the write:** an Edit's ordered `preEdit` and `postEdit` lists, run as argument lists (never a shell string), each limited to the lines it applies to.
 * **PR conventions** come from a per-consumer `pullRequests` block (title, branch prefix, labels) plus a stable key for reusing an open PR. Use deterministic branch names, not epoch suffixes. Producers are standardized on the consumer's own conventions (for example the `rancher/charts` PR title format).
 * `rancher/charts`' own `auto-bump` workflows do not fit most of our use cases and are out of scope.
-* **Preconditions and fan-out.** Check that the image or release asset exists and that the target branch is not frozen before opening a PR. A fan-out to several branches reports per-target state and tolerates partial failure.
+* **Preconditions and fan-out.** Check that the image or release asset exists before opening a PR. A code freeze is not checked: a frozen branch still gets its PR, ready for when it thaws ([CHAIN_TRACING](specs/CHAIN_TRACING.md)). A fan-out to several branches reports per-target state and tolerates partial failure.
 * **Whether the tracker builds the full chain up front or reads hop by hop** depends on the question being asked. It is an implementation choice driven by requirements and performance.
 * **Avoid:** `eval` of commands read from a downstream repo, tag triggers of `*` with no format check, fork guards scattered through workflows, and undefined variables feeding checkouts.
 
