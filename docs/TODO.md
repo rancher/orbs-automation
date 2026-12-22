@@ -57,7 +57,6 @@ One chain runs `kuberlr-kubectl`, BRO, `rancher/charts`, `rancher/rancher`. Chai
 * **S: Show the commit behind a held branch in the Follows section of `repo status`,** as an estimate: the newest commit of the branch at or before the time of the holder's own commit. Done when a Follows row shows it, labelled as an estimate. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
 * **M: Read the commit pinned in `lock.yaml` at a ref and compare it with the head of the stage's branch.** Done when `repo status` says whether the newest Assets tag was built from today's charts branch.
 * **S: Confirm where Rancher holds the charts branch.** Before v2.16 it is `CHART_DEFAULT_BRANCH` in `package/Dockerfile`; find the file and key for v2.16 and later. Done when each line's holding names the right file and key and a test reads it.
-* **L: Walk several hops in `gero lines resolve` and `gero repo status`.** The walk is safe on cycles, prints a tree, and takes `--depth`. Done when `ob-team-charts`, `charts` and `rancher` appear as one connected path for a line. [LINES_RESOLVE](specs/LINES_RESOLVE.md)
 * **M: Check a held tag's stage against the release team's rule.** The rule comes from the release team. Done when a mismatch is reported by `repo status` or the walk.
 
 ### Charts automation
@@ -144,7 +143,8 @@ A repo owns its workflow templates, its `gero.yaml` says which go to which lines
 
 Read-only, on the walk. [TOOLING_GOALS](design/TOOLING_GOALS.md)
 
-* **L: Check stable readiness:** would a stable Rancher build be valid with what Rancher holds? Needs the multi-hop walk. Done when the answer names what blocks it and how many projects were traced.
+* **M: Walk several hops in `gero lines resolve`.** For each line, the slice of the network the hub reaches through the Holdings that apply to the line, of every kind, and the pins: a subgraph, rendered from the hub with a node met again named and not expanded, bounded by `--depth`, its nodes and edges in `--json`. Config only. Done when on v2.15 `kuberlr-kubectl`, BRO, `rancher-charts` and `rancher` are one connected slice, through `rancher-follows-charts-branch`, and on v2.16 `rancher-charts`, `rancher-assets` and `rancher` are, through `assets-pins-charts`. [LINES_RESOLVE](specs/LINES_RESOLVE.md)
+* **L: Check stable readiness:** would a stable Rancher build be valid with what Rancher holds? Needs the walk, read on the host along its slice. Done when the answer names what blocks it and how many projects were traced.
 * **M: Check line consistency:** does each hop hold a version of its own line? Done when a hop holding another line's version is reported with its path.
 
 ### Config and CLI
@@ -216,6 +216,7 @@ Not planned. Each is built if someone asks, and not before.
 
 * **GitHub hosts beyond github.com:** a `host` setting (`GERO_HOST`, `--host`) used by credentials and by the SSH URL of `gero repo clone`, and API base URLs for `*.ghe.com` and `github.localhost`. [GITHUB_ACCESS](specs/GITHUB_ACCESS.md)
 * **Commands for the steps of `ship` used alone:** push a branch, open a PR, make a bump commit, close superseded PRs. Wait for a second caller. [TASK_COMMANDS](specs/TASK_COMMANDS.md)
+* **`gero repo status --depth`:** Sources and Consumers followed past one hop, along the slice of [the walk](#checks-over-the-chain). `repo status` of each hop answers it today. [CHAIN_TRACING](specs/CHAIN_TRACING.md)
 * **`gero repo branch --from <ref>`.** [TASK_COMMANDS](specs/TASK_COMMANDS.md)
 * **A branch shorthand with `@`, sharing `resolvePushTarget`, and a config setting for a step's commit.**
 * **`gero doctor self-update --version`** to install a named release or roll back. [SELF_UPDATE](specs/SELF_UPDATE.md)
