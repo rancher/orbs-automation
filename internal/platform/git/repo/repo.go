@@ -23,6 +23,9 @@ var (
 	ErrNotRepository = errors.New("not a git repository: no .git directory here")
 	// ErrDetachedHead is returned when HEAD is not a symbolic ref to a branch.
 	ErrDetachedHead = errors.New("HEAD is detached")
+	// ErrShallowHistory is returned when a walk reaches the edge of a shallow
+	// clone before it finds what it looks for, so the answer is not known.
+	ErrShallowHistory = errors.New("history ends at the edge of this shallow clone: it needs more history (a checkout with fetch-depth: 0)")
 )
 
 // Repo is a repository opened in a directory.
@@ -136,6 +139,84 @@ func (r *Repo) NewestFirst() ([]string, error) {
 		names[i] = t.name
 	}
 	return names, nil
+}
+
+// NearestTagged walks first parents from HEAD and returns the names of the tags
+// of the first commit that has a tag keep accepts, only those keep accepts. A
+// repository with no commit, or no such tag, gives none and no error. A walk
+// that reaches the edge of a shallow clone first (a commit recorded as shallow,
+// or a missing parent) returns ErrShallowHistory: the tag may be past the edge.
+func (r *Repo) NearestTagged(keep func(name string) bool) ([]string, error) {
+	head, err := r.repo.Head()
+	if errors.Is(err, plumbing.ErrReferenceNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read HEAD: %w", err)
+	}
+	byCommit, err := r.tagsByCommit(keep)
+	if err != nil {
+		return nil, err
+	}
+	shallow, err := r.repo.Storer.Shallow()
+	if err != nil {
+		return nil, fmt.Errorf("read shallow commits: %w", err)
+	}
+	if len(byCommit) == 0 && len(shallow) == 0 {
+		return nil, nil
+	}
+	c, err := r.repo.CommitObject(head.Hash())
+	if err != nil {
+		return nil, fmt.Errorf("read HEAD commit: %w", err)
+	}
+	for {
+		if names := byCommit[c.Hash]; len(names) > 0 {
+			return names, nil
+		}
+		if slices.Contains(shallow, c.Hash) {
+			return nil, ErrShallowHistory
+		}
+		if c.NumParents() == 0 {
+			return nil, nil
+		}
+		c, err = c.Parent(0)
+		if errors.Is(err, plumbing.ErrObjectNotFound) {
+			return nil, ErrShallowHistory
+		}
+		if err != nil {
+			return nil, fmt.Errorf("walk first parents: %w", err)
+		}
+	}
+}
+
+// tagsByCommit groups the names of the tags keep accepts by the commit each
+// points at, peeling annotated tags.
+func (r *Repo) tagsByCommit(keep func(name string) bool) (map[plumbing.Hash][]string, error) {
+	iter, err := r.repo.Tags()
+	if err != nil {
+		return nil, fmt.Errorf("list tags: %w", err)
+	}
+	out := map[plumbing.Hash][]string{}
+	err = iter.ForEach(func(ref *plumbing.Reference) error {
+		name := ref.Name().Short()
+		if !keep(name) {
+			return nil
+		}
+		h := ref.Hash()
+		for {
+			tag, err := r.repo.TagObject(h)
+			if errors.Is(err, plumbing.ErrObjectNotFound) {
+				break
+			}
+			if err != nil {
+				return fmt.Errorf("tag %s: %w", name, err)
+			}
+			h = tag.Target
+		}
+		out[h] = append(out[h], name)
+		return nil
+	})
+	return out, err
 }
 
 // creatorDate returns the Unix time git sorts a tag by: the tagger date when
