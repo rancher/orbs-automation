@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/rancher/orbs-automation/main/generated/jsonschema/gero.schema.json
 # prometheus-federator: owned, one release stream for each line, as BRO. The line-to-branch table is in the repo's README.
-# release/v3.x and older serve lines past v2.12, which are not in config. What it produces and who holds it are not described yet.
+# release/v3.x and older serve lines past v2.12, which are not in config. Charts holds its chart until v2.15 (rancher-charts.yaml).
 apiVersion: graph.gero/v1alpha3
 kind: Project
 name: prometheus-federator
