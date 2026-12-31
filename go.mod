@@ -9,7 +9,7 @@ require (
 	github.com/cli/go-gh/v2 v2.17.1
 	github.com/ergochat/readline v0.1.3
 	github.com/go-git/go-git/v5 v5.19.4
-	github.com/google/go-github/v93 v93.0.0
+	github.com/google/go-github/v94 v94.0.0
 	github.com/invopop/jsonschema v0.14.0
 	github.com/mallardduck/binup v0.2.2
 	github.com/mallardduck/ghreleases v0.8.1
@@ -118,6 +118,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect

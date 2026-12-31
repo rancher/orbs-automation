@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	gogithub "github.com/google/go-github/v93/github"
+	gogithub "github.com/google/go-github/v94/github"
 )
 
 // ErrUnsupportedHost is returned for a host whose API address gero cannot

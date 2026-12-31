@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	gogithub "github.com/google/go-github/v93/github"
+	gogithub "github.com/google/go-github/v94/github"
 )
 
 // ForkExists reports whether user has a fork of the repository slug (owner/name)
