@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
-	gogithub "github.com/google/go-github/v93/github"
+	gogithub "github.com/google/go-github/v94/github"
 )
 
 // ErrBadCredentials is returned when GitHub rejects the token.
